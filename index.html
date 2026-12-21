@@ -1938,7 +1938,7 @@ const MODULES = [
   { id: 'accounts', name: 'الحسابات', desc: 'شجرة الحسابات والقيود', pages: ['accounts'], ic: '<svg viewBox="0 0 24 24"><path d="M4 20V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>' },
   { id: 'costing', name: 'التكاليف', desc: 'الأصناف والوصفات والتكلفة', pages: ['dashboard', 'items', 'materials', 'production', 'variance', 'import'], ic: '<svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 4-6"/></svg>' },
   { id: 'inventory', name: 'المخازن والمشتريات', desc: 'المخازن والمشتريات والمخزون', pages: ['warehouses', 'purchases', 'inventory'], ic: '<svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-7h10v7"/><path d="M7 10.5h10"/></svg>' },
-  { id: 'var', name: 'Var', desc: 'إجراءات الفتح والتقفيل', pages: ['var'], ic: '<svg viewBox="0 0 24 24"><path d="M9 4h6a2 2 0 0 1 2 2v1h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2V6a2 2 0 0 1 2-2z"/><path d="M8 13l2.5 2.5L16 10"/></svg>' },
+  { id: 'var', name: 'الانحرافات', desc: 'إجراءات الفتح والتقفيل', pages: ['var'], ic: '<svg viewBox="0 0 24 24"><path d="M9 4h6a2 2 0 0 1 2 2v1h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2V6a2 2 0 0 1 2-2z"/><path d="M8 13l2.5 2.5L16 10"/></svg>' },
   { id: 'reports', name: 'التقارير', desc: 'المبيعات والتقفيل', pages: ['sales', 'close'], ic: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>' }
 ];
 const MODULE_LABEL = {}; MODULES.forEach(m => { MODULE_LABEL[m.id] = m.name; });
@@ -2093,7 +2093,7 @@ function openModule(mid) {
   applyUserScope();
   if (mid === 'founder') { UI.module = 'costing'; setPage('founder'); toast('لوحة المؤسس'); return; }
   UI.module = mid;
-  if (mid === 'var') { VAR_TAB = 'run'; setPage('var'); toast('Var — إجراءات الفتح والتقفيل'); return; }
+  if (mid === 'var') { VAR_TAB = 'run'; setPage('var'); toast('الانحرافات — إجراءات الفتح والتقفيل'); return; }
   setPage(firstPageOfModule(mid) || 'dashboard');
   toast(MODULE_LABEL[mid] || '');
 }
@@ -5035,7 +5035,7 @@ function dwGroups() {
     { label: 'التقارير', ic: 'reports', page: 'reports' },
     { label: 'الانحرافات', ic: 'reports', page: 'variance' },
     { label: 'تقفيل الفترة', ic: 'reports', page: 'close' },
-    { label: 'Var', ic: 'reports', page: 'var' },
+    { label: 'الانحرافات', ic: 'reports', page: 'var' },
   ] });
   g.push({ cap: '', items: [
     { label: 'العملاء', ic: 'customers', page: 'customers' },
