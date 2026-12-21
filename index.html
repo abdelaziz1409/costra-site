@@ -1988,6 +1988,7 @@ function pageAllowed(pg) {
   if (pg === 'founder') return isFounder();
   const secPerm = pageSectionPerm(pg);
   if (secPerm === 'none') return false;
+  if (secPerm === 'view' || secPerm === 'edit') return true;
   if (SHARED_PAGES.indexOf(pg) >= 0) return canManage();
   const mid = moduleOfPage(pg);
   return mid ? canViewModule(mid) : true;
