@@ -374,6 +374,7 @@ body.hr-hidden [data-page="staff"],body.hr-hidden [data-page="attendance"]{displ
   <section class="page" id="page-notifications"></section>
   <section class="page" id="page-tools"></section>
   <section class="page" id="page-profile"></section>
+  <section class="page" id="page-reports"></section>
   <section class="page" id="page-stock"></section>
   <section class="page" id="page-settings"></section>
   <section class="page" id="page-admin"></section>
@@ -1053,7 +1054,7 @@ function renderPage() {
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounder, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, taxes: renderTaxes, stock: renderStockServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile
+    close: renderClose, settings: renderSettings, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -1942,7 +1943,7 @@ const MODULES = [
 ];
 const MODULE_LABEL = {}; MODULES.forEach(m => { MODULE_LABEL[m.id] = m.name; });
 const PERM_LEVELS = { none: 'ممنوع', view: 'عرض', edit: 'تعديل' };
-const SHARED_PAGES = ['settings', 'stock', 'taxes', 'customers', 'notifications', 'tools', 'profile'];
+const SHARED_PAGES = ['settings', 'reports', 'stock', 'taxes', 'customers', 'notifications', 'tools', 'profile'];
 const ROLE_PERMS = {
   admin: { pos: 'edit', hr: 'edit', accounts: 'edit', costing: 'edit', inventory: 'edit', var: 'edit', reports: 'edit' },
   accountant: { pos: 'view', hr: 'view', accounts: 'edit', costing: 'edit', inventory: 'edit', var: 'view', reports: 'edit' },
@@ -5031,7 +5032,7 @@ function dwGroups() {
   ] });
   g.push({ cap: 'الحسابات والتقارير', items: [
     { label: 'الحسابات', ic: 'cash', page: 'accounts' },
-    { label: 'التقارير', ic: 'reports', page: 'sales' },
+    { label: 'التقارير', ic: 'reports', page: 'reports' },
     { label: 'الانحرافات', ic: 'reports', page: 'variance' },
     { label: 'تقفيل الفترة', ic: 'reports', page: 'close' },
     { label: 'Var', ic: 'reports', page: 'var' },
@@ -5777,6 +5778,150 @@ async function closeCount() {
     toast(`تم التقفيل — فرق القيمة ${money2(out.diff_value)}`);
     STK.count = await CostraAPI.api(`/v1/c/${stkCompany()}/stock/counts/${STK.count.count.id}`);
     await loadStock(); await loadStockTab(); renderStockServer();
+  } catch (e) { toast((e && e.message) || 'تعذر التقفيل'); }
+}
+
+
+/* ---------------- التقارير والانحرافات ---------------- */
+let REP = { period: null, branch: null, periods: [], summary: null, variance: null, error: '', loading: false };
+function repCompany() { return UI.company === 'all' ? (DB.companies[0] || {}).id : UI.company; }
+function repBranch() { return REP.branch || ((scopeBranches()[0] || {}).id || null); }
+async function loadPeriods() {
+  const out = await CostraAPI.api(`/v1/c/${repCompany()}/periods`);
+  REP.periods = out.items || out.periods || [];
+  if (!REP.period && REP.periods.length) REP.period = REP.periods[0].id || REP.periods[0].key;
+}
+async function loadReports() {
+  const br = repBranch();
+  const qs = `?period=${encodeURIComponent(REP.period || '')}${br ? '&branch_id=' + br : ''}`;
+  const [sum, vari] = await Promise.all([
+    CostraAPI.api(`/v1/c/${repCompany()}/reports/summary${qs}`),
+    CostraAPI.api(`/v1/c/${repCompany()}/reports/variance${qs}`),
+  ]);
+  REP.summary = sum; REP.variance = vari;
+}
+function renderReportsServer() {
+  const el = $('#page-reports');
+  el.innerHTML = `<h2 class="ptitle">التقارير والانحرافات</h2>
+    <p class="pdesc">الاستهلاك النظري من الوصفات مقابل الفعلي من حركات المخزون، والمبيعات والتكلفة ونسبة التكلفة، للفترة والفرع اللي تختارهم.</p>
+    <div id="repBody"><div class="card muted">بنجهز التقارير…</div></div>`;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    $('#repBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">التقارير بتتحسب على السيرفر. سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  (async () => {
+    try { if (!REP.periods.length) await loadPeriods(); await loadReports(); } catch (e) { REP.error = (e && e.message) || 'تعذر تحميل التقارير'; }
+    const s = (REP.summary || {}).summary || {};
+    const v = REP.variance || { materials: [], items: [] };
+    const frozen = (REP.summary || {}).frozen;
+    const target = Number(s.target_food_cost || 0);
+    const fc = Number(s.food_cost_pct || 0);
+    $('#repBody').innerHTML = `
+      ${REP.error ? `<div class="card"><div class="note">${esc(REP.error)}</div></div>` : ''}
+      <div class="card">
+        <div class="row">
+          <div><label>الفترة</label><select onchange="REP.period=this.value; renderReportsServer()">
+            ${REP.periods.map(p => `<option value="${esc(p.id || p.key)}" ${REP.period === (p.id || p.key) ? 'selected' : ''}>${esc(p.name || p.key)} ${p.status === 'closed' ? '· مقفولة' : ''}</option>`).join('')}
+          </select></div>
+          <div><label>الفرع</label><select onchange="REP.branch=this.value; renderReportsServer()">
+            ${scopeBranches().map(b => `<option value="${b.id}" ${repBranch() === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
+          </select></div>
+        </div>
+        ${frozen ? `<div class="note" style="margin-top:8px">أرقام مجمّدة: الفترة مقفولة، والتقرير بيقرأ من لقطة وقت التقفيل.</div>` : ''}
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="k">صافي المبيعات</div><div class="v">${money2(s.sales_value)}</div><div class="s">${esc(s.units || 0)} وحدة</div></div>
+        <div class="kpi ${target && fc > target ? 'warn' : ''}"><div class="k">نسبة التكلفة</div><div class="v">${fc.toFixed(1)}%</div><div class="s">المستهدف ${target ? target.toFixed(0) + '%' : '—'}</div></div>
+        <div class="kpi"><div class="k">تكلفة المبيعات</div><div class="v">${money2(s.actual_cost)}</div><div class="s">نظري ${money2(s.ideal_cost)}</div></div>
+        <div class="kpi ${Number(s.variance_value) > 0 ? 'bad' : 'good'}"><div class="k">انحراف</div><div class="v">${money2(s.variance_value)}</div><div class="s">فعلي − نظري</div></div>
+      </div>
+      <div class="card">
+        <h3>أرقام الفترة</h3>
+        <div class="totals">
+          <div><span>المشتريات (بدون ضريبة)</span><b>${money2(s.purchases_net)}</b></div>
+          <div><span>ضريبة المشتريات</span><b>${money2(s.purchases_tax)}</b></div>
+          <div><span>قيمة المخزون</span><b>${money2(s.stock_value)}</b></div>
+          <div><span>قيمة التوالف</span><b>${money2(s.waste_value)}</b></div>
+          <div><span>فرق الجرد</span><b>${money2(s.count_diff_value)}</b></div>
+        </div>
+        <div class="chips" style="margin-top:10px">
+          ${['sales','purchases','stock','waste','counts','variance'].map(t => `<button onclick="exportReport('${t}')">تصدير ${exportLabel(t)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <h3>انحراف المواد <span class="pill">${(v.materials || []).length}</span></h3>
+        ${(v.materials || []).length ? `<div class="tw"><table class="tight"><thead><tr><th>المادة</th><th class="num">نظري</th><th class="num">فعلي</th><th class="num">الفرق</th><th class="num">%</th><th class="num">القيمة</th></tr></thead><tbody>
+          ${v.materials.map(m => `<tr><td>${esc(m.name)}<div class="mini">${esc(m.unit)}</div></td>
+            <td class="num">${Number(m.qty_theoretical)}</td><td class="num">${Number(m.qty_actual)}</td>
+            <td class="num ${Number(m.qty_variance) > 0 ? 'neg' : 'pos'}">${Number(m.qty_variance)}</td>
+            <td class="num">${m.pct === null ? '—' : Number(m.pct) + '%'}</td>
+            <td class="num ${Number(m.value_variance) > 0 ? 'neg' : 'pos'}">${money2(m.value_variance)}</td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">مفيش حركة مخزون في الفترة دي.</div>'}
+      </div>
+      <div class="card">
+        <h3>الأصناف المبيعة <span class="pill">${(v.items || []).length}</span></h3>
+        ${(v.items || []).length ? `<div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th class="num">كمية</th><th class="num">مبيعات</th><th class="num">تكلفة</th><th class="num">% التكلفة</th></tr></thead><tbody>
+          ${v.items.map(i => `<tr><td>${esc(i.name)}</td><td class="num">${Number(i.sold_qty)}</td><td class="num">${money2(i.sales_value)}</td>
+            <td class="num">${money2(i.cost_value)}</td><td class="num">${i.fc_pct === null ? '—' : Number(i.fc_pct) + '%'}</td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">مفيش مبيعات في الفترة دي.</div>'}
+      </div>`;
+  })();
+}
+function exportLabel(t) { return ({ sales: 'المبيعات', purchases: 'المشتريات', stock: 'المخزون', waste: 'التوالف', counts: 'الجرد', variance: 'الانحرافات' }[t] || t); }
+async function exportReport(type) {
+  try {
+    const br = repBranch();
+    const out = await CostraAPI.api(`/v1/c/${repCompany()}/reports/export?type=${type}&period=${encodeURIComponent(REP.period || '')}${br ? '&branch_id=' + br : ''}`);
+    downloadFile(out.filename, out.csv, 'text/csv;charset=utf-8');
+    toast('تم التصدير');
+  } catch (e) { toast((e && e.message) || 'تعذر التصدير'); }
+}
+
+/* ---------------- التقفيل ---------------- */
+let CLO = { period: null, periods: [], check: null, error: '' };
+function renderCloseServer() {
+  const el = $('#page-close');
+  el.innerHTML = `<h2 class="ptitle">تقفيل الفترة</h2>
+    <p class="pdesc">تشوف الشروط المطلوبة قبل التقفيل، وتقفل الشهر فتتجمد أرقامه ومش بتتغير لو حصلت مشتريات بعد كده.</p>
+    <div id="cloBody"><div class="card muted">بنجهز التقفيل…</div></div>`;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    $('#cloBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">التقفيل بيتحسب على السيرفر. سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  (async () => {
+    try {
+      if (!CLO.periods.length) { const out = await CostraAPI.api(`/v1/c/${repCompany()}/periods`); CLO.periods = out.items || out.periods || []; }
+      if (!CLO.period) CLO.period = (CLO.periods[0] || {}).id || null;
+      CLO.check = await CostraAPI.api(`/v1/c/${repCompany()}/periods/checklist?period=${encodeURIComponent(CLO.period || '')}`);
+      CLO.error = '';
+    } catch (e) { CLO.error = (e && e.message) || 'تعذر تحميل التقفيل'; }
+    const c = CLO.check || { steps: [], ready: false, period: {} };
+    const p = c.period || {};
+    $('#cloBody').innerHTML = `
+      ${CLO.error ? `<div class="card"><div class="note">${esc(CLO.error)}</div></div>` : ''}
+      <div class="card">
+        <div class="row"><div><label>الفترة</label><select onchange="CLO.period=this.value; CLO.check=null; renderCloseServer()">
+          ${CLO.periods.map(x => `<option value="${esc(x.id || x.key)}" ${CLO.period === (x.id || x.key) ? 'selected' : ''}>${esc(x.name || x.key)} ${x.status === 'closed' ? '· مقفولة' : ''}</option>`).join('')}
+        </select></div></div>
+        <div style="margin-top:8px"><span class="badge ${p.status === 'closed' ? 'good' : 'warn'}">${p.status === 'closed' ? 'مقفولة — الأرقام مجمّدة' : 'مفتوحة'}</span></div>
+      </div>
+      <div class="card">
+        <h3>شروط التقفيل <span class="pill">${(c.steps || []).filter(x => x.ok).length}/${(c.steps || []).length}</span></h3>
+        <div class="lines">
+          ${(c.steps || []).map(x => `<div class="line"><div class="grow"><div class="nm">${x.ok ? '✅' : '⏳'} ${esc(x.label)}</div><div class="muted">${esc(x.detail)}</div></div></div>`).join('')}
+        </div>
+        ${p.status !== 'closed' ? `<div class="row" style="margin-top:10px"><div style="flex:0 0 auto">
+          <button class="btn primary" onclick="closePeriod()" ${c.ready ? '' : 'disabled'}>تقفيل الفترة وتجميد الأرقام</button></div></div>
+          ${c.ready ? '' : '<div class="note" style="margin-top:6px">لازم كل الشروط تتحقق الأول.</div>'}` : ''}
+      </div>`;
+  })();
+}
+async function closePeriod() {
+  if (!confirm('تقفيل الفترة؟ الأرقام هتتجمد ومش هتتغير.')) return;
+  try {
+    await CostraAPI.api(`/v1/c/${repCompany()}/periods/${CLO.period}/freeze`, { method: 'POST' });
+    CLO.periods = []; toast('تم تقفيل الفترة وتجميد أرقامها');
+    REP.periods = []; renderCloseServer();
   } catch (e) { toast((e && e.message) || 'تعذر التقفيل'); }
 }
 
