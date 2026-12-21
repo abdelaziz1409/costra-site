@@ -42,7 +42,7 @@
   };
 
   const CSS = `
-  .till{--r:14px;display:flex;flex-direction:column;font-family:inherit;color:#eaf1fb;--ink:#eaf1fb;--line:rgba(255,255,255,.14);--muted:#9fb0c9;--brand2:#e0b34a}
+  .till{--r:14px;display:flex;flex-direction:column;min-height:calc(100vh - 56px);padding:12px;border-radius:0;background:radial-gradient(120% 90% at 50% 0%,#16324c 0%,#0b1b2b 58%,#081420 100%);font-family:inherit;color:#eaf1fb;--ink:#eaf1fb;--line:rgba(255,255,255,.14);--muted:#9fb0c9;--brand2:#e0b34a}
   .till *{box-sizing:border-box}
   .till .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
   .till .grow{flex:1 1 auto;min-width:0}
