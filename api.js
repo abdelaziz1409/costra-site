@@ -191,6 +191,7 @@
     }
     setRemember(true);
     writeSession(body.token, body.refresh_token, body.expires_in);
+    try { localStorage.setItem('costra_till', '1'); } catch (e) {}
     return body;
   }
 
@@ -200,6 +201,7 @@
 
   function logout() {
     state.token = '';
+    try { localStorage.removeItem('costra_till'); } catch (e) {}
     try {
       for (const k of [TOKEN_KEY, RTOKEN_KEY, EXP_KEY]) { localStorage.removeItem(k); sessionStorage.removeItem(k); }
     } catch (e) {}

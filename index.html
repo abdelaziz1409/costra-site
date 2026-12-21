@@ -487,6 +487,10 @@ function applySnapshot(s) {
 
 async function bootServer() {
   if (!window.CostraAPI) return;
+  if (TILL.on && localStorage.getItem('costra_till') !== '1') {
+    // the till always starts a shift with a PIN, never with a leftover back-office session
+    CostraAPI.logout(); tillPinPad(''); return;
+  }
   if (!CostraAPI.isLoggedIn()) {
     if (TILL.on) { tillPinPad(''); return; }
     showLoginCard(); return;
