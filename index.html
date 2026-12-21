@@ -447,6 +447,9 @@ body.setup-on{overflow:hidden}
 .hbtn{padding:15px 12px;border-radius:14px;border:0;background:#2f6df6;color:#fff;font:inherit;font-weight:700;font-size:16px}
 .hbtn.ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:inherit;font-weight:600}
 .home-ver{color:#6d7d93;font-size:12px;text-align:center;margin-top:6px}
+.setup-col{grid-template-columns:1fr !important}
+.setup-row{align-items:flex-start;text-align:right;padding:16px 16px}
+.setup-back{margin-top:14px;background:none;border:0;color:rgba(255,255,255,.6);font:inherit;font-size:13px;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -539,8 +542,8 @@ body.setup-on{overflow:hidden}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797896165880"></script>
-<script src="pos.js?v=1797896165880"></script>
+<script src="api.js?v=1797896188893"></script>
+<script src="pos.js?v=1797896188893"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -3407,10 +3410,38 @@ function clearDeviceRole() {
   try { localStorage.removeItem(DEVICE_KEY); } catch (e) {}
 }
 
-function setupScreenHtml() {
+// A cashier device is tied to one branch, chosen when it is set up. It is kept
+// on the device and is the only branch the till can open.
+const DEVICE_BRANCH_KEY = 'costra_device_branch';
+function deviceBranch() {
+  try {
+    const raw = localStorage.getItem(DEVICE_BRANCH_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+function setDeviceBranch(v) {
+  try {
+    if (v) localStorage.setItem(DEVICE_BRANCH_KEY, JSON.stringify(v));
+    else localStorage.removeItem(DEVICE_BRANCH_KEY);
+  } catch (e) {}
+}
+function pinnedBranch() {
+  if (deviceRole() !== 'cashier') return null;
+  const d = deviceBranch();
+  return d && d.branchId ? d : null;
+}
+
+function setupShell(inner) {
   return `<div class="setup" id="setupScreen" role="dialog" aria-label="إعداد الجهاز">
     <div class="setup-in">
       <img src="assets/costra-lockup.png" alt="Costra" class="setup-logo">
+      ${inner}
+    </div>
+  </div>`;
+}
+
+function setupScreenHtml() {
+  return setupShell(`
       <h1 class="setup-title">الجهاز ده هيشتغل إيه؟</h1>
       <p class="setup-sub">اختيار واحد بس، وتقدر تغيّره بعدين من الإعدادات.</p>
       <div class="setup-grid">
@@ -3424,19 +3455,76 @@ function setupScreenHtml() {
           <span class="setup-name">باك أوفيس</span>
           <span class="setup-desc">الدخول والحسابات والتقارير والإعدادات</span>
         </button>
-      </div>
-    </div>
-  </div>`;
+      </div>`);
 }
 
-function showSetupScreen() {
-  if (document.getElementById('setupScreen')) return;
-  document.body.insertAdjacentHTML('beforeend', setupScreenHtml());
-  document.body.classList.add('setup-on');
+function setupPaint(inner) {
+  const el = document.getElementById('setupScreen');
+  if (!el) { document.body.insertAdjacentHTML('beforeend', setupShell(inner)); document.body.classList.add('setup-on'); return; }
+  el.querySelector('.setup-in').innerHTML = `<img src="assets/costra-lockup.png" alt="Costra" class="setup-logo">${inner}`;
+}
+
+// The companies and branches he actually has, from the snapshot the device
+// already holds; nothing is invented when it is empty.
+function setupCompanies() {
+  const list = (DB.companies || []).filter(c => (DB.branches || []).some(b => b.companyId === c.id));
+  return list.length ? list : (DB.companies || []);
+}
+function setupBranchesOf(cid) {
+  return (DB.branches || []).filter(b => b.companyId === cid);
+}
+
+function setupPickCompany() {
+  const cos = setupCompanies();
+  const rows = cos.map(c => `<button class="setup-choice setup-row" onclick="setupPickBranch('${c.id}')">
+      <span class="setup-name">${esc(c.name)}</span>
+      <span class="setup-desc">${setupBranchesOf(c.id).map(b => esc(b.name)).join(' · ') || 'مفيش فروع'}</span>
+    </button>`).join('');
+  setupPaint(`<h1 class="setup-title">الجهاز ده تابع لأنهي شركة؟</h1>
+    <p class="setup-sub">الفرع اللي جاي في الخطوة اللي بعدها هيبقى هو فرع الجهاز، ومش هيتغيّر من الكاشير.</p>
+    <div class="setup-grid setup-col">${rows || '<div class="setup-desc">مفيش شركات</div>'}</div>`);
+}
+
+function setupPickBranch(cid) {
+  const brs = setupBranchesOf(cid);
+  const co = (DB.companies || []).find(c => c.id === cid) || {};
+  const rows = brs.map(b => `<button class="setup-choice setup-row" onclick="setupSaveBranch('${cid}','${b.id}')">
+      <span class="setup-name">${esc(b.name)}</span>
+    </button>`).join('');
+  setupPaint(`<h1 class="setup-title">${esc(co.name || '')} — أنهي فرع؟</h1>
+    <p class="setup-sub">الشاشة دي هتفتح على الفرع ده على طول.</p>
+    <div class="setup-grid setup-col">${rows || '<div class="setup-desc">مفيش فروع</div>'}</div>
+    <button class="setup-back" onclick="setupPickCompany()">رجوع</button>`);
+}
+
+function setupSaveBranch(cid, bid) {
+  const co = (DB.companies || []).find(c => c.id === cid) || {};
+  const br = (DB.branches || []).find(b => b.id === bid) || {};
+  setDeviceBranch({ companyId: cid, branchId: bid, companyName: co.name || '', branchName: br.name || '' });
+  setDeviceRole('cashier');
+  const el = document.getElementById('setupScreen');
+  if (el) el.remove();
+  document.body.classList.remove('setup-on');
+  if (window.COSTRA_CASHIER || document.body.classList.contains('till-only')) {
+    window.__tillMounted = null;
+    renderPos();
+    return;
+  }
+  location.href = 'cashier/';
 }
 
 async function chooseDeviceRole(role) {
+  if (role === 'cashier' && !deviceBranch()) {
+    if ((DB.branches || []).length) { setupPickCompany(); return; }
+    setDeviceRole('cashier');
+    const s0 = document.getElementById('setupScreen');
+    if (s0) s0.remove();
+    document.body.classList.remove('setup-on');
+    location.href = 'cashier/';
+    return;
+  }
   setDeviceRole(role);
+  if (role !== 'cashier') setDeviceBranch(null);
   const el = document.getElementById('setupScreen');
   if (el) el.remove();
   document.body.classList.remove('setup-on');
@@ -3504,8 +3592,18 @@ function renderDeviceRows() {
   if (role && canChangeDevice()) {
     const label = role === 'cashier' ? 'كاشير' : 'باك أوفيس';
     rows.push(`<div class="dw-device">الجهاز ده: <b>${label}</b> <button class="x" title="تغيير نوع الجهاز" onclick="changeDeviceType()">تغيير</button></div>`);
+    const pin = deviceBranch();
+    if (role === 'cashier' && pin) {
+      rows.push(`<div class="dw-device">فرع الجهاز: <b>${esc(pin.branchName || '')}</b> <button class="x" title="تغيير فرع الجهاز" onclick="changeDeviceBranch()">تغيير</button></div>`);
+    }
   }
   foot.innerHTML = rows.join('');
+}
+
+function changeDeviceBranch() {
+  if (!canChangeDevice()) { toast('تغيير فرع الجهاز محتاج صلاحية الإعدادات'); return; }
+  showSetupScreen();
+  setupPickCompany();
 }
 
 function changeDeviceType() {
@@ -3980,6 +4078,8 @@ const PAY_LABEL = { cash: 'نقدي', card: 'كارت', wallet: 'محفظة' };
 function payLabel(p) { return PAY_LABEL[p] || 'نقدي'; }
 function fmtAt(iso) { return String(iso || '').replace('T', ' ').slice(0, 16); }
 function cashBranchSel() {
+  const pin = pinnedBranch();
+  if (pin) return pin.branchId;
   const brs = scopeBranches();
   const want = CASH.branch || window.__cashBranch;
   if (want && brs.some(b => b.id === want)) return want;
@@ -4006,6 +4106,12 @@ function shiftTotals(sh) {
 
 /* ---------- الشاشة ---------- */
 function renderPos() {
+  // a cashier device picks its branch once, before the till opens
+  if (deviceRole() === 'cashier' && !deviceBranch() && (DB.branches || []).length) {
+    showSetupScreen();
+    setupPickCompany();
+    return;
+  }
   // with a server session the till runs on the real API: tables, orders,
   // modifiers, kitchen tickets, PINs and the shift all live in the database
   if (window.CostraPOS && window.CostraAPI && CostraAPI.isLoggedIn && CostraAPI.isLoggedIn()) {
