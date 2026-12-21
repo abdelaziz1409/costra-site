@@ -36,9 +36,19 @@
     let body = null;
     try { body = text ? JSON.parse(text) : null; } catch (e) { body = { raw: text }; }
     if (!res.ok) {
-      const err = new Error((body && body.error && body.error.message) || ('HTTP ' + res.status));
+      const code = body && body.error && body.error.code;
+      const AR = {
+        section_forbidden: 'مالكش صلاحية الشاشة دي',
+        module_forbidden: 'الوحدة دي مش متاحة لدورك',
+        branch_forbidden: 'الفرع ده مش من فروعك',
+        read_only: 'الدور ده للعرض فقط — مفيش تعديل',
+        company_forbidden: 'مالكش صلاحية على الشركة دي',
+        founder_only: 'الشاشة دي للمؤسس فقط',
+        license_expired: 'ترخيص الشركة انتهى — العرض والتصدير شغالين بس',
+      };
+      const err = new Error(AR[code] || (body && body.error && body.error.message) || ('HTTP ' + res.status));
       err.status = res.status;
-      err.code = body && body.error && body.error.code;
+      err.code = code;
       err.fields = body && body.error && body.error.fields;
       throw err;
     }
