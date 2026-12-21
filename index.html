@@ -480,6 +480,7 @@ async function bootServer() {
       role: m.role || 'viewer', scopeType: m.scope_type || 'all',
       branchId: (m.branches && m.branches[0] && m.branches[0].id) || null,
       branchIds: (m.branches || []).map(b => b.id),
+      sections: m.sections || null,
       perms: m.perms || {}, founder: Boolean(sess.is_founder), active: true,
       updatedAt: new Date().toISOString(),
     }];
@@ -1975,9 +1976,18 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
+const PAGE_SECTION = { pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports' };
+function pageSectionPerm(pg) {
+  const u = currentUser();
+  const sec = PAGE_SECTION[pg];
+  if (!sec || !u || !u.sections) return null;
+  return u.sections[sec] || 'none';
+}
 function pageAllowed(pg) {
   if (pg === 'admin') return canManage();
   if (pg === 'founder') return isFounder();
+  const secPerm = pageSectionPerm(pg);
+  if (secPerm === 'none') return false;
   if (SHARED_PAGES.indexOf(pg) >= 0) return canManage();
   const mid = moduleOfPage(pg);
   return mid ? canViewModule(mid) : true;
@@ -2052,6 +2062,12 @@ function showModules() {
   document.body.classList.add('splash-on');
 }
 function showChooser() { showModules(); }
+function moduleSectionNone(mid) {
+  const u = currentUser();
+  if (!u || !u.sections) return false;
+  const sec = { pos: 'pos', costing: 'costing', inventory: 'inventory', reports: 'reports', accounts: 'settings', hr: 'settings', var: 'settings' }[mid];
+  return sec ? (u.sections[sec] || 'none') === 'none' : false;
+}
 function renderModuleChooser() {
   const sel = $('#loginUser');
   if (sel) sel.innerHTML = DB.users.filter(u => u.active !== false)
@@ -2060,7 +2076,7 @@ function renderModuleChooser() {
   const u = DB.users.find(x => x.id === (sel ? sel.value : DB.currentUserId)) || currentUser();
   const grid = $('#modGrid');
   if (!grid) return;
-  const cards = MODULES.filter(m => !(m.id === 'hr' && typeof HR_VISIBLE !== 'undefined' && !HR_VISIBLE) && u && (u.founder || permOf(m.id, u) !== 'none') && moduleEnabled(m.id, u))
+  const cards = MODULES.filter(m => !(m.id === 'hr' && typeof HR_VISIBLE !== 'undefined' && !HR_VISIBLE) && u && (u.founder || permOf(m.id, u) !== 'none') && moduleEnabled(m.id, u) && !moduleSectionNone(m.id))
     .map(m => `<button class="modcard" onclick="openModule('${m.id}')">
       <span class="modic">${m.ic}</span><b>${m.name}</b><span>${m.desc}</span>
       <em>${PERM_LEVELS[permOf(m.id, u)] || ''}</em></button>`).join('');
