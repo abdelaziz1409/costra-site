@@ -172,6 +172,32 @@
     return body;
   }
 
+
+  async function posLogin(pin) {
+    let res;
+    try {
+      res = await fetch((cfg.api || '') + '/public/pos/login', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pin: String(pin) }),
+      });
+    } catch (net) {
+      const e = new Error('مفيش اتصال بالإنترنت'); e.status = 0; e.code = 'offline'; throw e;
+    }
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const e = new Error('الرقم ده مش مقبول'); e.status = res.status;
+      e.code = (body && body.error && body.error.code) || 'pin_rejected';
+      throw e;
+    }
+    setRemember(true);
+    writeSession(body.token, body.refresh_token, body.expires_in);
+    return body;
+  }
+
+  async function passwordLoginFor(email, password) {
+    return login(email, password, true);
+  }
+
   function logout() {
     state.token = '';
     try {
@@ -447,7 +473,7 @@
 
   window.CostraAPI = {
     state, login, logout, isLoggedIn, bootstrap, session, api, plan, enqueue, flush, readQueue, writeQueue,
-    refreshSession, setRemember,
+    refreshSession, setRemember, posLogin, passwordLoginFor,
     setUser: (id) => { state.userId = id || null; },
     setWakeHandler: (fn) => { state.onWake = fn; },
     setPendingHandler: (fn) => { state.onPending = fn; },
