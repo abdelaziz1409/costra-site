@@ -465,8 +465,8 @@ body.till-only{padding-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797893471222"></script>
-<script src="pos.js?v=1797893471222"></script>
+<script src="api.js?v=1797893961644"></script>
+<script src="pos.js?v=1797893961644"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -738,7 +738,7 @@ function showLoginCard(msg) {
         await bootServer();
       }
       catch (err) {
-        el.querySelector('#loginMsg').textContent = (err && err.message) ? err.message : 'تعذر الدخول — جرّب تاني';
+        el.querySelector('#loginMsg').textContent = arErr(err, 'تعذر الدخول — جرّب تاني');
       }
     });
     CostraAPI.setWakeHandler((on) => {
@@ -1428,6 +1428,20 @@ const SREP = { dim: 'day' };
 const SREP_DIMS = [['day', 'باليوم'], ['hour', 'بالساعة'], ['month', 'بالشهر'], ['order_type', 'نوع الأوردر'], ['payment', 'طريقة الدفع'], ['branch', 'الفرع']];
 const SREP_LABEL = { dine_in: 'تناول', takeaway: 'تيك أواي', delivery: 'توصيل', cash: 'كاش', card: 'فيزا', wallet: 'محفظة' };
 
+// Never let a raw technical message reach a screen: anything that is not already
+// in Arabic becomes the plain Arabic line, and the detail goes to the console.
+function arErr(e, fb) {
+  try { if (e) console.warn('[costra]', (e && (e.code || '')) || '', (e && e.message) || e); } catch (_) {}
+  const m = String(arErr(e, ''));
+  if (!m) return fb;
+  if (/[A-Za-z]{3,}/.test(m)) return fb;
+  return m;
+}
+function errBox(msg, retry) {
+  return `<div class="note" style="display:flex;align-items:center;gap:10px;justify-content:space-between">
+    <span>${esc(msg)}</span>${retry ? `<button class="btn ghost sm" onclick="${retry}">حاول تاني</button>` : ''}</div>`;
+}
+
 function srepKeyText(dim, key) {
   if (dim === 'branch') { const b = branch(key); return b ? b.name : '—'; }
   if (dim === 'order_type' || dim === 'payment') return SREP_LABEL[key] || key || '—';
@@ -1451,7 +1465,7 @@ async function renderSalesRep() {
   try {
     out = await CostraAPI.api(`/v1/c/${co}/reports/sales-dim?dim=${SREP.dim}&from=${from}&to=${to}&branch_id=${UI.branch === 'all' ? 'all' : UI.branch}`);
   } catch (e) {
-    $('#srepCard').innerHTML = `<div class="note">${esc(e.message || 'تعذر تحميل التقرير')}</div>`;
+    $('#srepCard').innerHTML = errBox(arErr(e, 'مش قادر أجيب البيانات، حاول تاني'), 'renderSalesRep()');
     return;
   }
   const rows = out.rows || [];
@@ -5626,7 +5640,7 @@ function itemPhoto(code, localId) {
       if (it) it.photoUrl = out.photo_url;
       saveDB(); renderItems();
       toast('تم حفظ صورة الصنف');
-    } catch (e) { toast((e && e.message) || 'تعذر رفع الصورة'); }
+    } catch (e) { toast(arErr(e, 'تعذر رفع الصورة')); }
   };
   inp.click();
 }
@@ -5656,12 +5670,12 @@ function renderTaxes() {
     return;
   }
   (async () => {
-    try { await loadTaxes(); } catch (e) { TAX_STATE.error = (e && e.message) || 'تعذر تحميل الضرائب'; }
+    try { await loadTaxes(); } catch (e) { TAX_STATE.error = arErr(e, 'تعذر تحميل الضرائب'); }
     const cats = Array.from(new Set((DB.items || []).filter(i => !cid || i.companyId === cid).map(i => i.category || 'عام')));
     const items = (DB.items || []).filter(i => !cid || i.companyId === cid);
     const m = TAX_STATE.mode;
     $('#taxBody').innerHTML = `
-      ${TAX_STATE.error ? `<div class="card"><div class="note">${esc(TAX_STATE.error)}</div></div>` : ''}
+      ${TAX_STATE.error ? `<div class="card">${errBox(TAX_STATE.error, 'renderTaxesServer()')}</div>` : ''}
       <div class="card">
         <h3>الضرائب المسجلة <span class="pill">${TAX_STATE.list.length}</span></h3>
         ${TAX_STATE.list.length ? `<div class="tw"><table class="tight"><thead><tr><th>الاسم</th><th class="num">النسبة %</th><th>تُطبق على</th><th>الحالة</th><th></th></tr></thead><tbody>
@@ -5724,18 +5738,18 @@ async function addTax() {
     await CostraAPI.api(`/v1/c/${cid}/taxes`, { method: 'POST', body: JSON.stringify({ name: name.trim(), rate, targets }) });
     toast('تم حفظ الضريبة');
     renderTaxes();
-  } catch (e) { toast((e && e.message) || 'تعذر حفظ الضريبة'); }
+  } catch (e) { toast(arErr(e, 'تعذر حفظ الضريبة')); }
 }
 async function deleteTax(id) {
   const cid = UI.company === 'all' ? (DB.companies[0] || {}).id : UI.company;
   if (!confirm('تحذف الضريبة دي؟')) return;
   try { await CostraAPI.api(`/v1/c/${cid}/taxes/${id}`, { method: 'DELETE' }); toast('تم الحذف'); renderTaxes(); }
-  catch (e) { toast((e && e.message) || 'تعذر الحذف'); }
+  catch (e) { toast(arErr(e, 'تعذر الحذف')); }
 }
 async function toggleTaxInCost(on) {
   const cid = UI.company === 'all' ? (DB.companies[0] || {}).id : UI.company;
   try { await CostraAPI.api(`/v1/c/${cid}/taxes/settings`, { method: 'PATCH', body: JSON.stringify({ tax_in_cost: on }) }); TAX_STATE.taxInCost = on; renderTaxes(); }
-  catch (e) { toast((e && e.message) || 'تعذر الحفظ'); }
+  catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
 }
 
 
@@ -5755,9 +5769,9 @@ function renderCustomers() {
     try {
       const out = await CostraAPI.api(`/v1/c/${custCompany()}/customers`);
       CUST.list = out.items || []; CUST.error = '';
-    } catch (e) { CUST.error = (e && e.message) || 'تعذر تحميل العملاء'; }
+    } catch (e) { CUST.error = arErr(e, 'تعذر تحميل العملاء'); }
     $('#custBody').innerHTML = `
-      ${CUST.error ? `<div class="card"><div class="note">${esc(CUST.error)}</div></div>` : ''}
+      ${CUST.error ? `<div class="card">${errBox(CUST.error, 'renderCustomers()')}</div>` : ''}
       <div class="card">
         <h3>إضافة عميل</h3>
         <div class="row">
@@ -5783,12 +5797,12 @@ async function addCustomer() {
     await CostraAPI.api(`/v1/c/${custCompany()}/customers`, { method: 'POST', body: JSON.stringify({
       name, phone: (($('#cPhone') || {}).value || '').trim() || null, note: (($('#cNote') || {}).value || '').trim() || null, active: true }) });
     toast('تمت إضافة العميل'); renderCustomers();
-  } catch (e) { toast((e && e.message) || 'تعذر الحفظ'); }
+  } catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
 }
 async function deleteCustomer(id) {
   if (!confirm('تحذف العميل ده؟')) return;
   try { await CostraAPI.api(`/v1/c/${custCompany()}/customers/${id}`, { method: 'DELETE' }); toast('تم الحذف'); renderCustomers(); }
-  catch (e) { toast((e && e.message) || 'تعذر الحذف'); }
+  catch (e) { toast(arErr(e, 'تعذر الحذف')); }
 }
 
 /* ---------------- مركز الإشعارات ---------------- */
@@ -5917,7 +5931,7 @@ async function saveProfilePin() {
   try {
     await CostraAPI.api(`/v1/c/${custCompany()}/pos/pin`, { method: 'POST', body: JSON.stringify({ pin: a }) });
     toast('تم حفظ رمز الكاشير');
-  } catch (e) { toast((e && e.message) || 'تعذر الحفظ'); }
+  } catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
 }
 
 
@@ -5955,7 +5969,7 @@ function renderItemsServer() {
     return;
   }
   (async () => {
-    try { await loadCosting(); await loadRecipe(); } catch (e) { COST.error = (e && e.message) || 'تعذر تحميل التكاليف'; }
+    try { await loadCosting(); await loadRecipe(); } catch (e) { COST.error = arErr(e, 'تعذر تحميل التكاليف'); }
     const d = COST.data || { items: [], materials: [], target_food_cost: null, currency: 'EGP' };
     const target = Number(d.target_food_cost || 0);
     const items = d.items || [];
@@ -5966,7 +5980,7 @@ function renderItemsServer() {
     const rec = COST.recipe;
     const matById = {}; mats.forEach(m => { matById[m.id] = m; });
     $('#costBody').innerHTML = `
-      ${COST.error ? `<div class="card"><div class="note">${esc(COST.error)}</div></div>` : ''}
+      ${COST.error ? `<div class="card">${errBox(COST.error, 'renderStockServer()')}</div>` : ''}
       <div class="card">
         <h3>الأصناف <span class="pill">${items.length}</span> <span class="pill">المستهدف ${target ? target.toFixed(0) + '%' : '—'}</span></h3>
         ${items.length ? `<div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th class="num">السعر</th><th class="num">التكلفة</th><th class="num">% التكلفة</th><th class="num">الهامش</th><th></th></tr></thead><tbody>
@@ -6049,7 +6063,7 @@ async function addItemServer() {
       name, code: (($('#sCode') || {}).value || '').trim() || ('IT' + Date.now()), category: (($('#sCat') || {}).value || '').trim() || 'عام',
       price: Number(($('#sPrice') || {}).value || 0), active: true }) });
     toast('تمت إضافة الصنف'); await refreshCosting();
-  } catch (e) { toast((e && e.message) || 'تعذر الحفظ'); }
+  } catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
 }
 async function addMaterialServer() {
   const name = (($('#mName') || {}).value || '').trim();
@@ -6061,7 +6075,7 @@ async function addMaterialServer() {
       kind, base_price: Number(($('#mPrice') || {}).value || 0),
       batch_yield: kind === 'prep' ? Number(($('#mYield') || {}).value || 1) : undefined, active: true }) });
     toast('تمت إضافة المادة'); await refreshCosting();
-  } catch (e) { toast((e && e.message) || 'تعذر الحفظ'); }
+  } catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
 }
 async function saveRecipe(lines) {
   const path = COST.selKind === 'item' ? 'item' : 'prep';
@@ -6075,7 +6089,7 @@ async function addRecipeLineServer() {
   const lines = ((COST.recipe && COST.recipe.lines) || []).map(l => ({ material_id: l.material_id, qty: Number(l.qty), waste_pct: Number(l.waste_pct || 0) }));
   lines.push({ material_id: mid, qty, waste_pct: waste });
   try { await saveRecipe(lines); toast('تم حفظ الوصفة'); await refreshCosting(); }
-  catch (e) { toast((e && e.message) || 'تعذر حفظ الوصفة'); }
+  catch (e) { toast(arErr(e, 'تعذر حفظ الوصفة')); }
 }
 async function dropRecipeLine(materialId) {
   const lines = ((COST.recipe && COST.recipe.lines) || [])
@@ -6083,7 +6097,7 @@ async function dropRecipeLine(materialId) {
     .map(l => ({ material_id: l.material_id, qty: Number(l.qty), waste_pct: Number(l.waste_pct || 0) }));
   if (!lines.length) return toast('الوصفة لازم يفضل فيها مادة واحدة على الأقل');
   try { await saveRecipe(lines); toast('تم التعديل'); await refreshCosting(); }
-  catch (e) { toast((e && e.message) || 'تعذر التعديل'); }
+  catch (e) { toast(arErr(e, 'تعذر التعديل')); }
 }
 
 
@@ -6116,13 +6130,13 @@ function renderStockServer() {
     return;
   }
   (async () => {
-    try { await loadStock(); await loadStockTab(); } catch (e) { STK.error = (e && e.message) || 'تعذر تحميل المخزون'; }
+    try { await loadStock(); await loadStockTab(); } catch (e) { STK.error = arErr(e, 'تعذر تحميل المخزون'); }
     const whs = stkWarehouses();
     const tabs = [['stock','الرصيد'],['ledger','الحركات'],['purchases','المشتريات'],['transfers','التحويلات'],['counts','الجرد']];
     const d = STK.data || { rows: [], total_value: '0.00' };
     const mats = ((COST && COST.data && COST.data.materials) || []);
     $('#stkBody').innerHTML = `
-      ${STK.error ? `<div class="card"><div class="note">${esc(STK.error)}</div></div>` : ''}
+      ${STK.error ? `<div class="card">${errBox(STK.error, 'renderStockServer()')}</div>` : ''}
       <div class="card">
         <div class="row">
           <div><label>المخزن</label><select onchange="STK.wh=this.value||null; STK.tab='stock'; renderStockServer()">
@@ -6221,7 +6235,7 @@ async function savePurchaseInvoice() {
       supplier: ($('#piSupplier') || {}).value || null, invoice_no: ($('#piNo') || {}).value || null, lines }) });
     toast(`تم حفظ الفاتورة ${out.invoice.doc_no} — الإجمالي ${money2(out.total)}`);
     await loadStock(); await loadStockTab(); renderStockServer();
-  } catch (e) { toast((e && e.message) || 'تعذر حفظ الفاتورة'); }
+  } catch (e) { toast(arErr(e, 'تعذر حفظ الفاتورة')); }
 }
 async function saveTransfer() {
   const from = ($('#trFrom') || {}).value, to = ($('#trTo') || {}).value;
@@ -6231,25 +6245,25 @@ async function saveTransfer() {
       from_warehouse_id: from, to_warehouse_id: to, doc_date: new Date().toISOString().slice(0,10),
       lines: [{ material_id: ($('#trMat') || {}).value, qty: Number(($('#trQty') || {}).value || 0) }] }) });
     toast('تم التحويل'); await loadStock(); await loadStockTab(); renderStockServer();
-  } catch (e) { toast((e && e.message) || 'تعذر التحويل'); }
+  } catch (e) { toast(arErr(e, 'تعذر التحويل')); }
 }
 async function openCount() {
   try {
     const c = await CostraAPI.api(`/v1/c/${stkCompany()}/stock/counts`, { method: 'POST', body: JSON.stringify({ branch_id: stkBranch(), warehouse_id: ($('#ctWh') || {}).value }) });
     STK.count = await CostraAPI.api(`/v1/c/${stkCompany()}/stock/counts/${c.id}`);
     STK.tab = 'count'; toast('تم فتح الجرد — اكتب المعدود'); renderStockServer();
-  } catch (e) { toast((e && e.message) || 'تعذر فتح الجرد'); }
+  } catch (e) { toast(arErr(e, 'تعذر فتح الجرد')); }
 }
 async function openCountSheet(id) {
   try { STK.count = await CostraAPI.api(`/v1/c/${stkCompany()}/stock/counts/${id}`); STK.tab = 'count'; renderStockServer(); }
-  catch (e) { toast((e && e.message) || 'تعذر تحميل الجرد'); }
+  catch (e) { toast(arErr(e, 'تعذر تحميل الجرد')); }
 }
 async function setCounted(materialId, value) {
   try {
     await CostraAPI.api(`/v1/c/${stkCompany()}/stock/counts/${STK.count.count.id}/lines`, { method: 'PATCH', body: JSON.stringify({ material_id: materialId, counted_qty: Number(value) || 0 }) });
     STK.count = await CostraAPI.api(`/v1/c/${stkCompany()}/stock/counts/${STK.count.count.id}`);
     renderStockServer();
-  } catch (e) { toast((e && e.message) || 'تعذر الحفظ'); }
+  } catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
 }
 async function closeCount() {
   if (!confirm('تقفيل الجرد وترحيل الفرق على المخزون؟')) return;
@@ -6258,7 +6272,7 @@ async function closeCount() {
     toast(`تم التقفيل — فرق القيمة ${money2(out.diff_value)}`);
     STK.count = await CostraAPI.api(`/v1/c/${stkCompany()}/stock/counts/${STK.count.count.id}`);
     await loadStock(); await loadStockTab(); renderStockServer();
-  } catch (e) { toast((e && e.message) || 'تعذر التقفيل'); }
+  } catch (e) { toast(arErr(e, 'تعذر التقفيل')); }
 }
 
 
@@ -6288,7 +6302,7 @@ function renderUsersServer() {
     $('#usrBody').innerHTML = `<div class="card"><div class="note">سجّل الدخول الأول.</div></div>`; return;
   }
   (async () => {
-    try { await loadUsers(); } catch (e) { USR.error = (e && e.message) || 'تعذر تحميل المستخدمين'; }
+    try { await loadUsers(); } catch (e) { USR.error = arErr(e, 'تعذر تحميل المستخدمين'); }
     const rows = USR.users.map(u => `
       <div class="card" style="margin-bottom:8px">
         <div class="row" style="align-items:center">
@@ -6313,7 +6327,7 @@ function renderUsersServer() {
       </div>`).join('') || '<div class="card muted">مفيش مستخدمين غيرك.</div>';
 
     $('#usrBody').innerHTML = `
-      ${USR.error ? `<div class="card"><div class="note">${esc(USR.error)}</div></div>` : ''}
+      ${USR.error ? `<div class="card">${errBox(USR.error, 'renderUsersServer()')}</div>` : ''}
       ${USR.note ? `<div class="card"><div class="note">${esc(USR.note)}</div></div>` : ''}
       <div class="card">
         <h3>إضافة مستخدم</h3>
@@ -6353,14 +6367,14 @@ async function addUser() {
     await CostraAPI.api(`/v1/c/${co}/users`, { method: 'POST', body: JSON.stringify(body) });
     USR.note = 'تمت إضافة ' + body.email;
     await loadUsers(); renderUsersServer(); toast('تمت الإضافة');
-  } catch (e) { toast((e && e.message) || 'تعذرت الإضافة'); }
+  } catch (e) { toast(arErr(e, 'تعذرت الإضافة')); }
 }
 async function saveUserRole(membershipId, roleKey) {
   try {
     await CostraAPI.api(`/v1/c/${repCompany()}/users/${membershipId}`, { method: 'PATCH', body: JSON.stringify({ role_key: roleKey }) });
     toast('تم تحديث الدور');
     await loadUsers(); renderUsersServer();
-  } catch (e) { toast((e && e.message) || 'تعذر التحديث'); }
+  } catch (e) { toast(arErr(e, 'تعذر التحديث')); }
 }
 async function saveUserBranches(membershipId, cb) {
   const card = cb.closest('.card');
@@ -6369,13 +6383,13 @@ async function saveUserBranches(membershipId, cb) {
     await CostraAPI.api(`/v1/c/${repCompany()}/users/${membershipId}`, { method: 'PATCH', body: JSON.stringify({ branch_ids: ids, scope_type: ids.length ? 'branches' : 'all' }) });
     toast(ids.length ? 'تم تحديث الفروع' : 'المستخدم بيشوف كل الفروع');
     await loadUsers(); renderUsersServer();
-  } catch (e) { toast((e && e.message) || 'تعذر التحديث'); }
+  } catch (e) { toast(arErr(e, 'تعذر التحديث')); }
 }
 async function deactivateUser(membershipId) {
   try {
     await CostraAPI.api(`/v1/c/${repCompany()}/users/${membershipId}`, { method: 'DELETE' });
     await loadUsers(); renderUsersServer(); toast('تم التعطيل');
-  } catch (e) { toast((e && e.message) || 'تعذر التعطيل'); }
+  } catch (e) { toast(arErr(e, 'تعذر التعطيل')); }
 }
 
 /* ---------------- صلاحيات الأدوار ---------------- */
@@ -6385,10 +6399,10 @@ function renderRolesServer() {
     <p class="pdesc">لكل دور: يشوف ولا لأ، ويعدّل ولا لأ، في كل قسم. أي تغيير بيتسجل في سجل الحركة.</p>
     <div id="roleBody"><div class="card muted">بنجهز الصلاحيات…</div></div>`;
   (async () => {
-    try { if (!USR.roles.length) await loadUsers(); } catch (e) { USR.error = (e && e.message) || 'تعذر التحميل'; }
+    try { if (!USR.roles.length) await loadUsers(); } catch (e) { USR.error = arErr(e, 'تعذر التحميل'); }
     const secs = ['pos', 'sales', 'inventory', 'costing', 'reports', 'close', 'settings'];
     $('#roleBody').innerHTML = `
-      ${USR.error ? `<div class="card"><div class="note">${esc(USR.error)}</div></div>` : ''}
+      ${USR.error ? `<div class="card">${errBox(USR.error, 'renderUsersServer()')}</div>` : ''}
       ${USR.roles.map(r => `
         <div class="card" style="margin-bottom:10px">
           <h3 style="margin-bottom:6px">${esc(r.name_ar)}</h3>
@@ -6412,7 +6426,7 @@ async function saveRolePerm(roleKey, section, field, on) {
   try {
     await CostraAPI.api(`/v1/c/${repCompany()}/roles/${roleKey}`, { method: 'PATCH', body: JSON.stringify(body) });
     await loadUsers(); renderRolesServer(); toast('تم حفظ الصلاحية');
-  } catch (e) { toast((e && e.message) || 'تعذر الحفظ'); }
+  } catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
 }
 
 /* ---------------- لوحة المؤسس (سيرفر) ---------------- */
@@ -6435,7 +6449,7 @@ function renderFounderServer() {
       else if (FND.tab === 'audit') FND.audit = (await CostraAPI.api('/v1/founder/audit?limit=60')).entries || [];
       else FND.licensing = (await CostraAPI.api('/v1/founder/licensing')).licensing || [];
       void co;
-    } catch (e) { FND.error = (e && e.message) || 'اللوحة للمؤسس فقط'; }
+    } catch (e) { FND.error = arErr(e, 'اللوحة للمؤسس فقط'); }
     let body = '';
     if (FND.error) body = `<div class="card"><div class="note">${esc(FND.error)}</div></div>`;
     else if (FND.tab === 'companies') body = `<div class="card tight"><table><thead><tr><th>الشركة</th><th>الفروع</th><th>المستخدمين</th><th>الترخيص</th></tr></thead><tbody>
@@ -6485,7 +6499,7 @@ function renderReportsServer() {
     return;
   }
   (async () => {
-    try { if (!REP.periods.length) await loadPeriods(); await loadReports(); } catch (e) { REP.error = (e && e.message) || 'تعذر تحميل التقارير'; }
+    try { if (!REP.periods.length) await loadPeriods(); await loadReports(); } catch (e) { REP.error = arErr(e, 'تعذر تحميل التقارير'); }
     const s = (REP.summary || {}).summary || {};
     const v = REP.variance || { materials: [], items: [] };
     const frozen = (REP.summary || {}).frozen;
@@ -6549,7 +6563,7 @@ async function exportReport(type) {
     const out = await CostraAPI.api(`/v1/c/${repCompany()}/reports/export?type=${type}&period=${encodeURIComponent(REP.period || '')}${br ? '&branch_id=' + br : ''}`);
     downloadFile(out.filename, out.csv, 'text/csv;charset=utf-8');
     toast('تم التصدير');
-  } catch (e) { toast((e && e.message) || 'تعذر التصدير'); }
+  } catch (e) { toast(arErr(e, 'تعذر التصدير')); }
 }
 
 /* ---------------- التقفيل ---------------- */
@@ -6569,7 +6583,7 @@ function renderCloseServer() {
       if (!CLO.period) CLO.period = (CLO.periods[0] || {}).id || null;
       CLO.check = await CostraAPI.api(`/v1/c/${repCompany()}/periods/checklist?period=${encodeURIComponent(CLO.period || '')}`);
       CLO.error = '';
-    } catch (e) { CLO.error = (e && e.message) || 'تعذر تحميل التقفيل'; }
+    } catch (e) { CLO.error = arErr(e, 'تعذر تحميل التقفيل'); }
     const c = CLO.check || { steps: [], ready: false, period: {} };
     const p = c.period || {};
     $('#cloBody').innerHTML = `
@@ -6597,7 +6611,7 @@ async function closePeriod() {
     await CostraAPI.api(`/v1/c/${repCompany()}/periods/${CLO.period}/freeze`, { method: 'POST' });
     CLO.periods = []; toast('تم تقفيل الفترة وتجميد أرقامها');
     REP.periods = []; renderCloseServer();
-  } catch (e) { toast((e && e.message) || 'تعذر التقفيل'); }
+  } catch (e) { toast(arErr(e, 'تعذر التقفيل')); }
 }
 
 </script>

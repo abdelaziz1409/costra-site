@@ -32,10 +32,20 @@
 
   async function raw(path, opts) {
     if (!state.token || tokenExpired()) { try { await refreshSession(); } catch (e) { if (e.code === 'offline' || e.code === 'session_expired') throw e; } }
-    let res = await fetch((cfg.api || '') + path, opts);
-    if (res.status === 401 && readRefresh()) {
-      await refreshSession();
+    let res;
+    try {
       res = await fetch((cfg.api || '') + path, opts);
+      if (res.status === 401 && readRefresh()) {
+        await refreshSession();
+        res = await fetch((cfg.api || '') + path, opts);
+      }
+    } catch (netErr) {
+      // a dropped connection or a sleeping instance is not something to show in English
+      console.warn('[costra] network', netErr && netErr.message);
+      const e = new Error('مش قادر أجيب البيانات، حاول تاني');
+      e.status = 0;
+      e.code = 'offline';
+      throw e;
     }
     const text = await res.text();
     let body = null;
@@ -51,7 +61,8 @@
         founder_only: 'الشاشة دي للمؤسس فقط',
         license_expired: 'ترخيص الشركة انتهى — العرض والتصدير شغالين بس',
       };
-      const err = new Error(AR[code] || (body && body.error && body.error.message) || ('HTTP ' + res.status));
+      if (!AR[code]) { try { console.warn('[costra] api', code || res.status, body && body.error && body.error.message); } catch (_) {} }
+      const err = new Error(AR[code] || 'حصلت مشكلة، حاول تاني');
       err.status = res.status;
       err.code = code;
       err.fields = body && body.error && body.error.fields;
