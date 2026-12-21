@@ -766,8 +766,8 @@
       try { await attempt(); } catch (e2) { S.loading = false; S.loadError = (e2 && e2.message) || 'تعذر الوصول للسيرفر'; render(); return; }
     }
     S.loading = false;
-    // a re-mount after the PIN was accepted goes straight back to the floor
-    S.view = UNLOCKED ? 'board' : 'pin';
+    // a re-mount after the PIN was accepted lands on the cashier home
+    S.view = UNLOCKED ? 'home' : 'pin';
     render();
   }
 
@@ -785,5 +785,5 @@
     await bootTill();
   }
 
-  window.CostraPOS = { mount, state: S };
+  window.CostraPOS = { mount, state: S, render };
 })();
