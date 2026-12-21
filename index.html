@@ -5919,18 +5919,18 @@ function renderRolesServer() {
     const secs = ['pos', 'sales', 'inventory', 'costing', 'reports', 'close', 'settings'];
     $('#roleBody').innerHTML = `
       ${USR.error ? `<div class="card"><div class="note">${esc(USR.error)}</div></div>` : ''}
-      <div class="card tight">
-        <table>
-          <thead><tr><th>الدور</th>${secs.map(s => `<th>${SEC_LABEL[s] || s}</th>`).join('')}</tr></thead>
-          <tbody>
-            ${USR.roles.map(r => `<tr><td><b>${esc(r.name_ar)}</b></td>${secs.map(s => {
-              const p = (r.sections || {})[s] || {};
-              return `<td><label class="mini"><input type="checkbox" ${p.view ? 'checked' : ''} onchange="saveRolePerm('${esc(r.key)}','${s}','view',this.checked)"> يشوف</label>
-                      <label class="mini"><input type="checkbox" ${p.edit ? 'checked' : ''} onchange="saveRolePerm('${esc(r.key)}','${s}','edit',this.checked)"> يعدّل</label></td>`;
-            }).join('')}</tr>`).join('')}
-          </tbody>
-        </table>
-      </div>
+      ${USR.roles.map(r => `
+        <div class="card" style="margin-bottom:10px">
+          <h3 style="margin-bottom:6px">${esc(r.name_ar)}</h3>
+          ${secs.map(s => {
+            const p = (r.sections || {})[s] || {};
+            return `<div class="row" style="align-items:center;border-top:1px solid var(--line,#eee);padding:6px 0">
+              <div style="flex:1 1 40%">${SEC_LABEL[s] || s}</div>
+              <label class="mini" style="flex:0 0 auto"><input type="checkbox" ${p.view ? 'checked' : ''} onchange="saveRolePerm('${esc(r.key)}','${s}','view',this.checked)"> يشوف</label>
+              <label class="mini" style="flex:0 0 auto;margin-inline-start:10px"><input type="checkbox" ${p.edit ? 'checked' : ''} onchange="saveRolePerm('${esc(r.key)}','${s}','edit',this.checked)"> يعدّل</label>
+            </div>`;
+          }).join('')}
+        </div>`).join('')}
       <div class="card"><div class="note">المؤسس بيدخل كل حاجة دايمًا. الكاشير بيبيع ويسجل مبيعات، ومراقب التكاليف بيشتغل على المخزون والتكاليف والتقارير.</div></div>`;
   })();
 }
