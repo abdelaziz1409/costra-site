@@ -379,6 +379,8 @@ body.hr-hidden [data-page="staff"],body.hr-hidden [data-page="attendance"]{displ
   <section class="page" id="page-settings"></section>
   <section class="page" id="page-admin"></section>
   <section class="page" id="page-founder"></section>
+  <section class="page" id="page-users"></section>
+  <section class="page" id="page-roles"></section>
 </main>
 
 <nav class="tabs" id="tabs">
@@ -477,6 +479,7 @@ async function bootServer() {
       id: sess.user.id, name: sess.user.full_name || sess.user.email,
       role: m.role || 'viewer', scopeType: m.scope_type || 'all',
       branchId: (m.branches && m.branches[0] && m.branches[0].id) || null,
+      branchIds: (m.branches || []).map(b => b.id),
       perms: m.perms || {}, founder: Boolean(sess.is_founder), active: true,
       updatedAt: new Date().toISOString(),
     }];
@@ -1022,7 +1025,8 @@ function seedEmpty() {
 function fillFilters() {
   const c = $('#fCompany'), b = $('#fBranch'), y = $('#fYear'), m = $('#fMonth');
   c.innerHTML = '<option value="all">كل الشركات</option>' + DB.companies.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
-  const brs = DB.branches.filter(x => UI.company === 'all' || x.companyId === UI.company);
+  const mine = (currentUser() || {}).branchIds;
+  const brs = DB.branches.filter(x => (UI.company === 'all' || x.companyId === UI.company) && (!mine || !mine.length || mine.includes(x.id)));
   b.innerHTML = '<option value="all">كل الفروع</option>' + brs.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
   const years = new Set();
   DB.periods.forEach(x => years.add(String(x.id).slice(0, 4)));
@@ -1052,9 +1056,9 @@ function setPage(page) {
 function renderPage() {
   document.body.classList.toggle('ro', !canEdit());
   const map = {
-    dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounder, attendance: renderAttendance,
+    dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile
+    close: renderClose, settings: renderSettings, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -2012,7 +2016,7 @@ function canEdit() {
   return u.role !== 'viewer';
 }
 function canManage() { const u = currentUser(); return !!u && u.active !== false && (u.role === 'admin' || u.founder === true); }
-function lockScope() { const u = currentUser(); return !!u && u.role === 'branch'; }
+function lockScope() { const u = currentUser(); return !!u && (u.role === 'branch' || u.scopeType === 'branch'); }
 function guard() {
   if (canEdit()) return true;
   toast('صلاحية العرض فقط — التعديل متوقف');
@@ -2020,6 +2024,8 @@ function guard() {
 }
 function applyUserScope() {
   const u = currentUser(); if (!u) return;
+  if (u.scopeType === 'branch' && (u.branchIds || []).length === 1) { UI.branch = u.branchIds[0]; UI.scopeLocked = true; return; }
+  if (u.scopeType === 'branch' && (u.branchIds || []).length > 1) { UI.branch = 'all'; UI.scopeLocked = true; return; }
   if (u.role === 'branch' && u.scopeType === 'branch' && u.branchId) { UI.company = 'all'; UI.branch = u.branchId; UI.scopeLocked = true; return; }
   if (u.role === 'branch' && u.scopeType === 'company' && u.companyId) { UI.company = u.companyId; UI.branch = 'all'; UI.scopeLocked = true; return; }
   if (UI.scopeLocked) { UI.scopeLocked = false; UI.company = 'all'; UI.branch = 'all'; }
@@ -5037,6 +5043,10 @@ function dwGroups() {
     { label: 'تقفيل الفترة', ic: 'reports', page: 'close' },
     { label: 'الانحرافات', ic: 'reports', page: 'var' },
   ] });
+  g.push({ cap: 'المستخدمين والصلاحيات', items: [
+    { label: 'المستخدمين', ic: 'staff', page: 'users' },
+    { label: 'صلاحيات الأدوار', ic: 'staff', page: 'roles' },
+  ] });
   g.push({ cap: '', items: [
     { label: 'العملاء', ic: 'customers', page: 'customers' },
     { label: 'مركز الإشعارات', ic: 'activity', page: 'notifications' },
@@ -5781,6 +5791,201 @@ async function closeCount() {
   } catch (e) { toast((e && e.message) || 'تعذر التقفيل'); }
 }
 
+
+/* ---------------- المستخدمين والصلاحيات (سيرفر) ---------------- */
+let USR = { users: [], roles: [], branches: [], error: '', note: '' };
+let FND = { tab: 'companies', companies: [], users: [], audit: [], licensing: [], error: '' };
+const SEC_LABEL = { pos: 'الكاشير', sales: 'المبيعات', inventory: 'المخزون', costing: 'الأصناف والتكاليف', reports: 'التقارير', close: 'تقفيل الفترة', settings: 'الإعدادات' };
+
+async function loadUsers() {
+  const co = repCompany();
+  const [u, r, b] = await Promise.all([
+    CostraAPI.api(`/v1/c/${co}/users`),
+    CostraAPI.api(`/v1/c/${co}/roles`),
+    CostraAPI.api(`/v1/c/${co}/branches`),
+  ]);
+  USR.users = u.users || [];
+  USR.roles = r.roles || [];
+  USR.branches = b.items || [];
+}
+function roleLabel(k) { const r = USR.roles.find(x => x.key === k); return r ? r.name_ar : (k || ''); }
+function renderUsersServer() {
+  const el = $('#page-users');
+  el.innerHTML = `<h2 class="ptitle">المستخدمين والصلاحيات</h2>
+    <p class="pdesc">كل مستخدم له دور وفروع يشوفها بس. الدور بيحدد الأقسام اللي يشوفها ويعدلها.</p>
+    <div id="usrBody"><div class="card muted">بنجهز المستخدمين…</div></div>`;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    $('#usrBody').innerHTML = `<div class="card"><div class="note">سجّل الدخول الأول.</div></div>`; return;
+  }
+  (async () => {
+    try { await loadUsers(); } catch (e) { USR.error = (e && e.message) || 'تعذر تحميل المستخدمين'; }
+    const rows = USR.users.map(u => `
+      <div class="card" style="margin-bottom:8px">
+        <div class="row" style="align-items:center">
+          <div style="flex:1 1 100%"><b>${esc(u.full_name || u.email)}</b><div class="note">${esc(u.email)}${u.pin_set_at ? ' · له رقم سري' : ''}</div></div>
+          <div style="flex:1 1 100%"><label>الدور</label>
+            <select onchange="saveUserRole('${esc(u.membership_id)}', this.value)">
+              ${USR.roles.map(r => `<option value="${esc(r.key)}" ${u.role_key === r.key ? 'selected' : ''}>${esc(r.name_ar)}</option>`).join('')}
+            </select>
+          </div>
+          <div style="flex:1 1 100%"><label>الفروع</label>
+            <div class="chips">
+              ${USR.branches.map(b => `<label class="mini"><input type="checkbox" ${(u.branches || []).some(x => x.id === b.id) ? 'checked' : ''} onchange="saveUserBranches('${esc(u.membership_id)}', this)"> ${esc(b.name)}</label>`).join('')}
+            </div>
+            <div class="note">${(u.branches || []).length ? '' : 'كل الفروع'}</div>
+          </div>
+          <div style="flex:0 0 auto">
+            ${u.is_founder ? '<span class="pill">المؤسس</span>' : (u.active
+              ? `<button class="btn sm ghost" onclick="deactivateUser('${esc(u.membership_id)}')">تعطيل</button>`
+              : '<span class="pill">موقوف</span>')}
+          </div>
+        </div>
+      </div>`).join('') || '<div class="card muted">مفيش مستخدمين غيرك.</div>';
+
+    $('#usrBody').innerHTML = `
+      ${USR.error ? `<div class="card"><div class="note">${esc(USR.error)}</div></div>` : ''}
+      ${USR.note ? `<div class="card"><div class="note">${esc(USR.note)}</div></div>` : ''}
+      <div class="card">
+        <h3>إضافة مستخدم</h3>
+        <div class="row">
+          <div><label>الاسم</label><input id="nuName" placeholder="اسم المستخدم"></div>
+          <div><label>البريد الإلكتروني</label><input id="nuEmail" type="email" placeholder="name@example.com"></div>
+        </div>
+        <div class="row">
+          <div><label>كلمة مرور مؤقتة</label><input id="nuPass" type="text" placeholder="6 حروف على الأقل"></div>
+          <div><label>الدور</label><select id="nuRole">${USR.roles.map(r => `<option value="${esc(r.key)}">${esc(r.name_ar)}</option>`).join('')}</select></div>
+        </div>
+        <label>الفروع المسموحة</label>
+        <div class="chips">${USR.branches.map(b => `<label class="mini"><input type="checkbox" class="nuBranch" value="${esc(b.id)}"> ${esc(b.name)}</label>`).join('')}</div>
+        <div class="note">لو مختارتش فرع، المستخدم بيشوف كل فروع الشركة.</div>
+        <div class="row" style="margin-top:8px"><button class="btn" onclick="addUser()">إضافة المستخدم</button></div>
+      </div>
+      <h3 style="margin-top:14px">المستخدمين (${USR.users.length})</h3>
+      ${rows}
+      <div class="card"><div class="note">رقم الكاشير السري مربوط بمستخدم حقيقي، وسجل الحركة بيقول مين عمل الطلب.</div>
+        <div class="row" style="margin-top:8px"><button class="btn sm ghost" onclick="setPage('roles'); renderRolesServer()">صلاحيات الأدوار</button></div>
+      </div>`;
+  })();
+}
+async function addUser() {
+  const co = repCompany();
+  const body = {
+    full_name: ($('#nuName') || {}).value || '',
+    email: ($('#nuEmail') || {}).value || '',
+    password: ($('#nuPass') || {}).value || '',
+    role_key: ($('#nuRole') || {}).value || 'viewer',
+    branch_ids: Array.from(document.querySelectorAll('.nuBranch')).filter(c => c.checked).map(c => c.value),
+  };
+  if (!body.full_name.trim() || !body.email.trim()) return toast('اكتب الاسم والبريد');
+  if (body.password.length < 6) return toast('كلمة المرور 6 حروف على الأقل');
+  body.scope_type = body.branch_ids.length ? 'branches' : 'all';
+  try {
+    await CostraAPI.api(`/v1/c/${co}/users`, { method: 'POST', body: JSON.stringify(body) });
+    USR.note = 'تمت إضافة ' + body.email;
+    await loadUsers(); renderUsersServer(); toast('تمت الإضافة');
+  } catch (e) { toast((e && e.message) || 'تعذرت الإضافة'); }
+}
+async function saveUserRole(membershipId, roleKey) {
+  try {
+    await CostraAPI.api(`/v1/c/${repCompany()}/users/${membershipId}`, { method: 'PATCH', body: JSON.stringify({ role_key: roleKey }) });
+    toast('تم تحديث الدور');
+    await loadUsers(); renderUsersServer();
+  } catch (e) { toast((e && e.message) || 'تعذر التحديث'); }
+}
+async function saveUserBranches(membershipId, cb) {
+  const card = cb.closest('.card');
+  const ids = Array.from(card.querySelectorAll('input[type=checkbox]')).filter(c => c.checked).map(c => c.value);
+  try {
+    await CostraAPI.api(`/v1/c/${repCompany()}/users/${membershipId}`, { method: 'PATCH', body: JSON.stringify({ branch_ids: ids, scope_type: ids.length ? 'branches' : 'all' }) });
+    toast(ids.length ? 'تم تحديث الفروع' : 'المستخدم بيشوف كل الفروع');
+    await loadUsers(); renderUsersServer();
+  } catch (e) { toast((e && e.message) || 'تعذر التحديث'); }
+}
+async function deactivateUser(membershipId) {
+  try {
+    await CostraAPI.api(`/v1/c/${repCompany()}/users/${membershipId}`, { method: 'DELETE' });
+    await loadUsers(); renderUsersServer(); toast('تم التعطيل');
+  } catch (e) { toast((e && e.message) || 'تعذر التعطيل'); }
+}
+
+/* ---------------- صلاحيات الأدوار ---------------- */
+function renderRolesServer() {
+  const el = $('#page-roles');
+  el.innerHTML = `<h2 class="ptitle">صلاحيات الأدوار</h2>
+    <p class="pdesc">لكل دور: يشوف ولا لأ، ويعدّل ولا لأ، في كل قسم. أي تغيير بيتسجل في سجل الحركة.</p>
+    <div id="roleBody"><div class="card muted">بنجهز الصلاحيات…</div></div>`;
+  (async () => {
+    try { if (!USR.roles.length) await loadUsers(); } catch (e) { USR.error = (e && e.message) || 'تعذر التحميل'; }
+    const secs = ['pos', 'sales', 'inventory', 'costing', 'reports', 'close', 'settings'];
+    $('#roleBody').innerHTML = `
+      ${USR.error ? `<div class="card"><div class="note">${esc(USR.error)}</div></div>` : ''}
+      <div class="card tight">
+        <table>
+          <thead><tr><th>الدور</th>${secs.map(s => `<th>${SEC_LABEL[s] || s}</th>`).join('')}</tr></thead>
+          <tbody>
+            ${USR.roles.map(r => `<tr><td><b>${esc(r.name_ar)}</b></td>${secs.map(s => {
+              const p = (r.sections || {})[s] || {};
+              return `<td><label class="mini"><input type="checkbox" ${p.view ? 'checked' : ''} onchange="saveRolePerm('${esc(r.key)}','${s}','view',this.checked)"> يشوف</label>
+                      <label class="mini"><input type="checkbox" ${p.edit ? 'checked' : ''} onchange="saveRolePerm('${esc(r.key)}','${s}','edit',this.checked)"> يعدّل</label></td>`;
+            }).join('')}</tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="card"><div class="note">المؤسس بيدخل كل حاجة دايمًا. الكاشير بيبيع ويسجل مبيعات، ومراقب التكاليف بيشتغل على المخزون والتكاليف والتقارير.</div></div>`;
+  })();
+}
+async function saveRolePerm(roleKey, section, field, on) {
+  const role = USR.roles.find(r => r.key === roleKey);
+  const cur = (role && role.sections && role.sections[section]) || { view: false, edit: false };
+  const body = { section, can_view: field === 'view' ? on : cur.view, can_edit: field === 'edit' ? on : cur.edit };
+  if (body.can_edit) body.can_view = true;
+  try {
+    await CostraAPI.api(`/v1/c/${repCompany()}/roles/${roleKey}`, { method: 'PATCH', body: JSON.stringify(body) });
+    await loadUsers(); renderRolesServer(); toast('تم حفظ الصلاحية');
+  } catch (e) { toast((e && e.message) || 'تعذر الحفظ'); }
+}
+
+/* ---------------- لوحة المؤسس (سيرفر) ---------------- */
+function renderFounderServer() {
+  const el = $('#page-founder');
+  el.innerHTML = `<h2 class="ptitle">لوحة المؤسس</h2>
+    <p class="pdesc">الشركات والمستخدمين والتراخيص وسجل الحركة — للمؤسس فقط.</p>
+    <div class="row" style="margin-bottom:8px">
+      ${['companies:الشركات', 'users:المستخدمين', 'licensing:التراخيص', 'audit:سجل الحركة'].map(t => {
+        const [k, l] = t.split(':');
+        return `<button class="btn sm ${FND.tab === k ? '' : 'ghost'}" onclick="FND.tab='${k}'; renderFounderServer()">${l}</button>`;
+      }).join('')}
+    </div>
+    <div id="fndBody"><div class="card muted">بنجهز اللوحة…</div></div>`;
+  (async () => {
+    try {
+      const co = repCompany();
+      if (FND.tab === 'companies') FND.companies = (await CostraAPI.api('/v1/founder/companies')).companies || [];
+      else if (FND.tab === 'users') FND.users = (await CostraAPI.api('/v1/founder/users')).users || [];
+      else if (FND.tab === 'audit') FND.audit = (await CostraAPI.api('/v1/founder/audit?limit=60')).entries || [];
+      else FND.licensing = (await CostraAPI.api('/v1/founder/licensing')).licensing || [];
+      void co;
+    } catch (e) { FND.error = (e && e.message) || 'اللوحة للمؤسس فقط'; }
+    let body = '';
+    if (FND.error) body = `<div class="card"><div class="note">${esc(FND.error)}</div></div>`;
+    else if (FND.tab === 'companies') body = `<div class="card tight"><table><thead><tr><th>الشركة</th><th>الفروع</th><th>المستخدمين</th><th>الترخيص</th></tr></thead><tbody>
+      ${FND.companies.map(c => `<tr><td>${esc(c.name)}</td><td>${c.branches}</td><td>${c.users}</td><td>${c.license_ok ? 'ساري' : 'منتهي'}</td></tr>`).join('')}
+      </tbody></table></div>`;
+    else if (FND.tab === 'users') body = `<div class="card tight"><table><thead><tr><th>المستخدم</th><th>الشركات والأدوار</th></tr></thead><tbody>
+      ${FND.users.map(u => `<tr><td>${esc(u.full_name || u.email)}<div class="note">${esc(u.email)}${u.is_founder ? ' · المؤسس' : ''}</div></td>
+        <td>${(u.memberships || []).map(m => `${esc(m.company)} · ${esc(roleLabel(m.role))}${m.active ? '' : ' · موقوف'}`).join('<br>') || '<span class="note">مفيش شركة</span>'}</td></tr>`).join('')}
+      </tbody></table></div>`;
+    else if (FND.tab === 'licensing') body = `<div class="card tight"><table><thead><tr><th>الشركة</th><th>الحالة</th><th>تنتهي</th></tr></thead><tbody>
+      ${FND.licensing.map(l => `<tr><td>${esc(l.name)}</td><td>${l.license_ok ? 'ساري' : 'منتهي'}</td><td>${l.valid_to ? esc(String(l.valid_to).slice(0, 10)) : '—'}</td></tr>`).join('')}
+      </tbody></table></div>`;
+    else body = `<div class="card tight"><table><thead><tr><th>الوقت</th><th>مين</th><th>الحركة</th><th>التفاصيل</th></tr></thead><tbody>
+      ${FND.audit.map(a => `<tr><td class="note">${esc(String(a.at || '').slice(0, 16).replace('T', ' '))}</td><td>${esc(a.user_email || '—')}</td>
+        <td>${esc(a.action)}${a.company ? '<div class="note">' + esc(a.company) + '</div>' : ''}</td>
+        <td class="note">${esc(JSON.stringify(a.payload || {}).slice(0, 120))}</td></tr>`).join('')}
+      </tbody></table></div>`;
+    $('#fndBody').innerHTML = body;
+  })();
+}
 
 /* ---------------- التقارير والانحرافات ---------------- */
 let REP = { period: null, branch: null, periods: [], summary: null, variance: null, error: '', loading: false };
