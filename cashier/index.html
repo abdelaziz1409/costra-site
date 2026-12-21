@@ -472,8 +472,8 @@ body.till-only{padding-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797892050609"></script>
-<script src="pos.js?v=1797892050609"></script>
+<script src="api.js?v=1797892193870"></script>
+<script src="pos.js?v=1797892193870"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -1419,6 +1419,13 @@ async function dashOrders() {
     const out = await CostraAPI.api(`/v1/c/${co}/pos/orders-summary?${q}`);
     const set = (id, v) => { const el = $('#' + id); if (el) el.innerHTML = n0(v); };
     set('kOrders', out.orders); set('kAvg', out.avg); set('kMax', out.max);
+    const bl = $('#dashBranches');
+    if (bl && (out.by_branch || []).length) {
+      bl.innerHTML = out.by_branch.map((b) => {
+        const br = branch(b.branch_id) || { name: '—' };
+        return `<div class="drow"><span>${esc(br.name)}</span><b>${n0(b.orders)} أوردر</b><em>${n0(b.total)}</em></div>`;
+      }).join('');
+    }
   } catch (e) {
     ['kOrders', 'kAvg', 'kMax'].forEach((id) => { const el = $('#' + id); if (el) el.textContent = '—'; });
   }
@@ -1513,7 +1520,7 @@ function renderDashboard() {
 
     <div class="dash-card">
       <h3>الفروع</h3>
-      ${branchRowsD.length ? `<div class="dash-list">${branchRowsD.map((b) => `<div class="drow"><span>${esc(b.name)}</span><b>${n0(b.orders)} أوردر</b><em>${n0(b.value)}</em></div>`).join('')}</div>` : '<div class="dash-empty">مفيش فروع</div>'}
+      ${branchRowsD.length ? `<div class="dash-list" id="dashBranches">${branchRowsD.map((b) => `<div class="drow"><span>${esc(b.name)}</span><b>—</b><em>${n0(b.value)}</em></div>`).join('')}</div>` : '<div class="dash-empty">مفيش فروع</div>'}
     </div>
 
     <div class="dash-card">
