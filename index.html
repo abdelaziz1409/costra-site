@@ -3,12 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f3d3e">
-<title>Costra — نسخة تجريبية</title>
+<meta name="theme-color" content="#0b1b2b">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32">
+<link rel="icon" href="assets/favicon-16.png" sizes="16x16">
+<link rel="icon" href="assets/favicon-48.png" sizes="48x48">
+<link rel="icon" href="assets/favicon-64.png" sizes="64x64">
+<link rel="icon" href="assets/favicon.ico">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Costra — نظام تكاليف المطاعم</title>
 <style>
 :root{
-  --bg:#f4f6f5; --card:#ffffff; --ink:#16211f; --muted:#6b7a76; --line:#e2e8e6;
-  --brand:#0f3d3e; --brand2:#146b63; --gold:#b8842f; --bad:#b3261e; --good:#1c7a4a;
+  --bg:#f2f4f7; --card:#ffffff; --ink:#0d1a26; --muted:#5f6f7d; --line:#e0e6ec;
+  --brand:#0b1b2b; --brand2:#16324c; --surface:#122a40; --gold:#c9a227; --gold-lt:#e8b54a;
+  --bad:#b3261e; --good:#1c7a4a;
   --shadow:0 1px 2px rgba(16,32,30,.06),0 8px 24px rgba(16,32,30,.06);
   --r:14px;
 }
@@ -25,6 +33,11 @@ header.top{
 }
 .top-row{display:flex;align-items:center;gap:10px;max-width:1080px;margin-inline:auto}
 .logo{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-weight:700;font-size:18px;font-family:"Segoe UI",Tahoma,Arial,sans-serif;letter-spacing:.5px}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.brand-lockup{height:26px;width:auto;display:block}
+.brand-by{margin:0;font-size:10px;line-height:1.2;opacity:.7;letter-spacing:.2px}
+.splash-lockup{height:58px;width:auto;display:block;margin:0 auto 10px}
+.login-lockup{height:46px;width:auto;display:block;margin:0 auto 10px}
 .brand h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px}
 .brand p{margin:0;font-size:11.5px;opacity:.75}
 .filters{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;max-width:1080px;margin-inline:auto}
@@ -302,7 +315,7 @@ body.hr-hidden [data-page="staff"],body.hr-hidden [data-page="attendance"]{displ
 <div class="splash" id="splash">
   <div class="splash-card">
     <div id="splashLockup"></div>
-    <p class="splash-ar">نظام تكاليف المطاعم — نسخة تجريبية</p>
+    <p class="splash-ar">نظام تكاليف المطاعم</p>
     <div id="chooser">
       <div class="modgrid" id="modGrid"></div>
       <div class="splash-user">
@@ -315,7 +328,7 @@ body.hr-hidden [data-page="staff"],body.hr-hidden [data-page="attendance"]{displ
         <div class="note" id="chooserNote" style="margin-top:8px"></div>
       </div>
     </div>
-    <p class="splash-foot">نسخة تجريبية: البيانات محفوظة على هذا المتصفح، والصلاحيات والقفل للعرض فقط وليست حماية حقيقية.</p>
+    <p class="splash-foot">بياناتك محفوظة على السيرفر، والصلاحيات مطبّقة هناك، وكل تعديل بيتسجل في سجل الحركة.</p>
   </div>
 </div>
 
@@ -533,8 +546,8 @@ function showLoginCard(msg) {
     el.id = 'loginCard';
     el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,61,62,.92);display:flex;align-items:center;justify-content:center;padding:20px';
     el.innerHTML = '<form id="loginForm" style="background:#fff;border-radius:16px;padding:22px;max-width:360px;width:100%">'
-      + '<h3 style="margin:0 0 4px">Costra</h3>'
-      + '<p style="margin:0 0 14px;color:#5b6b6a;font-size:13px">نظام تكاليف المطاعم</p>'
+      + '<img class="login-lockup" src="assets/costra-lockup.png" alt="Costra">'
+      + '<p style="margin:0 0 14px;color:#5b6b6a;font-size:13px;text-align:center">نظام تكاليف المطاعم</p>'
       + '<div id="loginMsg" style="color:#b3261e;font-size:13px;min-height:18px;margin-bottom:6px"></div>'
       + '<label style="display:block;font-size:13px;margin-bottom:4px">البريد الإلكتروني</label>'
       + '<input id="loginEmail" type="email" required dir="ltr" style="width:100%;padding:10px;border:1px solid #d5dddb;border-radius:10px;margin-bottom:10px">'
@@ -1945,6 +1958,9 @@ function refreshProdMats() {
 
 /* ================= الهوية والمستخدمون والتفعيل ================= */
 function logoSVG(dark, w, h) {
+  return `<img class="lockup" src="assets/costra-lockup.png" alt="Costra" style="height:${h || 40}px;width:auto;max-width:${w || 220}px;display:block">`;
+}
+function logoOld(dark, w, h) {
   const c1 = dark ? '#ffffff' : '#0f3d3e';
   const c2 = dark ? 'rgba(255,255,255,.75)' : '#6b7a76';
   const gold = dark ? '#e2b96a' : '#b8842f';
@@ -1960,8 +1976,8 @@ function logoSVG(dark, w, h) {
 }
 function renderBrand() {
   const b = $('#brandLockup'), s = $('#splashLockup');
-  if (b) b.innerHTML = logoSVG(true, 196, 52);
-  if (s) s.innerHTML = logoSVG(false, 260, 70);
+  if (b) b.innerHTML = '<img class="brand-lockup" src="assets/costra-lockup.png" alt="Costra"><p class="brand-by">By Abdelaziz Mostafa</p>';
+  if (s) s.innerHTML = '<img class="splash-lockup" src="assets/costra-lockup.png" alt="Costra">';
 }
 
 const ROLES = { admin: 'مدير النظام', accountant: 'محاسب', branch: 'مدير فرع', viewer: 'مشاهدة فقط' };
