@@ -426,8 +426,8 @@ body.till-only{padding-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797888634573"></script>
-<script src="pos.js?v=1797888634573"></script>
+<script src="api.js?v=1797888769283"></script>
+<script src="pos.js?v=1797888769283"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -693,7 +693,11 @@ function showLoginCard(msg) {
       const pass = el.querySelector('#loginPass').value;
       el.querySelector('#loginMsg').textContent = '';
       const remember = Boolean(el.querySelector('#loginRemember') && el.querySelector('#loginRemember').checked);
-      try { await CostraAPI.login(email, pass, remember); await bootServer(); }
+      try {
+        await CostraAPI.login(email, pass, remember);
+        hideLoginCard();                 // the password was accepted: close the door now
+        await bootServer();
+      }
       catch (err) {
         el.querySelector('#loginMsg').textContent = (err && err.message) ? err.message : 'تعذر الدخول — جرّب تاني';
       }
