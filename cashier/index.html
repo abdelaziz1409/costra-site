@@ -413,9 +413,9 @@ body.setup-on{overflow:hidden}
 #tillDoor{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 90% at 50% 0%,#16324c 0%,#0b1b2b 58%,#081420 100%);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 .pin-wrap{width:100%;max-width:360px;color:#fff;text-align:center}
 .pin-logo{height:56px;width:auto;display:block;margin:0 auto 26px}
-.pin-field{position:relative;display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:0 10px;height:52px;margin-bottom:10px}
+.pin-field{position:relative;display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:0 10px;height:52px;margin-bottom:10px;direction:ltr}
 .pin-field .pin-key{width:20px;height:20px;flex:0 0 auto;stroke:#7d8b99;fill:none;stroke-width:1.7;stroke-linecap:round}
-.pin-show{flex:1 1 auto;text-align:start;color:#0b1b2b;font-size:16px;letter-spacing:4px;padding-inline-start:4px;min-height:22px}
+.pin-show{flex:1 1 auto;text-align:left;color:#0b1b2b;font-size:16px;letter-spacing:4px;padding-inline-start:4px;min-height:22px}
 .pin-show.empty{color:#9aa6b2;font-size:13.5px;letter-spacing:0}
 #pinEye{background:none;border:0;padding:6px;cursor:pointer;line-height:0}
 #pinEye svg{width:21px;height:21px;stroke:#7d8b99;fill:none;stroke-width:1.7}
@@ -427,7 +427,7 @@ body.setup-on{overflow:hidden}
 .pin-key-btn:active{background:rgba(255,255,255,.14)}
 .pin-key-btn.del{font-size:17px}
 .pin-key-btn.go{font-size:13px;font-weight:700;background:rgba(200,162,74,.22);border-color:rgba(200,162,74,.5);color:#f0d9a8}
-.pin-break{width:84px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:14px;color:rgba(255,255,255,.82);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pin-break{width:84px;align-self:flex-end;min-height:116px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:14px;color:rgba(255,255,255,.82);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .pin-break:active{background:rgba(255,255,255,.14)}
 </style>
 </head>
@@ -521,8 +521,8 @@ body.setup-on{overflow:hidden}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797895948661"></script>
-<script src="pos.js?v=1797895948661"></script>
+<script src="api.js?v=1797896035992"></script>
+<script src="pos.js?v=1797896035992"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
