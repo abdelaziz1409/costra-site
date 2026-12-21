@@ -2062,6 +2062,16 @@ function showModules() {
   document.body.classList.add('splash-on');
 }
 function showChooser() { showModules(); }
+function moduleLevel(mid, u) {
+  const sec = { pos: 'pos', costing: 'costing', inventory: 'inventory', reports: 'reports', accounts: 'settings', hr: 'settings', var: 'settings' }[mid];
+  if (sec && u && u.sections) {
+    const p = u.sections[sec];
+    if (p === 'edit') return 'edit';
+    if (p === 'view') return 'view';
+    if (p === 'none') return 'none';
+  }
+  return permOf(mid, u);
+}
 function moduleSectionNone(mid) {
   const u = currentUser();
   if (!u || !u.sections) return false;
@@ -2079,7 +2089,7 @@ function renderModuleChooser() {
   const cards = MODULES.filter(m => !(m.id === 'hr' && typeof HR_VISIBLE !== 'undefined' && !HR_VISIBLE) && u && (u.founder || permOf(m.id, u) !== 'none') && moduleEnabled(m.id, u) && !moduleSectionNone(m.id))
     .map(m => `<button class="modcard" onclick="openModule('${m.id}')">
       <span class="modic">${m.ic}</span><b>${m.name}</b><span>${m.desc}</span>
-      <em>${PERM_LEVELS[permOf(m.id, u)] || ''}</em></button>`).join('');
+      <em>${PERM_LEVELS[moduleLevel(m.id, u)] || ''}</em></button>`).join('');
   const founderCard = u && u.founder ? `<button class="modcard" onclick="openModule('founder')">
       <span class="modic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span><b>لوحة المؤسس</b><span>الشركات والصلاحيات والتراخيص</span><em>المؤسس</em></button>` : '';
   grid.innerHTML = cards + founderCard || '<div class="note">مفيش وحدات متاحة للمستخدم ده. راجع صلاحياته في لوحة المؤسس.</div>';
