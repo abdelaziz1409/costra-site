@@ -1,0 +1,357 @@
+/* Costra API client + sync engine.
+   Loaded before the app script. The app keeps its in-memory DB and localStorage
+   cache; this file turns the difference between two saves into API calls. */
+(function () {
+  const cfg = Object.assign({ api: '', supabase: '', anon: '', token: null }, window.COSTRA_CONFIG || {});
+  // staging override without a rebuild
+  cfg.api = localStorage.getItem('costra_api') || cfg.api;
+  cfg.supabase = localStorage.getItem('costra_supabase') || cfg.supabase;
+  cfg.anon = localStorage.getItem('costra_anon') || cfg.anon;
+  const TOKEN_KEY = 'costra_token';
+  const QUEUE_KEY = 'costra_queue';
+  const WAKE_MS = 75000;
+
+  const state = {
+    token: localStorage.getItem(TOKEN_KEY) || '',
+    wake: false,           // true while the API is starting up
+    onWake: null,          // the app sets this to show the "بيجهز" screen
+    pending: 0,
+    lastError: '',
+  };
+
+  function setWake(on) {
+    state.wake = on;
+    if (typeof state.onWake === 'function') state.onWake(on);
+  }
+
+  function headers(extra) {
+    const h = Object.assign({ 'content-type': 'application/json' }, extra || {});
+    if (state.token) h.authorization = 'Bearer ' + state.token;
+    return h;
+  }
+
+  async function raw(path, opts) {
+    const res = await fetch((cfg.api || '') + path, opts);
+    const text = await res.text();
+    let body = null;
+    try { body = text ? JSON.parse(text) : null; } catch (e) { body = { raw: text }; }
+    if (!res.ok) {
+      const err = new Error((body && body.error && body.error.message) || ('HTTP ' + res.status));
+      err.status = res.status;
+      err.code = body && body.error && body.error.code;
+      err.fields = body && body.error && body.error.fields;
+      throw err;
+    }
+    return body;
+  }
+
+  /** API call that tolerates a sleeping free instance: 502/503/network retries for ~75s. */
+  async function api(path, opts) {
+    const started = Date.now();
+    let delay = 2000;
+    for (;;) {
+      try {
+        const out = await raw(path, Object.assign({}, opts, { headers: headers(opts && opts.headers) }));
+        if (state.wake) setWake(false);
+        return out;
+      } catch (e) {
+        const transient = !e.status || e.status === 502 || e.status === 503 || e.status === 504;
+        if (!transient || Date.now() - started > WAKE_MS) { if (state.wake) setWake(false); throw e; }
+        setWake(true);
+        await new Promise((r) => setTimeout(r, delay));
+        delay = Math.min(delay * 1.6, 8000);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- auth
+  async function login(email, password) {
+    const res = await fetch(cfg.supabase + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: cfg.anon, 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = body.error_description || body.msg || body.error || 'تعذر الدخول';
+      const e = new Error(msg); e.status = res.status; throw e;
+    }
+    state.token = body.access_token;
+    localStorage.setItem(TOKEN_KEY, state.token);
+    return body;
+  }
+
+  function logout() {
+    state.token = '';
+    localStorage.removeItem(TOKEN_KEY);
+  }
+
+  const isLoggedIn = () => Boolean(state.token);
+
+  async function bootstrap() {
+    return api('/v1/bootstrap', { method: 'GET' });
+  }
+
+  async function session() {
+    return api('/v1/session', { method: 'GET' });
+  }
+
+  // ---------------------------------------------------------------- diff -> ops
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  const SIMPLE = {
+    items: {
+      path: 'items',
+      to: (r) => ({ id: r.id, code: r.code, name: r.name, category: r.category || '', price: r.price, active: r.active !== false }),
+    },
+    materials: {
+      path: 'materials',
+      to: (r) => ({
+        id: r.id, code: r.code, name: r.name, unit: r.unit, kind: r.kind,
+        base_price: r.basePrice, batch_yield: r.kind === 'prep' ? r.batchYield : undefined, active: r.active !== false,
+      }),
+    },
+    branches: { path: 'branches', to: (r) => ({ id: r.id, code: r.code || r.name, name: r.name, active: r.active !== false }) },
+    warehouses: { path: 'warehouses', to: (r) => ({ id: r.id, branch_id: r.branchId, code: r.code, name: r.name, active: r.active !== false }) },
+    accounts: { path: 'accounts', to: (r) => ({ id: r.id, code: r.code, name: r.name, type: r.type, parent_id: r.parentId || null, level: r.level || 1 }) },
+    employees: { path: 'employees', to: (r) => ({ id: r.id, employee_no: r.employeeNo, full_name: r.name, job_title: r.jobTitle || '', branch_id: r.branchId || null, base_salary: r.baseSalary || 0, active: r.active !== false }) },
+    purchases: {
+      path: 'purchases',
+      to: (r) => ({
+        id: r.id, branch_id: r.branchId, warehouse_id: r.whId, doc_date: r.date, material_id: r.matId,
+        qty: r.qty, unit_price: r.price, supplier: r.supplier || null, invoice_no: r.invoiceNo || null, note: r.note || null,
+        period: r.period,
+      }),
+    },
+    sales: {
+      path: 'sales',
+      to: (r) => ({ id: r.id, branch_id: r.branchId, sale_date: r.date, item_id: r.itemId, qty: r.qty, unit_price: r.price, period: r.period }),
+    },
+    production: {
+      path: 'production',
+      to: (r) => ({ id: r.id, branch_id: r.branchId, prod_date: r.date, material_id: r.matId, qty_actual: r.qtyActual, period: r.period }),
+    },
+  };
+
+  function companyOf(row, fallback) {
+    return row.companyId || fallback;
+  }
+
+  function diffCollection(name, prevList, nextList, ops, fallbackCompany) {
+    const def = SIMPLE[name];
+    const prevById = new Map((prevList || []).map((r) => [r.id, r]));
+    const nextById = new Map((nextList || []).map((r) => [r.id, r]));
+    for (const [id, row] of nextById) {
+      const before = prevById.get(id);
+      const co = companyOf(row, fallbackCompany);
+      if (!co) continue;
+      const payload = def.to(row);
+      if (!before) ops.push({ kind: 'create', path: `/v1/c/${co}/${def.path}`, body: payload });
+      else if (!eq(def.to(before), payload)) ops.push({ kind: 'update', path: `/v1/c/${co}/${def.path}/${id}`, body: stripId(payload) });
+    }
+    for (const id of prevById.keys()) {
+      if (nextById.has(id)) continue;
+      const co = companyOf(prevById.get(id), fallbackCompany);
+      if (co && ['purchases', 'sales', 'production'].includes(name)) ops.push({ kind: 'delete', path: `/v1/c/${co}/${def.path}/${id}` });
+    }
+  }
+
+  const stripId = (o) => { const c = Object.assign({}, o); delete c.id; return c; };
+
+  function diffRecipes(prevList, nextList, ops, fallbackCompany) {
+    const key = (r) => r.ownerKind + ':' + r.ownerId;
+    const prev = new Map((prevList || []).map((r) => [key(r), r]));
+    for (const r of nextList || []) {
+      const before = prev.get(key(r));
+      if (before && eq(before.lines, r.lines)) continue;
+      const co = fallbackCompany || (r.companyId || '');
+      if (!co) continue;
+      ops.push({
+        kind: 'put',
+        path: `/v1/c/${co}/recipes/${r.ownerKind}/${r.ownerId}`,
+        body: { lines: (r.lines || []).map((l) => ({ material_id: l.matId, qty: l.qty, waste_pct: l.waste || 0 })) },
+      });
+    }
+  }
+
+  function diffCounts(prevList, nextList, ops, fallbackCompany) {
+    const groupKey = (c) => [c.period, c.branchId, c.whId, c.type].join('|');
+    const prev = new Map((prevList || []).map((c) => [c.id, c]));
+    const next = new Map((nextList || []).map((c) => [c.id, c]));
+    const touched = new Map();
+    for (const [id, row] of next) {
+      const before = prev.get(id);
+      if (before && before.qty === row.qty) continue;
+      const g = groupKey(row);
+      if (!touched.has(g)) touched.set(g, { row, lines: [] });
+      touched.get(g).lines.push({ material_id: row.matId, qty: row.qty });
+    }
+    for (const t of touched.values()) {
+      const co = companyOf(t.row, fallbackCompany);
+      if (!co) continue;
+      ops.push({
+        kind: 'put',
+        path: `/v1/c/${co}/counts`,
+        body: {
+          period: t.row.period, branch_id: t.row.branchId, warehouse_id: t.row.whId,
+          count_type: t.row.type, count_date: t.row.date, lines: t.lines,
+        },
+      });
+    }
+    for (const [id, row] of prev) {
+      if (next.has(id)) continue;
+      const co = companyOf(row, fallbackCompany);
+      if (co) ops.push({ kind: 'delete', path: `/v1/c/${co}/counts/${id}` });
+    }
+  }
+
+  function diffVar(prevVar, nextVar, ops, fallbackCompany) {
+    if (!nextVar) return;
+    const prevItems = new Map(((prevVar && prevVar.items) || []).map((i) => [i.id, i]));
+    for (const it of nextVar.items || []) {
+      const before = prevItems.get(it.id);
+      const co = fallbackCompany;
+      if (!co) continue;
+      const payload = { id: it.id, title: it.title, category: it.category, applies_to: it.type || 'both', active: it.active !== false };
+      if (!before) ops.push({ kind: 'create', path: `/v1/c/${co}/checklist-items`, body: payload });
+      else if (!eq(before, it)) ops.push({ kind: 'update', path: `/v1/c/${co}/checklist-items/${it.id}`, body: stripId(payload) });
+    }
+    const prevRecs = new Map(((prevVar && prevVar.records) || []).map((r) => [r.id, r]));
+    for (const rec of nextVar.records || []) {
+      const before = prevRecs.get(rec.id);
+      if (before && eq(before.entries, rec.entries)) continue;
+      const co = fallbackCompany;
+      if (!co) continue;
+      ops.push({
+        kind: 'put',
+        path: `/v1/c/${co}/checklists/${rec.branchId}/${rec.date}/${rec.type}`,
+        body: {
+          entries: (rec.entries || []).map((e) => ({
+            item_id: e.itemId, done: Boolean(e.done), note: e.note || null, photo_id: e.photoId || null,
+          })),
+        },
+      });
+    }
+    const prevSops = new Map(((prevVar && prevVar.sops) || []).map((s) => [s.id, s]));
+    for (const s of nextVar.sops || []) {
+      const before = prevSops.get(s.id);
+      const co = fallbackCompany;
+      if (!co) continue;
+      const payload = { id: s.id, title: s.title, category: s.category, steps: s.steps || '', archived: Boolean(s.archived) };
+      if (!before) ops.push({ kind: 'create', path: `/v1/c/${co}/sops`, body: payload });
+      else if (!eq(before, s)) ops.push({ kind: 'update', path: `/v1/c/${co}/sops/${s.id}`, body: stripId(payload) });
+    }
+  }
+
+  /** Compute the API calls that take `prev` to `next`. */
+  function plan(prev, next) {
+    const ops = [];
+    const co = (next.companies && next.companies[0] && next.companies[0].id) || (prev.companies && prev.companies[0] && prev.companies[0].id) || '';
+    for (const name of Object.keys(SIMPLE)) diffCollection(name, prev[name], next[name], ops, co);
+    diffRecipes(prev.recipes, next.recipes, ops, co);
+    diffCounts(prev.counts, next.counts, ops, co);
+    diffVar(prev.var, next.var, ops, co);
+
+    const prevTr = new Map((prev.transfers || []).map((t) => [t.id, t]));
+    for (const t of next.transfers || []) {
+      if (prevTr.has(t.id)) continue;
+      ops.push({
+        kind: 'create',
+        path: `/v1/c/${co}/transfers`,
+        body: {
+          doc_date: t.date, from_warehouse_id: t.fromWhId, to_warehouse_id: t.toWhId, note: t.note || null,
+          lines: (t.lines || []).map((l) => ({ material_id: l.matId, qty: l.qty })),
+        },
+      });
+    }
+    const prevJ = new Set((prev.journal || []).map((j) => j.id));
+    for (const j of next.journal || []) {
+      if (prevJ.has(j.id)) continue;
+      ops.push({
+        kind: 'create',
+        path: `/v1/c/${co}/journal`,
+        body: {
+          entry_date: j.date, memo: j.memo || '', ref: j.ref || null,
+          lines: (j.lines || []).map((l) => ({ account_id: l.accountId, debit: l.debit || 0, credit: l.credit || 0 })),
+        },
+      });
+    }
+    // POS code -> item mapping
+    const prevMap = prev.posMap || {};
+    const nextMap = next.posMap || {};
+    for (const code of Object.keys(nextMap)) {
+      if (prevMap[code] === nextMap[code]) continue;
+      ops.push({ kind: 'create', path: `/v1/c/${co}/pos-map`, body: { pos_code: code, item_id: nextMap[code] } });
+    }
+
+    // manual close steps (var review, report approval) belong to the latest period
+    const lastPeriod = (next.periods && next.periods.length) ? next.periods[next.periods.length - 1].id : null;
+    const prevSteps = (prev.close && prev.close.steps) || {};
+    const nextSteps = (next.close && next.close.steps) || {};
+    if (lastPeriod) {
+      for (const k of Object.keys(nextSteps)) {
+        if (Boolean(prevSteps[k]) === Boolean(nextSteps[k])) continue;
+        ops.push({ kind: 'create', path: `/v1/c/${co}/periods/${lastPeriod}/close`, body: { step_key: k, done: Boolean(nextSteps[k]) } });
+      }
+    }
+    return ops;
+  }
+
+  // ---------------------------------------------------------------- queue + flush
+  function readQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function writeQueue(list) {
+    state.pending = list.length;
+    if (list.length) localStorage.setItem(QUEUE_KEY, JSON.stringify(list));
+    else localStorage.removeItem(QUEUE_KEY);
+    if (typeof state.onPending === 'function') state.onPending(list.length);
+  }
+
+  function enqueue(ops) {
+    const list = readQueue().concat(ops.map((o) => ({ kind: o.kind, path: o.path, body: o.body, tries: 0 })));
+    writeQueue(list);
+  }
+
+  let flushing = false;
+  async function flush() {
+    if (flushing || !state.token) return;
+    flushing = true;
+    let list = readQueue();
+    try {
+      while (list.length) {
+        const op = list[0];
+        try {
+          if (op.kind === 'delete') await api(op.path, { method: 'DELETE' });
+          else if (op.kind === 'put') await api(op.path, { method: 'PUT', body: JSON.stringify(op.body) });
+          else if (op.kind === 'update') await api(op.path, { method: 'PATCH', body: JSON.stringify(op.body) });
+          else await api(op.path, { method: 'POST', body: JSON.stringify(op.body) });
+        } catch (e) {
+          if (op.kind === 'create' && (e.status === 409 || (e.code === 'duplicate'))) {
+            // already on the server from an earlier attempt
+          } else if (e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) {
+            state.lastError = (e.code || e.status) + ': ' + e.message;
+            if (typeof state.onError === 'function') state.onError(state.lastError);
+          } else {
+            list[0].tries = (list[0].tries || 0) + 1;
+            writeQueue(list);
+            return; // network or server waking: keep the rest queued
+          }
+        }
+        list = list.slice(1);
+        writeQueue(list);
+      }
+    } finally {
+      flushing = false;
+    }
+  }
+
+  window.addEventListener('online', () => { flush(); });
+
+  window.CostraAPI = {
+    state, login, logout, isLoggedIn, bootstrap, session, api, plan, enqueue, flush, readQueue, writeQueue,
+    setWakeHandler: (fn) => { state.onWake = fn; },
+    setPendingHandler: (fn) => { state.onPending = fn; },
+    setErrorHandler: (fn) => { state.onError = fn; },
+  };
+})();
