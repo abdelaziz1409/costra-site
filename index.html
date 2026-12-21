@@ -25,7 +25,7 @@ html,body{margin:0;padding:0}
 body{
   font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;
   background:var(--bg); color:var(--ink); font-size:15px; line-height:1.55;
-  padding-bottom:78px;
+  padding-bottom:18px;
 }
 header.top{
   position:sticky; top:0; z-index:30; background:var(--brand); color:#fff;
@@ -132,7 +132,7 @@ td bdi{white-space:nowrap}
 .tw table.tight .btn.sm{padding:4px 6px;font-size:10.5px;border-radius:7px}
 .tw table.tight .x{font-size:12px;padding:0 2px}
 td .pos{color:var(--good);font-weight:600}
-.toast{position:fixed;bottom:86px;right:50%;transform:translateX(50%);background:#16211f;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
+.toast{position:fixed;bottom:20px;right:50%;transform:translateX(50%);background:#16211f;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
 .toast.on{opacity:.95}
 
 /* ===== الهوية ===== */
@@ -459,32 +459,12 @@ body.till-only{padding-bottom:0}
   <section class="page" id="page-roles"></section>
 </main>
 
-<nav class="tabs" id="tabs">
-  <button id="tabModules" onclick="showModules()" title="الوحدات"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span>الوحدات</button>
-  <button data-page="dashboard" class="on"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.6"/><rect x="14" y="3" width="7" height="5" rx="1.6"/><rect x="14" y="12" width="7" height="9" rx="1.6"/><rect x="3" y="16" width="7" height="5" rx="1.6"/></svg></span>اللوحة</button>
-  <button data-page="sales"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>المبيعات</button>
-  <button data-page="pos"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/></svg></span>الكاشير</button>
-  <button data-page="import"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>استيراد</button>
-  <button data-page="items"><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3"/><path d="M9 10v11"/><path d="M16 3c-1.4 1-2 3-2 5s.6 3 2 3 2-1 2-3-.6-4-2-5z"/><path d="M16 11v10"/></svg></span>الأصناف</button>
-  <button data-page="materials"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5-9 5-9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>المواد</button>
-  <button data-page="purchases"><span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="11" height="9" rx="1.4"/><path d="M13 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18.5" r="1.7"/><circle cx="17" cy="18.5" r="1.7"/></svg></span>المشتريات</button>
-  <button data-page="inventory"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4-8 4-8-4 8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16.5l8 4 8-4"/></svg></span>المخزون</button>
-  <button data-page="warehouses"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-7h10v7"/><path d="M7 10.5h10"/></svg></span>المخازن</button>
-  <button data-page="staff"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17.5" cy="9.5" r="2.4"/><path d="M15.5 20c0-2.2 1-3.6 2.5-3.6s2.5 1.4 2.5 3.6"/></svg></span>الموظفين</button>
-  <button data-page="attendance"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>الحضور</button>
-  <button data-page="production"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 20V9l5 3V9l5 3V8l8 4v8z"/><path d="M3 20h18"/></svg></span>التصنيع</button>
-  <button data-page="variance"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 4-6"/></svg></span>الانحرافات</button>
-  <button data-page="accounts"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>الحسابات</button>
-  <button data-page="var"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 4h6a2 2 0 0 1 2 2v1h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2V6a2 2 0 0 1 2-2z"/><path d="M8 13l2.5 2.5L16 10"/></svg></span>Var</button>
-  <button data-page="close"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>التقفيل</button>
-  <button data-page="settings"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M18.4 5.6l-1.9 1.9M7.5 16.5l-1.9 1.9"/></svg></span>الإعدادات</button>
-  <button data-page="admin" id="tabAdmin"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>الإدارة</button>
-</nav>
+
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797893212460"></script>
-<script src="pos.js?v=1797893212460"></script>
+<script src="api.js?v=1797893471222"></script>
+<script src="pos.js?v=1797893471222"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
