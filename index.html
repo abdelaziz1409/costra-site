@@ -432,6 +432,7 @@ body.till-only{padding-bottom:0}
   <section class="page" id="page-pos"></section>
   <section class="page" id="page-import"></section>
   <section class="page" id="page-items"></section>
+  <section class="page" id="page-item"></section>
   <section class="page" id="page-materials"></section>
   <section class="page" id="page-purchases"></section>
   <section class="page" id="page-inventory"></section>
@@ -463,8 +464,8 @@ body.till-only{padding-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797893961644"></script>
-<script src="pos.js?v=1797893961644"></script>
+<script src="api.js?v=1797894719932"></script>
+<script src="pos.js?v=1797894719932"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -1273,7 +1274,7 @@ function renderPage() {
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
+    close: renderClose, settings: renderSettings, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -1486,6 +1487,238 @@ function srepCSV() {
   const d = window.__srep; if (!d) return;
   const lines = [[d.head, 'orders', 'sales']].concat(d.rows.map((r) => [srepKeyText(d.dim, r.key), r.orders, r.total]));
   exportCSV(lines, 'sales-' + d.dim + '.csv');
+}
+
+// ---------------------------------------------------------------- item card
+// Five tabs: عام، الوصفة، الخصائص، الأسعار، الإضافات. Each tab reads the same
+// card endpoint and saves through its own small call.
+const ITEMC = { id: null, tab: 'general', data: null, err: '', busy: false };
+
+async function openItemCard(id) {
+  ITEMC.id = id; ITEMC.tab = 'general'; ITEMC.data = null; ITEMC.err = '';
+  setPage('item');
+  if (!COST.data) { try { await loadCosting(); } catch (e) { /* the card still opens */ } }
+  await loadItemCard();
+}
+
+async function loadItemCard() {
+  const co = (companyCtx() && companyCtx().id) || (DB.companies[0] && DB.companies[0].id);
+  if (!co || !ITEMC.id) return;
+  const br = UI.branch && UI.branch !== 'all' ? UI.branch : '';
+  try {
+    ITEMC.data = await CostraAPI.api(`/v1/c/${co}/items/${ITEMC.id}/card${br ? '?branch_id=' + br : ''}`);
+    ITEMC.err = '';
+  } catch (e) {
+    ITEMC.err = arErr(e, 'مش قادر أجيب البيانات، حاول تاني');
+  }
+  renderItemCard();
+}
+
+function renderItemCard() {
+  const el = $('#page-item'); if (!el) return;
+  const d = ITEMC.data;
+  if (ITEMC.err) { el.innerHTML = `<h2 class="ptitle">الصنف</h2><div class="card">${errBox(ITEMC.err, 'loadItemCard()')}</div>`; return; }
+  if (!d) { el.innerHTML = `<h2 class="ptitle">الصنف</h2><div class="card"><div class="note">بيتحمّل…</div></div>`; return; }
+  const it = d.item;
+  const created = (it.created_at || '').slice(0, 10);
+  const tabs = [['general', 'عام'], ['recipe', 'الوصفة'], ['props', 'الخصائص'], ['prices', 'الأسعار'], ['addons', 'الإضافات']];
+  el.innerHTML = `
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+      <button class="btn ghost sm" onclick="setPage('items')">→ رجوع للأصناف</button>
+    </div>
+    <h2 class="ptitle" style="margin-bottom:2px">${esc(it.name)}</h2>
+    <p class="pdesc">${esc(it.code || '')} · ${esc(it.category || 'بدون قسم')} · اتعمل ${esc(created)}</p>
+    <div class="dash-chips" style="margin:10px 0 12px">${tabs.map(([k, t]) =>
+      `<button class="dash-chip${ITEMC.tab === k ? ' on' : ''}" onclick="ITEMC.tab='${k}';renderItemCard()">${t}</button>`).join('')}</div>
+    <div id="itemTabBody"></div>`;
+  const body = $('#itemTabBody');
+  if (ITEMC.tab === 'general') body.innerHTML = itemTabGeneral(d);
+  else if (ITEMC.tab === 'recipe') body.innerHTML = itemTabRecipe(d);
+  else if (ITEMC.tab === 'props') body.innerHTML = itemTabProps(d);
+  else if (ITEMC.tab === 'prices') body.innerHTML = itemTabPrices(d);
+  else body.innerHTML = itemTabAddons(d);
+}
+
+function itemTabGeneral(d) {
+  const it = d.item;
+  const price = Number(d.price) || 0;
+  const base = d.variants.find((v) => v.id === it.base_variant_id) || d.variants[0];
+  const cost = base ? base.cost : 0;
+  const fc = price > 0 ? (cost / price) * 100 : null;
+  const margin = price - cost;
+  return `<div class="card">
+    <div class="row" style="align-items:flex-start">
+      <div style="flex:0 0 96px">
+        ${it.photo_url ? `<img src="${esc(it.photo_url)}" alt="" style="width:96px;height:96px;border-radius:14px;object-fit:cover">`
+          : `<div style="width:96px;height:96px;border-radius:14px;background:#f1f3f2;display:grid;place-items:center;color:#a7aeac;font-weight:800;font-size:26px">${esc((it.name || '?').charAt(0))}</div>`}
+        <button class="btn ghost sm" style="width:96px;margin-top:6px" onclick="itemPhoto('${esc(it.code)}','${esc(it.id)}')">صورة</button>
+      </div>
+      <div style="flex:1 1 auto">
+        <label>الاسم</label><input type="text" id="icName" value="${esc(it.name)}">
+        <label>التصنيف</label><input type="text" id="icCat" value="${esc(it.category || '')}">
+        <label>سعر البيع</label><input type="number" id="icPrice" min="0" step="0.5" value="${price}">
+        <label>الوصف <span class="mini" id="icCount">${(it.description || '').length}/600</span></label>
+        <textarea id="icDesc" rows="3" maxlength="600" oninput="document.getElementById('icCount').textContent=this.value.length+'/600'">${esc(it.description || '')}</textarea>
+        <label>وسوم (بفاصلة)</label><input type="text" id="icTags" value="${esc((it.tags || []).join(', '))}">
+        <div style="margin-top:10px"><button class="btn" onclick="saveItemGeneral()">حفظ</button></div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="row">
+      <div><label>سعر البيع</label><div style="font-weight:800">${money2(price)}</div></div>
+      <div><label>التكلفة</label><div style="font-weight:800">${money2(cost)}</div></div>
+      <div><label>نسبة التكلفة</label><div>${fc === null ? '—' : `<span class="badge ${fc > 35 ? 'bad' : 'good'}">${fc.toFixed(1)}%</span>`}</div></div>
+      <div><label>الهامش</label><div style="font-weight:800">${money2(margin)}</div></div>
+    </div>
+  </div>`;
+}
+
+function itemTabRecipe(d) {
+  const mats = (COST.data && COST.data.materials) || [];
+  const matOpts = (sel) => `<option value="">اختر المادة</option>` + mats.map((m) =>
+    `<option value="${esc(m.id)}"${m.id === sel ? ' selected' : ''}>${esc(m.name)} (${esc(m.unit)})</option>`).join('');
+  return `<div class="card">
+    <h3>الوصفة <span class="pill">${d.variants.length} حجم</span></h3>
+    ${d.variants.length ? d.variants.map((v) => `
+      <div class="card" style="box-shadow:none;border:1px solid var(--line);margin:8px 0">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div><strong>${esc(v.name)}</strong> <span class="mini">${v.output_qty} ${esc(v.output_unit)}</span></div>
+          <div class="mini">التكلفة ${money2(v.cost)} · ${v.food_cost_pct === null ? '—' : v.food_cost_pct.toFixed(1) + '%'}</div>
+        </div>
+        <div class="tw" style="margin-top:8px"><table class="tight"><thead><tr><th>المادة</th><th class="num">الكمية</th><th class="num">هدر %</th><th></th></tr></thead><tbody>
+          ${v.lines.map((l, i) => `<tr>
+            <td class="wrap">${esc(l.material_name || '—')}<div class="mini">${esc(l.unit || '')}</div></td>
+            <td class="num"><input type="number" min="0" step="0.001" value="${l.qty}" data-variant="${esc(v.id)}" data-line="${i}" class="rv-qty" style="width:92px"></td>
+            <td class="num"><input type="number" min="0" max="99" step="0.5" value="${l.waste_pct}" data-variant="${esc(v.id)}" data-line="${i}" class="rv-waste" style="width:74px"></td>
+            <td></td></tr>`).join('')}
+          <tr><td><select class="rv-mat" data-variant="${esc(v.id)}">${matOpts('')}</select></td>
+              <td class="num"><input type="number" min="0" step="0.001" value="1" class="rv-newqty" data-variant="${esc(v.id)}" style="width:92px"></td>
+              <td class="num"><input type="number" min="0" max="99" step="0.5" value="0" class="rv-newwaste" data-variant="${esc(v.id)}" style="width:74px"></td>
+              <td><button class="x" onclick="addRecipeLine('${esc(v.id)}')">+</button></td></tr>
+        </tbody></table></div>
+        <div style="margin-top:6px"><button class="btn ghost sm" onclick="saveRecipeLines('${esc(v.id)}')">حفظ سطور الوصفة</button></div>
+      </div>`).join('') : '<div class="empty">مفيش أحجام بعد.</div>'}
+    <div class="sep"></div>
+    <h3>إضافة حجم</h3>
+    <div class="row">
+      <div><label>الاسم</label><input type="text" id="ivName" placeholder="صغير"></div>
+      <div><label>الناتج</label><input type="number" id="ivQty" min="0" step="0.001" value="1"></div>
+      <div><label>الوحدة</label><input type="text" id="ivUnit" value="حبة"></div>
+      <div style="flex:0 0 auto"><button class="btn" onclick="addVariant()">إضافة حجم</button></div>
+    </div>
+  </div>`;
+}
+
+function itemTabProps(d) {
+  const L = d.order_type_labels || {};
+  return `<div class="card">
+    <h3>الخصائص</h3>
+    <p class="pdesc">الأنواع اللي الصنف بيتباع بيها. الكاشير مش هيعرضه في نوع مش مفعّل.</p>
+    ${d.order_types.map((t) => `<label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)">
+      <input type="checkbox" class="ot-box" data-ot="${esc(t.order_type)}"${t.enabled ? ' checked' : ''}>
+      <span>${esc(L[t.order_type] || t.order_type)}</span></label>`).join('')}
+    <div style="margin-top:10px"><button class="btn" onclick="saveOrderTypes()">حفظ</button></div>
+  </div>`;
+}
+
+function itemTabPrices(d) {
+  return `<div class="card">
+    <h3>الأسعار <span class="pill">سعر لكل فرع</span></h3>
+    <div class="tw"><table class="tight"><thead><tr><th>الفرع</th><th class="num">السعر</th><th class="num">ضريبة %</th></tr></thead><tbody>
+      ${d.branches.map((b) => {
+        const row = d.branch_prices.find((p) => p.branch_id === b.id) || {};
+        return `<tr><td>${esc(b.name)}</td>
+          <td class="num"><input type="number" min="0" step="0.5" class="bp-price" data-branch="${esc(b.id)}" value="${row.price === undefined ? '' : row.price}" placeholder="${money2(d.item.price)}" style="width:110px"></td>
+          <td class="num"><input type="number" min="0" max="100" step="0.5" class="bp-vat" data-branch="${esc(b.id)}" value="${row.vat_rate === undefined ? 14 : row.vat_rate}" style="width:86px"></td></tr>`;
+      }).join('')}
+    </tbody></table></div>
+    <div style="margin-top:10px"><button class="btn" onclick="saveBranchPrices()">حفظ الأسعار</button></div>
+  </div>`;
+}
+
+function itemTabAddons(d) {
+  return `<div class="card">
+    <h3>الإضافات</h3>
+    <p class="pdesc">مجموعات الإضافات اللي بتظهر للكاشير مع الصنف ده.</p>
+    ${d.modifier_groups.length ? d.modifier_groups.map((g) => `<label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)">
+      <input type="checkbox" class="mg-box" data-group="${esc(g.id)}"${g.linked ? ' checked' : ''}>
+      <span>${esc(g.name)}</span></label>`).join('') : '<div class="empty">مفيش مجموعات إضافات متعرّفة.</div>'}
+    <div style="margin-top:10px"><button class="btn" onclick="saveModifierGroups()">حفظ</button></div>
+  </div>`;
+}
+
+async function itemCardPost(path, body, okMsg) {
+  const co = (companyCtx() && companyCtx().id) || (DB.companies[0] && DB.companies[0].id);
+  try {
+    await CostraAPI.api(`/v1/c/${co}/items/${ITEMC.id}/${path}`, { method: 'POST', body: JSON.stringify(body) });
+    toast(okMsg);
+    await loadItemCard();
+  } catch (e) { toast(arErr(e, 'مش قادر أحفظ، حاول تاني')); }
+}
+
+function saveItemGeneral() {
+  const tags = String($('#icTags').value || '').split(',').map((s) => s.trim()).filter(Boolean);
+  itemCardPost('general', {
+    name: $('#icName').value.trim(), category: $('#icCat').value.trim(),
+    description: $('#icDesc').value, tags, price: Number($('#icPrice').value) || 0,
+  }, 'اتحفظ');
+}
+
+function addVariant() {
+  itemCardPost('variants', {
+    name: $('#ivName').value.trim(), output_qty: Number($('#ivQty').value) || 1,
+    output_unit: $('#ivUnit').value.trim() || 'حبة',
+  }, 'اتضاف الحجم');
+}
+
+function saveRecipeLines(variantId) {
+  const lines = [];
+  document.querySelectorAll('.rv-qty').forEach((el) => {
+    if (el.dataset.variant !== variantId) return;
+  });
+  const rows = document.querySelectorAll(`.rv-qty[data-variant="${variantId}"]`);
+  rows.forEach((el) => {
+    const i = Number(el.dataset.line);
+    const wasteEl = document.querySelector(`.rv-waste[data-variant="${variantId}"][data-line="${i}"]`);
+    const line = (ITEMC.data.variants.find((v) => v.id === variantId) || { lines: [] }).lines[i];
+    if (!line) return;
+    lines.push({ material_id: line.material_id, qty: Number(el.value) || 0, waste_pct: Number(wasteEl && wasteEl.value) || 0 });
+  });
+  itemCardPost(`variants/${variantId}/recipe`, { lines }, 'اتحفظت الوصفة');
+}
+
+async function addRecipeLine(variantId) {
+  const sel = document.querySelector(`.rv-mat[data-variant="${variantId}"]`);
+  const qtyEl = document.querySelector(`.rv-newqty[data-variant="${variantId}"]`);
+  const wasteEl = document.querySelector(`.rv-newwaste[data-variant="${variantId}"]`);
+  if (!sel || !sel.value) { toast('اختار المادة الأول'); return; }
+  const v = ITEMC.data.variants.find((x) => x.id === variantId);
+  const lines = (v ? v.lines : []).map((l) => ({ material_id: l.material_id, qty: l.qty, waste_pct: l.waste_pct }));
+  lines.push({ material_id: sel.value, qty: Number(qtyEl.value) || 0, waste_pct: Number(wasteEl.value) || 0 });
+  await itemCardPost(`variants/${variantId}/recipe`, { lines }, 'اتضاف السطر');
+}
+
+function saveOrderTypes() {
+  const ots = {};
+  document.querySelectorAll('.ot-box').forEach((el) => { ots[el.dataset.ot] = el.checked; });
+  itemCardPost('order-types', { order_types: ots }, 'اتحفظت الخصائص');
+}
+
+function saveBranchPrices() {
+  const rows = [];
+  document.querySelectorAll('.bp-price').forEach((el) => {
+    const b = el.dataset.branch;
+    const vatEl = document.querySelector(`.bp-vat[data-branch="${b}"]`);
+    if (el.value === '') return;
+    rows.push({ branch_id: b, price: Number(el.value) || 0, vat_rate: Number(vatEl && vatEl.value) || 0 });
+  });
+  itemCardPost('prices', { rows }, 'اتحفظت الأسعار');
+}
+
+function saveModifierGroups() {
+  const ids = [];
+  document.querySelectorAll('.mg-box').forEach((el) => { if (el.checked) ids.push(el.dataset.group); });
+  itemCardPost('modifier-groups', { group_ids: ids }, 'اتحفظت الإضافات');
 }
 
 function renderDashboard() {
@@ -2402,7 +2635,7 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
-const PAGE_SECTION = { pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports' };
+const PAGE_SECTION = { pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
 function pageSectionPerm(pg) {
   const u = currentUser();
   const sec = PAGE_SECTION[pg];
@@ -5986,7 +6219,7 @@ function renderItemsServer() {
             <td class="wrap"><div style="display:flex;align-items:center;gap:8px">
               ${i.photo_url ? `<img src="${esc(i.photo_url)}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover;flex:0 0 auto">`
                 : `<span style="width:34px;height:34px;border-radius:8px;background:#f1f3f2;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;color:#a7aeac;font-weight:800">${esc((i.name || '?').trim().charAt(0))}</span>`}
-              <span>${esc(i.name)}<div class="mini">${esc(i.code || '')} · ${esc(i.category || '')}</div></span></div></td>
+              <span><a href="#" onclick="openItemCard('${esc(i.id)}');return false" style="color:inherit;text-decoration:none;font-weight:700">${esc(i.name)}</a><div class="mini">${esc(i.code || '')} · ${esc(i.category || '')}</div></span></div></td>
             <td class="num">${money2(i.price)}</td>
             <td class="num">${money2(i.unit_cost)}</td>
             <td class="num">${i.fc_pct === null ? '—' : `<span class="badge ${target && Number(i.fc_pct) > target ? 'bad' : 'good'}">${Number(i.fc_pct).toFixed(1)}%</span>`}</td>
