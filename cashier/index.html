@@ -155,14 +155,20 @@ td .pos{color:var(--good);font-weight:600}
 body.splash-on .splash{display:grid}
 body.splash-on{overflow:hidden}
 .splash-card{
-  width:100%;max-width:380px;background:#fff;border-radius:20px;padding:22px 18px 18px;
-  box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;
+  width:100%;max-width:380px;background:linear-gradient(180deg,#122a40 0%,#0d2033 100%);
+  border:1px solid rgba(255,255,255,.10);color:#fff;
+  border-radius:20px;padding:22px 18px 18px;
+  box-shadow:0 20px 60px rgba(0,0,0,.45);text-align:center;
 }
+.splash-card select{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);color:#fff}
+.splash-card select option{color:#0d1a26}
+.splash-card .note{color:rgba(255,255,255,.58)}
+.splash-card input{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);color:#fff}
 .splash-card .lockup{margin:0 auto 4px}
-.splash-ar{font-size:12.5px;color:var(--muted);margin:2px 0 14px}
-.splash-card label{display:block;text-align:start;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.splash-ar{font-size:12.5px;color:rgba(255,255,255,.62);margin:2px 0 14px}
+.splash-card label{display:block;text-align:start;font-size:11.5px;color:rgba(255,255,255,.6);margin-bottom:4px}
 .splash-card .btn{width:100%;margin-top:12px;padding:11px}
-.splash-foot{font-size:10.5px;color:var(--muted);margin:12px 0 0;line-height:1.6}
+.splash-foot{font-size:10.5px;color:rgba(255,255,255,.48);margin:12px 0 0;line-height:1.6}
 /* ===== حالة القراءة فقط ===== */
 .robar{
   display:none;background:#fdf3e3;border-bottom:1px solid #f0dcbb;color:#6d4a10;
@@ -255,13 +261,13 @@ body.pos-mode .tabs{justify-content:center}
 
 /* الوحدات ولوحة المؤسس */
 .modgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 2px}
-.modcard{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 8px;border:1px solid var(--line);border-radius:13px;background:#fff;font:inherit;color:var(--ink);cursor:pointer;text-align:center}
+.modcard{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 8px;border:1px solid rgba(255,255,255,.14);border-radius:13px;background:rgba(255,255,255,.06);font:inherit;color:#fff;cursor:pointer;text-align:center}
 .modcard:active{transform:scale(.985)}
-.modcard .modic{line-height:0;color:var(--brand)}
+.modcard .modic{line-height:0;color:var(--gold-lt)}
 .modcard svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .modcard b{font-size:13px}
-.modcard span:not(.modic){font-size:10.5px;color:var(--muted);line-height:1.4}
-.modcard em{font-style:normal;font-size:9.5px;color:var(--brand);border:1px solid var(--line);border-radius:9px;padding:1px 6px;margin-top:2px}
+.modcard span:not(.modic){font-size:10.5px;color:rgba(255,255,255,.6);line-height:1.4}
+.modcard em{font-style:normal;font-size:9.5px;color:var(--gold-lt);border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:1px 6px;margin-top:2px}
 .splash-user{margin-top:12px;text-align:start}
 .permrow{display:flex;gap:6px;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--line);padding:6px 0}
 .permrow select{max-width:120px}
@@ -426,8 +432,8 @@ body.till-only{padding-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797888769283"></script>
-<script src="pos.js?v=1797888769283"></script>
+<script src="api.js?v=1797888913443"></script>
+<script src="pos.js?v=1797888913443"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
