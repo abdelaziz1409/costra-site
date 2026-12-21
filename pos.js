@@ -42,61 +42,61 @@
   };
 
   const CSS = `
-  .till{--r:14px;font-family:inherit;color:var(--ink,#14201c)}
+  .till{--r:14px;display:flex;flex-direction:column;font-family:inherit;color:#eaf1fb;--ink:#eaf1fb;--line:rgba(255,255,255,.14);--muted:#9fb0c9;--brand2:#e0b34a}
   .till *{box-sizing:border-box}
   .till .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
   .till .grow{flex:1 1 auto;min-width:0}
-  .till .btn{border:1px solid var(--line,#d9e2dd);background:#fff;color:var(--ink,#14201c);font:inherit;font-size:14px;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px}
-  .till .btn.primary{background:var(--brand2,#0f7a5a);border-color:var(--brand2,#0f7a5a);color:#fff;font-weight:700}
-  .till .btn.warn{background:#fff4e5;border-color:#f0c48a;color:#8a4b00;font-weight:700}
-  .till .btn.danger{background:#fdeaea;border-color:#f0b4b4;color:#9b1c1c;font-weight:700}
-  .till .btn.ghost{background:#f6faf8}
+  .till .btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:14px;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px}
+  .till .btn.primary{background:var(--brand2);border-color:var(--brand2);color:#0b1b2b;font-weight:800}
+  .till .btn.warn{background:rgba(240,196,138,.16);border-color:rgba(240,196,138,.5);color:#f3cd94;font-weight:700}
+  .till .btn.danger{background:rgba(240,180,180,.14);border-color:rgba(240,180,180,.5);color:#f2a9a9;font-weight:700}
+  .till .btn.ghost{background:rgba(255,255,255,.03)}
   .till .btn:disabled{opacity:.45}
   .till .btn.sm{padding:8px 10px;font-size:12.5px;min-height:38px;border-radius:10px}
   .till h3{margin:0 0 8px;font-size:15px}
-  .till .card{border:1px solid var(--line,#d9e2dd);border-radius:var(--r);padding:12px;background:#fff;margin-bottom:10px}
-  .till .muted{color:var(--muted,#6b7a74);font-size:12.5px}
+  .till .card{border:1px solid var(--line);border-radius:var(--r);padding:12px;background:rgba(255,255,255,.04);margin-bottom:10px}
+  .till .muted{color:var(--muted);font-size:12.5px}
   .till .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
   .till .chips::-webkit-scrollbar{display:none}
-  .till .chips button{flex:0 0 auto;border:1px solid var(--line,#d9e2dd);background:#fff;color:var(--muted,#6b7a74);font:inherit;font-size:13px;padding:9px 13px;border-radius:999px;cursor:pointer;min-height:40px}
-  .till .chips button.on{background:var(--brand2,#0f7a5a);color:#fff;border-color:var(--brand2,#0f7a5a);font-weight:700}
+  .till .chips button{flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);font:inherit;font-size:13px;padding:9px 13px;border-radius:999px;cursor:pointer;min-height:40px}
+  .till .chips button.on{background:var(--brand2);color:#0b1b2b;border-color:var(--brand2);font-weight:800}
   .till .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   @media(min-width:700px){.till .grid{grid-template-columns:repeat(5,1fr)}}
-  .till .tile{border:1px solid var(--line,#d9e2dd);background:#fbfdfc;border-radius:12px;padding:10px 8px;text-align:center;cursor:pointer;font:inherit;color:var(--ink,#14201c);min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+  .till .tile{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:12px;padding:10px 8px;text-align:center;cursor:pointer;font:inherit;color:var(--ink);min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:3px}
   .till .tile b{font-size:13.5px;font-weight:700;line-height:1.25}
-  .till .tile span{font-size:11.5px;color:var(--muted,#6b7a74)}
-  .till .tile.busy{background:#eef8f3;border-color:#9ed3bd}
-  .till .tile.busy b{color:#0b5c45}
+  .till .tile span{font-size:11.5px;color:var(--muted)}
+  .till .tile.busy{background:rgba(224,179,74,.12);border-color:rgba(224,179,74,.55)}
+  .till .tile.busy b{color:#f0c96f}
   .till .tile .ph{width:100%;height:56px;object-fit:cover;border-radius:9px;display:block;margin-bottom:4px;background:#f1f3f2}
   .till .tile .ph.empty{display:flex;align-items:center;justify-content:center;color:#a7aeac;font-weight:800;font-size:20px}
-  .till .tile .amt{font-weight:700;color:var(--brand2,#0f7a5a);font-size:12.5px}
+  .till .tile .amt{font-weight:700;color:#f0c96f;font-size:12.5px}
   .till .lines{display:flex;flex-direction:column;gap:8px}
-  .till .line{border:1px solid var(--line,#d9e2dd);border-radius:12px;padding:9px 10px;background:#fbfdfc;display:flex;gap:8px;align-items:flex-start}
+  .till .line{border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:rgba(255,255,255,.04);display:flex;gap:8px;align-items:flex-start}
   .till .line .nm{font-size:13.5px;font-weight:700}
-  .till .line .mods{font-size:11.5px;color:#0b5c45}
-  .till .line .nt{font-size:11.5px;color:#8a4b00}
+  .till .line .mods{font-size:11.5px;color:#9ad3b6}
+  .till .line .nt{font-size:11.5px;color:#f3cd94}
   .till .line .void{text-decoration:line-through;opacity:.55}
   .till .qty{display:flex;align-items:center;gap:6px}
-  .till .qty button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line,#d9e2dd);background:#fff;font-size:17px;line-height:1;cursor:pointer}
+  .till .qty button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font-size:17px;line-height:1;cursor:pointer}
   .till .qty b{min-width:20px;text-align:center}
   .till .sheet{position:fixed;inset:0;background:rgba(12,24,20,.42);display:flex;align-items:flex-end;justify-content:center;z-index:80}
-  .till .sheet .box{background:#fff;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px;max-height:88vh;overflow:auto}
+  .till .sheet .box{background:#0e2133;border:1px solid rgba(255,255,255,.12);color:#eaf1fb;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px;max-height:88vh;overflow:auto}
   @media(min-width:700px){.till .sheet{align-items:center}.till .sheet .box{border-radius:16px}}
   .till .sheet h3{font-size:16px}
-  .till .sheet input,.till .sheet select{width:100%;padding:12px;font:inherit;font-size:16px;border:1px solid var(--line,#d9e2dd);border-radius:11px;margin-bottom:8px}
+  .till .sheet input,.till .sheet select{width:100%;padding:12px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:11px;margin-bottom:8px;background:rgba(255,255,255,.06);color:inherit}
   .till .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .till .keys button{height:58px;border-radius:12px;border:1px solid var(--line,#d9e2dd);background:#fff;font:inherit;font-size:20px;font-weight:700;cursor:pointer}
+  .till .keys button{height:58px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:20px;font-weight:700;cursor:pointer}
   .till .pindots{display:flex;gap:8px;justify-content:center;margin:10px 0 14px}
-  .till .pindots i{width:13px;height:13px;border-radius:50%;background:#dbe6e1;display:block}
-  .till .pindots i.on{background:var(--brand2,#0f7a5a)}
-  .till .totals{border-top:1px dashed var(--line,#d9e2dd);margin-top:10px;padding-top:10px;font-size:14px}
+  .till .pindots i{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.22);display:block}
+  .till .pindots i.on{background:var(--brand2)}
+  .till .totals{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px;font-size:14px}
   .till .totals div{display:flex;justify-content:space-between;padding:3px 0}
   .till .totals .grand{font-size:19px;font-weight:800}
-  .till .nav{position:sticky;bottom:0;display:flex;gap:6px;background:#fff;border-top:1px solid var(--line,#d9e2dd);padding:6px;margin:10px -12px -12px;z-index:5}
-  .till .nav button{flex:1;border:0;background:transparent;font:inherit;font-size:12.5px;color:var(--muted,#6b7a74);padding:10px 4px;border-radius:10px;cursor:pointer;min-height:48px}
-  .till .nav button.on{background:#eef8f3;color:#0b5c45;font-weight:700}
+  .till .nav{order:-1;position:static;display:flex;gap:6px;background:transparent;border-bottom:1px solid var(--line);padding:0 0 8px;margin:0 0 12px;z-index:1}
+  .till .nav button{flex:1;border:0;background:transparent;font:inherit;font-size:12.5px;color:var(--muted);padding:9px 4px;border-radius:10px;cursor:pointer;min-height:42px}
+  .till .nav button.on{background:rgba(255,255,255,.12);color:#fff;font-weight:700}
   .till .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#14201c;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;z-index:90}
-  .till .tk{border:1px solid var(--line,#d9e2dd);border-radius:12px;padding:10px;margin-bottom:8px;background:#fff}
+  .till .tk{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:rgba(255,255,255,.04)}
   .till .tk .hd{display:flex;justify-content:space-between;font-weight:700;font-size:13.5px;margin-bottom:6px}
   .till .tk ul{margin:0;padding-inline-start:18px;font-size:13px}
   .till .row2{display:flex;gap:8px}
@@ -174,7 +174,7 @@
       kitchen: '<svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20V9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v11"/><path d="M9 6V4h6v2"/></svg>',
     };
     return `<div class="home">
-      <img class="home-logo" src="assets/costra-lockup.png" alt="Costra">
+      <img class="home-logo" src="assets/costra-lockup.png" alt="Costra" width="56" height="44" style="width:auto;height:44px;max-width:56%;object-fit:contain">
       <div class="home-ctx">
         <div class="home-l1">${esc(S.companyName)}</div>
         <div class="home-l2">${esc(S.branchName)} · كاشير</div>
