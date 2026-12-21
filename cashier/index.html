@@ -150,7 +150,7 @@ td .pos{color:var(--good);font-weight:600}
 /* ===== شاشة الدخول ===== */
 .splash{
   position:fixed;inset:0;z-index:90;display:none;place-items:center;padding:20px;
-  background:radial-gradient(120% 90% at 50% 0%,#146b63 0%,#0f3d3e 55%,#0b2e2f 100%);
+  background:radial-gradient(120% 90% at 50% 0%,#16324c 0%,#0b1b2b 58%,#081420 100%);
 }
 body.splash-on .splash{display:grid}
 body.splash-on{overflow:hidden}
@@ -174,7 +174,7 @@ body.ro .edit-card{display:none}
 body.ro .ro-hide{display:none!important}
 .lic{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
 .lic .badge{font-size:11.5px}
-.act-overlay{position:fixed;inset:0;z-index:120;display:none;place-items:center;padding:20px;background:radial-gradient(120% 90% at 50% 0%,#146b63 0%,#0f3d3e 55%,#0b2e2f 100%)}
+.act-overlay{position:fixed;inset:0;z-index:120;display:none;place-items:center;padding:20px;background:radial-gradient(120% 90% at 50% 0%,#16324c 0%,#0b1b2b 58%,#081420 100%)}
 .act-card{width:100%;max-width:380px;background:#fff;border-radius:20px;padding:22px 18px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center}
 body.locked{overflow:hidden}
 body.locked .tabs,body.locked header.top,body.locked main{pointer-events:none}
@@ -426,8 +426,8 @@ body.till-only{padding-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797888503136"></script>
-<script src="pos.js?v=1797888503136"></script>
+<script src="api.js?v=1797888634573"></script>
+<script src="pos.js?v=1797888634573"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -659,7 +659,7 @@ function showRetryNote(text) {
   if (!n) {
     n = document.createElement('div');
     n.id = 'retryNote';
-    n.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:74px;z-index:950;background:#0f3d3e;color:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.18)';
+    n.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:74px;z-index:950;background:#0b1b2b;color:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.18)';
     n.innerHTML = '<span id="retryText"></span><button id="retryBtn" style="background:rgba(255,255,255,.16);border:0;color:#fff;padding:4px 10px;border-radius:999px;font:inherit">حاول تاني</button>';
     document.body.appendChild(n);
     n.querySelector('#retryBtn').addEventListener('click', () => { n.style.display = 'none'; bootServer(); });
@@ -673,7 +673,7 @@ function showLoginCard(msg) {
   if (!el) {
     el = document.createElement('div');
     el.id = 'loginCard';
-    el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,61,62,.92);display:flex;align-items:center;justify-content:center;padding:20px';
+    el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,20,32,.94);display:flex;align-items:center;justify-content:center;padding:20px';
     el.innerHTML = '<form id="loginForm" style="background:#fff;border-radius:16px;padding:22px;max-width:360px;width:100%">'
       + '<img class="login-lockup" src="assets/costra-lockup.png" alt="Costra">'
       + '<p style="margin:0 0 14px;color:#5b6b6a;font-size:13px;text-align:center">نظام تكاليف المطاعم</p>'
@@ -682,9 +682,9 @@ function showLoginCard(msg) {
       + '<input id="loginEmail" type="email" required dir="ltr" style="width:100%;padding:10px;border:1px solid #d5dddb;border-radius:10px;margin-bottom:10px">'
       + '<label style="display:block;font-size:13px;margin-bottom:4px">كلمة المرور</label>'
       + '<input id="loginPass" type="password" required dir="ltr" style="width:100%;padding:10px;border:1px solid #d5dddb;border-radius:10px;margin-bottom:14px">'
-      + '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#33413f;margin:0 0 14px"><input id="loginRemember" type="checkbox" checked style="width:16px;height:16px;accent-color:#0f3d3e"><span>احتفظ بتسجيلي على هذا الجهاز</span></label>'
+      + '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#33413f;margin:0 0 14px"><input id="loginRemember" type="checkbox" checked style="width:16px;height:16px;accent-color:#0b1b2b"><span>احتفظ بتسجيلي على هذا الجهاز</span></label>'
       + '<button class="btn" type="submit" style="width:100%">دخول</button>'
-      + '<div id="wakeNote" style="display:none;margin-top:10px;font-size:13px;color:#0f3d3e">بيجهز السيرفر… لحظات</div>'
+      + '<div id="wakeNote" style="display:none;margin-top:10px;font-size:13px;color:#0b1b2b">بيجهز السيرفر… لحظات</div>'
       + '</form>';
     document.body.appendChild(el);
     el.querySelector('#loginForm').addEventListener('submit', async (ev) => {
@@ -4293,13 +4293,13 @@ function activateWithCode(e) {
 /* العلامة بعد التفعيل */
 function applyBranding() {
   const active = licenseMode() === 'active';
-  document.title = active ? 'Costra System' : 'Costra — نسخة تجريبية';
+  document.title = 'Costra — نظام تكاليف المطاعم';
   const ar = document.querySelector('.splash-ar');
-  if (ar) ar.textContent = active ? 'نظام تكاليف المطاعم' : 'نظام تكاليف المطاعم — نسخة تجريبية';
+  if (ar) ar.textContent = 'نظام تكاليف المطاعم';
   const foot = document.querySelector('.splash-foot');
   if (foot) foot.textContent = active
     ? 'النسخة مفعّلة على هذا الجهاز. البيانات محفوظة على المتصفح، والصلاحيات والقفل للعرض.'
-    : 'نسخة تجريبية: البيانات محفوظة على هذا المتصفح، والصلاحيات والقفل للعرض فقط وليست حماية حقيقية.';
+    : 'بياناتك محفوظة على السيرفر، والصلاحيات مطبّقة هناك، وكل تعديل بيتسجل في سجل الحركة.';
   document.querySelectorAll('.badge.demo').forEach(b => { if (b.textContent.trim() === 'تجريبي') b.style.display = active ? 'none' : ''; });
 }
 
