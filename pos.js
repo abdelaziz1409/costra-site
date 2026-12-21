@@ -30,6 +30,7 @@
     shift: null,
     shiftInfo: null,
     log: [],
+    orders: { rows: [], q: '', filter: 'all', open: '', loaded: false },
     cat: 'all',
     pin: { has: false, manager: false, ok: false, entry: '', confirm: '', stage: 'verify', error: '', busy: false },
     sheet: null,             // {kind:'line'|'pay'|'move'|'merge'|'mods'|'discount'|'reason', ...}
@@ -92,6 +93,43 @@
   .till .fld{display:block;font-size:12.5px;color:#9fb0c9;margin:12px 0 5px}
   .till .card .pinfield{display:block;width:100%;min-height:46px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#f4f7fb;color:#0b1b2b;font:inherit;font-size:18px;letter-spacing:.14em;text-align:center}
   .till .card .pinfield:focus{outline:2px solid #e0b34a;outline-offset:1px}
+
+  .till .ostrip{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .till .ouser{font-size:13px;color:#9fb0c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%}
+  .till .osearch{flex:1;min-height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#eaf1fb;font:inherit;font-size:14px;padding:0 12px}
+  .till .osearch::placeholder{color:#7d90a8}
+  .till .ofilter{width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#eaf1fb;display:grid;place-items:center}
+  .till .ofilter svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+  .till .ofilter.on{border-color:#e0b34a;color:#e0b34a}
+  .till .ochips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+  .till .ochip{flex:0 0 auto;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#9fb0c9;font:inherit;font-size:12.5px;padding:8px 12px;border-radius:999px}
+  .till .ochip.on{background:#e0b34a;border-color:#e0b34a;color:#0b1b2b;font-weight:800}
+  .till .olist{display:flex;flex-direction:column;gap:8px;padding-bottom:84px}
+  .till .orow{border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.04);overflow:hidden}
+  .till .oline{display:flex;align-items:center;gap:8px;width:100%;padding:13px 12px;background:none;border:0;color:inherit;font:inherit;text-align:right}
+  .till .onum{font-weight:800;font-size:14.5px;display:flex;align-items:center;gap:5px}
+  .till .orush{font-style:normal;font-size:10px;font-weight:800;background:#e0b34a;color:#0b1b2b;border-radius:6px;padding:1px 5px}
+  .till .otype{font-size:12.5px;color:#9fb0c9}
+  .till .otime{font-size:12.5px;color:#9fb0c9;margin-inline-start:auto}
+  .till .opill{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;border:1px solid}
+  .till .opill.s-new{color:#cfd8e3;border-color:rgba(255,255,255,.25)}
+  .till .opill.s-preparing{color:#f3cd94;border-color:rgba(240,196,138,.55)}
+  .till .opill.s-ready{color:#9ad3b6;border-color:rgba(154,211,182,.55)}
+  .till .opill.s-served{color:#8fa3bb;border-color:rgba(143,163,187,.45)}
+  .till .oamt{font-weight:800;font-size:14px;min-width:66px;text-align:left}
+  .till .ochev{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;opacity:.4;transition:transform .15s}
+  .till .ochev.up{transform:rotate(180deg)}
+  .till .odet{padding:0 12px 12px;display:grid;gap:6px;font-size:13px}
+  .till .odet div{display:flex;justify-content:space-between;gap:10px}
+  .till .odet span{color:#9fb0c9}
+  .till .odet .btn{margin-top:6px;justify-self:start}
+  .till .oempty{padding:24px 8px;text-align:center;color:#9fb0c9;font-size:13.5px}
+  .till .onewbar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px 14px;background:linear-gradient(to top,#081420 60%,rgba(8,20,32,0));z-index:20}
+  .till .onew{width:100%;max-width:520px;margin:0 auto;display:block;padding:16px;border-radius:16px;border:1px solid #e0b34a;background:#e0b34a;color:#0b1b2b;font:inherit;font-size:17px;font-weight:800}
+  @media(min-width:760px){
+    .till .oline{display:grid;grid-template-columns:96px 96px 1fr 130px 110px 24px;align-items:center;gap:10px}
+    .till .otime{margin:0}
+  }
   .till .totals{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px;font-size:14px}
   .till .totals div{display:flex;justify-content:space-between;padding:3px 0}
   .till .totals .grand{font-size:19px;font-weight:800}
@@ -134,6 +172,15 @@
     S.shiftInfo = await call(`/v1/c/${S.companyId}/pos/shift?branch_id=${S.branchId}`);
     S.shift = S.shiftInfo.shift;
   }
+  async function loadOrders() {
+    const f = S.orders.filter;
+    const status = f === 'done' ? 'done' : 'active';
+    const qs = `?branch_id=${S.branchId}&status=${status}` + (S.orders.q ? `&q=${encodeURIComponent(S.orders.q)}` : '');
+    const out = await call(`/v1/c/${S.companyId}/pos/orders${qs}`);
+    S.orders.rows = out.orders || [];
+    S.orders.loaded = true;
+  }
+
   async function loadLog() {
     const out = await call(`/v1/c/${S.companyId}/pos/log?branch_id=${S.branchId}&limit=40`);
     S.log = out.entries || [];
@@ -146,6 +193,7 @@
     root.innerHTML = `<style>${CSS}</style><div class="till">${
       S.view === 'home' ? viewHome()
       : S.view === 'pin' ? viewPin()
+      : S.view === 'orders' ? viewOrders()
       : S.view === 'order' ? viewOrder()
       : S.view === 'kitchen' ? viewKitchen()
       : S.view === 'shift' ? viewShift()
@@ -156,7 +204,8 @@
   function nav(active) {
     return `<div class="nav">
       <button data-act="go" data-view="home" class="${active === 'home' ? 'on' : ''}">الرئيسية</button>
-      <button data-act="go" data-view="board" class="${active === 'board' ? 'on' : ''}">الصالة والطلبات</button>
+      <button data-act="go" data-view="orders" class="${active === 'orders' ? 'on' : ''}">الطلبات</button>
+      <button data-act="go" data-view="board" class="${active === 'board' ? 'on' : ''}">الصالة</button>
       <button data-act="go" data-view="kitchen" class="${active === 'kitchen' ? 'on' : ''}">المطبخ</button>
       <button data-act="go" data-view="shift" class="${active === 'shift' ? 'on' : ''}">الوردية</button>
     </div>`;
@@ -184,7 +233,7 @@
         <div class="home-l3">${esc(S.userName)}</div>
       </div>
       <div class="home-list">
-        ${row('go', 'board', 'الطلبات المفتوحة', ICON.orders)}
+        ${row('go', 'orders', 'الطلبات المفتوحة', ICON.orders)}
         ${row('go', 'kitchen', 'المطبخ', ICON.kitchen)}
         ${row('go', 'shift', 'درج النقدية', ICON.cash)}
       </div>
@@ -225,6 +274,46 @@
       ${p.error ? `<p style="color:#9b1c1c;font-size:13px">${esc(p.error)}</p>` : ''}
       <div class="keys">${keys}</div>
     </div>`;
+  }
+
+
+  const OSTATUS = { new: 'جديد', preparing: 'قيد التحضير', ready: 'جاهز', served: 'مسلّم' };
+  const OPAY = { none: 'غير محدد', cash: 'كاش', card: 'كارت', wallet: 'محفظة', other: 'أخرى', mixed: 'مختلط' };
+
+  function viewOrders() {
+    const L = S.orders;
+    const rows = L.rows.filter((o) => L.filter === 'all' || (L.filter === 'done' ? o.status_key === 'served' : o.status_key === L.filter));
+    const day = (iso) => { const d = new Date(iso); return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' }) + ' · ' + clock(iso); };
+    return `<div class="ostrip">
+      <div class="ouser">${esc(S.userName)}</div>
+      <input id="ordQ" class="osearch" type="search" placeholder="ابحث برقم الطلب أو العميل" value="${esc(L.q)}">
+      <button class="ofilter ${L.filter !== 'all' && L.filter !== 'done' ? 'on' : ''}" data-act="ordFilter" title="فلتر">${'<svg viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg>'}</button>
+    </div>
+    ${L.filter !== 'all' || L.q ? `<div class="ochips">
+      ${['all', 'new', 'preparing', 'ready', 'served'].map((k) => `<button class="ochip ${L.filter === k ? 'on' : ''}" data-act="ordPick" data-f="${k}">${k === 'all' ? 'الكل' : OSTATUS[k]}</button>`).join('')}
+    </div>` : ''}
+    <div class="olist">
+      ${rows.length ? rows.map((o) => `
+        <div class="orow">
+          <button class="oline" data-act="ordToggle" data-id="${o.id}">
+            <span class="onum">#${o.order_no}${o.rush ? '<i class="orush">فوري</i>' : ''}</span>
+            <span class="otype">${TYPE[o.order_type] || o.order_type}</span>
+            <span class="otime">${clock(o.opened_at)}</span>
+            <span class="opill s-${o.status_key}">${OSTATUS[o.status_key] || o.status_key}</span>
+            <span class="oamt">${money(o.total)}</span>
+            <svg class="ochev ${L.open === o.id ? 'up' : ''}" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          ${L.open === o.id ? `<div class="odet">
+            <div><span>الفرع</span><b>${esc(o.branch_name || '')}</b></div>
+            <div><span>التاريخ والوقت</span><b>${day(o.opened_at)}</b></div>
+            <div><span>العميل</span><b>${esc(o.customer_name || '—')}</b></div>
+            <div><span>الدفع</span><b>${OPAY[o.payment] || o.payment}</b></div>
+            <div><span>الكاشير</span><b>${esc(o.opened_by || '')}</b></div>
+            <button class="btn sm" data-act="openOrder" data-id="${o.id}">افتح الطلب</button>
+          </div>` : ''}
+        </div>`).join('') : `<div class="oempty">${L.loaded ? 'مفيش طلبات في الفلتر ده' : 'بنحمّل الطلبات…'}</div>`}
+    </div>
+    <div class="onewbar"><button class="onew" data-act="newOrder" data-type="dine_in">طلب جديد</button></div>`;
   }
 
   function viewBoard() {
@@ -522,7 +611,12 @@
     async clockOut() { await guard(async () => { if (typeof window.tillLogout === 'function') await window.tillLogout(); }); },
     async endShift() { await guard(async () => { S.view = 'shift'; await loadShift(); await loadLog(); render(); }); },
     async logoutTill() { await this.clockOut(); },
-    async go(el) { S.view = el.dataset.view; S.sheet = null; if (S.view === 'kitchen') await loadTickets(); if (S.view === 'shift') { await loadShift(); await loadLog(); } render(); },
+    async ordFilter() { S.orders.filter = S.orders.filter === 'all' ? 'new' : 'all'; render(); },
+    async ordPick(el) { S.orders.filter = el.dataset.f; await guard(async () => { await loadOrders(); }); render(); },
+    async ordToggle(el) { S.orders.open = S.orders.open === el.dataset.id ? '' : el.dataset.id; render(); },
+    async go(el) {
+      S.view = el.dataset.view; S.sheet = null;
+      if (S.view === 'orders') await guard(async () => { await loadOrders(); }); if (S.view === 'kitchen') await loadTickets(); if (S.view === 'shift') { await loadShift(); await loadLog(); } render(); },
     async refresh() { await guard(async () => { await loadBoard(); render(); }); },
     async retryLoad() { await bootTill(); },
     async refreshOrder() { await guard(async () => { await loadOrder(S.order.id); await loadBoard(); render(); }); },
@@ -786,6 +880,13 @@
     S.order = null; S.sheet = null; S.toast = '';
     S.loading = true; S.loadError = '';
     container.addEventListener('click', onClick);
+    container.addEventListener('input', (ev) => {
+      const el = ev.target;
+      if (!el || el.id !== 'ordQ') return;
+      S.orders.q = el.value;
+      clearTimeout(mount._qT);
+      mount._qT = setTimeout(() => { guard(async () => { await loadOrders(); render(); }); }, 350);
+    });
     render();
     await bootTill();
   }
