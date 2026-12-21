@@ -472,8 +472,8 @@ body.till-only{padding-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797892193870"></script>
-<script src="pos.js?v=1797892193870"></script>
+<script src="api.js?v=1797892359052"></script>
+<script src="pos.js?v=1797892359052"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -1366,7 +1366,7 @@ function dashSeries(rows, days) {
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(today); d.setDate(d.getDate() - i);
     const key = d.toISOString().slice(0, 10);
-    out.push({ day: key, value: rows.filter((r) => r.date === key).reduce((a, r) => a + saleNet(r), 0) });
+    out.push({ day: key, value: rows.filter((r) => String(r.date).slice(0, 10) === key).reduce((a, r) => a + saleNet(r), 0) });
   }
   return out;
 }
