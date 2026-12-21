@@ -12,7 +12,7 @@
   const WAKE_MS = 75000;
 
   const state = {
-    token: localStorage.getItem(TOKEN_KEY) || '',
+    token: localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '',
     wake: false,           // true while the API is starting up
     onWake: null,          // the app sets this to show the "بيجهز" screen
     pending: 0,
@@ -31,7 +31,12 @@
   }
 
   async function raw(path, opts) {
-    const res = await fetch((cfg.api || '') + path, opts);
+    if (!state.token || tokenExpired()) { try { await refreshSession(); } catch (e) { if (e.code === 'offline' || e.code === 'session_expired') throw e; } }
+    let res = await fetch((cfg.api || '') + path, opts);
+    if (res.status === 401 && readRefresh()) {
+      await refreshSession();
+      res = await fetch((cfg.api || '') + path, opts);
+    }
     const text = await res.text();
     let body = null;
     try { body = text ? JSON.parse(text) : null; } catch (e) { body = { raw: text }; }
@@ -75,28 +80,106 @@
   }
 
   // ---------------------------------------------------------------- auth
-  async function login(email, password) {
-    const res = await fetch(cfg.supabase + '/auth/v1/token?grant_type=password', {
-      method: 'POST',
-      headers: { apikey: cfg.anon, 'content-type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
+  const RTOKEN_KEY = 'costra_refresh';
+  const EXP_KEY = 'costra_exp';
+  const REMEMBER_KEY = 'costra_remember';
+
+  function readRefresh() {
+    try { return localStorage.getItem(RTOKEN_KEY) || sessionStorage.getItem(RTOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+  function readExp() {
+    try { return Number(localStorage.getItem(EXP_KEY) || sessionStorage.getItem(EXP_KEY) || 0); } catch (e) { return 0; }
+  }
+  function tokenExpired() {
+    const exp = readExp();
+    return Boolean(exp) && Date.now() > exp - 90000;
+  }
+  function writeSession(access, refresh, expiresIn) {
+    state.token = access || '';
+    const ttl = Number(expiresIn || 3600);
+    const exp = String(Date.now() + ttl * 1000);
+    try {
+      const remember = localStorage.getItem(REMEMBER_KEY) !== '0';
+      const keep = remember ? localStorage : sessionStorage;
+      const drop = remember ? sessionStorage : localStorage;
+      keep.setItem(TOKEN_KEY, state.token);
+      if (refresh) keep.setItem(RTOKEN_KEY, refresh);
+      keep.setItem(EXP_KEY, exp);
+      drop.removeItem(TOKEN_KEY); drop.removeItem(RTOKEN_KEY); drop.removeItem(EXP_KEY);
+    } catch (e) { /* private mode: keep it in memory */ }
+  }
+  function setRemember(on) {
+    try { localStorage.setItem(REMEMBER_KEY, on ? '1' : '0'); } catch (e) {}
+  }
+
+  let refreshing = null;
+  function refreshSession() {
+    if (refreshing) return refreshing;
+    const rt = readRefresh();
+    if (!rt) { const e = new Error('انتهت الجلسة'); e.status = 401; e.code = 'session_expired'; return Promise.reject(e); }
+    refreshing = (async () => {
+      let network = false;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(cfg.supabase + '/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST',
+            headers: { apikey: cfg.anon, 'content-type': 'application/json' },
+            body: JSON.stringify({ refresh_token: rt }),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (res.ok) { writeSession(body.access_token, body.refresh_token || rt, body.expires_in); return body; }
+          if (res.status === 400 || res.status === 401 || res.status === 403) {
+            const e = new Error('انتهت الجلسة'); e.status = 401; e.code = 'session_expired'; throw e;
+          }
+          network = true;
+        } catch (e) {
+          if (e.code === 'session_expired') throw e;
+          network = true;
+        }
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      const e = new Error('مفيش اتصال بالإنترنت');
+      e.status = 0; e.code = network ? 'offline' : 'refresh_failed';
+      throw e;
+    })();
+    return refreshing.then(
+      (out) => { refreshing = null; return out; },
+      (err) => { refreshing = null; throw err; },
+    );
+  }
+
+  async function login(email, password, remember) {
+    setRemember(remember !== false);
+    let res;
+    try {
+      res = await fetch(cfg.supabase + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { apikey: cfg.anon, 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+    } catch (net) {
+      const e = new Error('مفيش اتصال بالإنترنت — اتأكد من الشبكة وجرّب تاني');
+      e.status = 0; e.code = 'offline'; throw e;
+    }
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const msg = body.error_description || body.msg || body.error || 'تعذر الدخول';
-      const e = new Error(msg); e.status = res.status; throw e;
+      const bad = res.status === 400 || res.status === 401 || res.status === 403;
+      const e = new Error(bad ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة' : 'تعذر الدخول دلوقتي — جرّب تاني بعد شوية');
+      e.status = res.status; e.code = bad ? 'bad_credentials' : 'login_failed';
+      throw e;
     }
-    state.token = body.access_token;
-    localStorage.setItem(TOKEN_KEY, state.token);
+    writeSession(body.access_token, body.refresh_token, body.expires_in);
     return body;
   }
 
   function logout() {
     state.token = '';
-    localStorage.removeItem(TOKEN_KEY);
+    try {
+      for (const k of [TOKEN_KEY, RTOKEN_KEY, EXP_KEY]) { localStorage.removeItem(k); sessionStorage.removeItem(k); }
+    } catch (e) {}
   }
 
-  const isLoggedIn = () => Boolean(state.token);
+  const isLoggedIn = () => Boolean(state.token || readRefresh());
 
   async function bootstrap() {
     return api('/v1/bootstrap', { method: 'GET' });
@@ -364,6 +447,7 @@
 
   window.CostraAPI = {
     state, login, logout, isLoggedIn, bootstrap, session, api, plan, enqueue, flush, readQueue, writeQueue,
+    refreshSession, setRemember,
     setUser: (id) => { state.userId = id || null; },
     setWakeHandler: (fn) => { state.onWake = fn; },
     setPendingHandler: (fn) => { state.onPending = fn; },

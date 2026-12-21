@@ -489,15 +489,41 @@ async function bootServer() {
     const lastP = DB.periods.length ? String(DB.periods[DB.periods.length - 1].id) : activePeriodKey();
     UI.year = lastP.slice(0, 4); UI.month = lastP.slice(5, 7);
     hideLoginCard();
+    const rn = $('#retryNote'); if (rn) rn.style.display = 'none';
     applyUserScope(); renderAll(); applyLang();
     showModules();                     // the module chooser, now with the server's permissions
     CostraAPI.setUser(sess.user.id);
     CostraAPI.setErrorHandler((msg) => toast('لم يتم الحفظ: ' + msg));
     CostraAPI.flush();
   } catch (e) {
+    if (e && (e.code === 'offline' || e.code === 'refresh_failed')) {
+      // a network blip must not wipe the session: retry once quietly, then keep the last saved copy
+      if (!bootServer._retried) {
+        bootServer._retried = true;
+        showRetryNote('مفيش اتصال بالإنترنت — بنحاول تاني…');
+        setTimeout(() => { bootServer().finally(() => { bootServer._retried = false; }); }, 2500);
+        return;
+      }
+      showRetryNote('مفيش اتصال بالإنترنت — اللي بتشوفه آخر نسخة محفوظة');
+      return;
+    }
     if (e && e.status === 401) { CostraAPI.logout(); showLoginCard('انتهت الجلسة، سجّل الدخول من جديد'); return; }
     toast('تعذر الاتصال بالسيرفر — بتعرض آخر نسخة محفوظة');
   }
+}
+
+function showRetryNote(text) {
+  let n = $('#retryNote');
+  if (!n) {
+    n = document.createElement('div');
+    n.id = 'retryNote';
+    n.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:74px;z-index:950;background:#0f3d3e;color:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.18)';
+    n.innerHTML = '<span id="retryText"></span><button id="retryBtn" style="background:rgba(255,255,255,.16);border:0;color:#fff;padding:4px 10px;border-radius:999px;font:inherit">حاول تاني</button>';
+    document.body.appendChild(n);
+    n.querySelector('#retryBtn').addEventListener('click', () => { n.style.display = 'none'; bootServer(); });
+  }
+  n.querySelector('#retryText').textContent = text;
+  n.style.display = 'flex';
 }
 
 function showLoginCard(msg) {
@@ -514,6 +540,7 @@ function showLoginCard(msg) {
       + '<input id="loginEmail" type="email" required dir="ltr" style="width:100%;padding:10px;border:1px solid #d5dddb;border-radius:10px;margin-bottom:10px">'
       + '<label style="display:block;font-size:13px;margin-bottom:4px">كلمة المرور</label>'
       + '<input id="loginPass" type="password" required dir="ltr" style="width:100%;padding:10px;border:1px solid #d5dddb;border-radius:10px;margin-bottom:14px">'
+      + '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#33413f;margin:0 0 14px"><input id="loginRemember" type="checkbox" checked style="width:16px;height:16px;accent-color:#0f3d3e"><span>احتفظ بتسجيلي على هذا الجهاز</span></label>'
       + '<button class="btn" type="submit" style="width:100%">دخول</button>'
       + '<div id="wakeNote" style="display:none;margin-top:10px;font-size:13px;color:#0f3d3e">بيجهز السيرفر… لحظات</div>'
       + '</form>';
@@ -523,8 +550,11 @@ function showLoginCard(msg) {
       const email = el.querySelector('#loginEmail').value.trim();
       const pass = el.querySelector('#loginPass').value;
       el.querySelector('#loginMsg').textContent = '';
-      try { await CostraAPI.login(email, pass); await bootServer(); }
-      catch (err) { el.querySelector('#loginMsg').textContent = 'البريد أو كلمة المرور غير صحيحة'; }
+      const remember = Boolean(el.querySelector('#loginRemember') && el.querySelector('#loginRemember').checked);
+      try { await CostraAPI.login(email, pass, remember); await bootServer(); }
+      catch (err) {
+        el.querySelector('#loginMsg').textContent = (err && err.message) ? err.message : 'تعذر الدخول — جرّب تاني';
+      }
     });
     CostraAPI.setWakeHandler((on) => {
       const n = el.querySelector('#wakeNote'); if (n) n.style.display = on ? 'block' : 'none';
