@@ -356,6 +356,16 @@ body.pos-mode .tabs{justify-content:center}
 .dw-item em{color:rgba(255,255,255,.45)}
 .dw-item.on{background:rgba(232,181,74,.16);color:#fff}
 .dw-item.on svg{stroke:var(--gold-lt)}
+.dw-grp{display:flex;align-items:center;gap:13px;width:100%;border:0;background:transparent;padding:13px 12px;border-radius:12px;font:inherit;font-size:14.5px;color:rgba(255,255,255,.9);cursor:pointer;text-align:start;min-height:48px}
+.dw-grp svg{width:20px;height:20px;stroke:rgba(255,255,255,.75);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.dw-grp span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dw-grp .chev{width:8px;height:8px;border-right:1.6px solid rgba(255,255,255,.5);border-bottom:1.6px solid rgba(255,255,255,.5);transform:rotate(45deg);margin-inline-end:4px;transition:transform .18s}
+.dw-grp.open .chev{transform:rotate(-135deg)}
+.dw-grp.active{background:rgba(232,181,74,.10)}
+.dw-grp.open{background:rgba(255,255,255,.06);color:#fff}
+.dw-kids{display:flex;flex-direction:column;padding-inline-start:18px;border-inline-start:1px solid rgba(255,255,255,.12);margin:2px 0 6px 18px}
+.dw-kid{min-height:40px;padding:9px 10px;font-size:13.5px}
+.dw-kid.on{background:rgba(232,181,74,.16);color:#fff;font-weight:700}
 body.hr-hidden [data-page="staff"],body.hr-hidden [data-page="attendance"]{display:none!important}
 body.till-only .filters,body.till-only #hambBtn,body.till-only #printBtn,body.till-only #lockBtn,
 body.till-only #userChip,body.till-only #tabs,body.till-only #drawer,body.till-only .dw-scrim{display:none!important}
@@ -440,6 +450,7 @@ body.till-only{padding-bottom:0}
   <section class="page" id="page-tools"></section>
   <section class="page" id="page-profile"></section>
   <section class="page" id="page-reports"></section>
+  <section class="page" id="page-salesrep"></section>
   <section class="page" id="page-stock"></section>
   <section class="page" id="page-settings"></section>
   <section class="page" id="page-admin"></section>
@@ -472,8 +483,8 @@ body.till-only{padding-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797892359052"></script>
-<script src="pos.js?v=1797892359052"></script>
+<script src="api.js?v=1797892938201"></script>
+<script src="pos.js?v=1797892938201"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -1282,7 +1293,7 @@ function renderPage() {
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
+    close: renderClose, settings: renderSettings, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -1429,6 +1440,58 @@ async function dashOrders() {
   } catch (e) {
     ['kOrders', 'kAvg', 'kMax'].forEach((id) => { const el = $('#' + id); if (el) el.textContent = '—'; });
   }
+}
+
+const SREP = { dim: 'day' };
+const SREP_DIMS = [['day', 'باليوم'], ['hour', 'بالساعة'], ['month', 'بالشهر'], ['order_type', 'نوع الأوردر'], ['payment', 'طريقة الدفع'], ['branch', 'الفرع']];
+const SREP_LABEL = { dine_in: 'تناول', takeaway: 'تيك أواي', delivery: 'توصيل', cash: 'كاش', card: 'فيزا', wallet: 'محفظة' };
+
+function srepKeyText(dim, key) {
+  if (dim === 'branch') { const b = branch(key); return b ? b.name : '—'; }
+  if (dim === 'order_type' || dim === 'payment') return SREP_LABEL[key] || key || '—';
+  if (dim === 'hour') return key + ':00';
+  if (dim === 'month') return key;
+  return key;
+}
+
+async function renderSalesRep() {
+  const co = (companyCtx() && companyCtx().id) || (DB.companies[0] && DB.companies[0].id);
+  const p = period();
+  const from = p.start, to = p.end;
+  const el = $('#page-salesrep');
+  el.innerHTML = `<h2 class="ptitle">تقارير المبيعات</h2>
+    <p class="pdesc">${esc(p.name)} · ${UI.branch === 'all' ? 'كل الفروع' : esc(branch(UI.branch).name)}</p>
+    <div class="dash-chips" style="margin-bottom:10px">${SREP_DIMS.map(([k, t]) =>
+      `<button class="dash-chip${SREP.dim === k ? ' on' : ''}" onclick="SREP.dim='${k}';renderSalesRep()">${t}</button>`).join('')}</div>
+    <div class="card" id="srepCard"><div class="note">بيتحمّل…</div></div>`;
+  if (!co) return;
+  let out;
+  try {
+    out = await CostraAPI.api(`/v1/c/${co}/reports/sales-dim?dim=${SREP.dim}&from=${from}&to=${to}&branch_id=${UI.branch === 'all' ? 'all' : UI.branch}`);
+  } catch (e) {
+    $('#srepCard').innerHTML = `<div class="note">${esc(e.message || 'تعذر تحميل التقرير')}</div>`;
+    return;
+  }
+  const rows = out.rows || [];
+  const maxTotal = Math.max(1, ...rows.map((r) => r.total));
+  const head = SREP.dim === 'payment' ? 'طريقة الدفع' : SREP.dim === 'order_type' ? 'نوع الأوردر' : SREP.dim === 'branch' ? 'الفرع' : SREP.dim === 'hour' ? 'الساعة' : SREP.dim === 'month' ? 'الشهر' : 'اليوم';
+  $('#srepCard').innerHTML = rows.length ? `
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3 style="margin:0">${esc(head)}</h3>
+      <button class="btn ghost sm" onclick="srepCSV()">CSV</button>
+    </div>
+    <div class="tw"><table class="tight"><thead><tr><th>${esc(head)}</th><th class="num">أوردرات</th><th class="num">المبيعات</th><th class="num">%</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><td>${esc(srepKeyText(SREP.dim, r.key))}</td><td class="num">${n0(r.orders)}</td><td class="num">${n0(r.total)}</td><td class="num">${out.total > 0 ? pct(r.total / out.total * 100) : '0%'}</td></tr>`).join('')}
+      <tr><th>الإجمالي</th><th class="num">${n0(out.orders)}</th><th class="num">${n0(out.total)}</th><th class="num">100%</th></tr></tbody></table></div>
+    <div class="chart" style="margin-top:10px">${rows.slice(0, 14).map((r) => `<div class="bar"><span>${n0(r.total)}</span><i style="height:${Math.max(4, r.total / maxTotal * 74)}px"></i><span>${esc(srepKeyText(SREP.dim, r.key))}</span></div>`).join('')}</div>`
+    : '<div class="note">مفيش أوردرات مقفولة في الفترة دي.</div>';
+  window.__srep = { dim: SREP.dim, head, rows, total: out.total, orders: out.orders };
+}
+
+function srepCSV() {
+  const d = window.__srep; if (!d) return;
+  const lines = [[d.head, 'orders', 'sales']].concat(d.rows.map((r) => [srepKeyText(d.dim, r.key), r.orders, r.total]));
+  exportCSV(lines, 'sales-' + d.dim + '.csv');
 }
 
 function renderDashboard() {
@@ -2345,7 +2408,7 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
-const PAGE_SECTION = { pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports' };
+const PAGE_SECTION = { pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports' };
 function pageSectionPerm(pg) {
   const u = currentUser();
   const sec = PAGE_SECTION[pg];
@@ -5415,59 +5478,80 @@ function dwI(name) {
   }[name] || '';
   return '<svg viewBox="0 0 24 24">' + p + '</svg>';
 }
-function dwGroups() {
-  const g = [
-    { items: [{ label: 'لوحة التحكم', ic: 'dash', page: 'dashboard' }] },
-    { cap: 'الحركة', items: [
-      { label: 'الكاشير', ic: 'till', pos: true },
-      { label: 'المبيعات', ic: 'activity', page: 'sales' },
-      { label: 'استيراد مبيعات', ic: 'trans', page: 'import' },
-    ] },
-    { cap: 'المخزون', items: [
-      { label: 'المخزون والحركات', ic: 'inventory', page: 'stock' },
-      { label: 'حركات المخزون', ic: 'trans', page: 'purchases' },
-      { label: 'المخازن', ic: 'inventory', page: 'warehouses' },
-      { label: 'التصنيع', ic: 'inventory', page: 'production' },
-    ] },
-    { cap: 'الأصناف', items: [
-      { label: 'الأصناف', ic: 'items', page: 'items' },
-      { label: 'المواد الخام', ic: 'items', page: 'materials' },
-    ] },
-  ];
-  if (HR_VISIBLE) g.push({ cap: 'الموظفين', items: [
-    { label: 'الموظفين', ic: 'staff', page: 'staff' },
-    { label: 'الحضور', ic: 'staff', page: 'attendance' },
-  ] });
-  g.push({ cap: 'الحسابات والتقارير', items: [
-    { label: 'الحسابات', ic: 'cash', page: 'accounts' },
-    { label: 'التقارير', ic: 'reports', page: 'reports' },
+const DW_GROUPS = [
+  { items: [{ label: 'لوحة المؤشرات', ic: 'dash', page: 'dashboard' }] },
+  { key: 'sales', label: 'المبيعات', ic: 'activity', items: [
+    { label: 'الكاشير', ic: 'till', pos: true },
+    { label: 'المبيعات', ic: 'activity', page: 'sales' },
+    { label: 'استيراد مبيعات', ic: 'trans', page: 'import' },
+    { label: 'تقارير المبيعات', ic: 'reports', page: 'salesrep' },
+  ] },
+  { key: 'inv', label: 'المخزون', ic: 'inventory', items: [
+    { label: 'المخزون', ic: 'inventory', page: 'stock' },
+    { label: 'حركات المخزون', ic: 'trans', page: 'inventory' },
+    { label: 'المشتريات', ic: 'cash', page: 'purchases' },
+    { label: 'المخازن', ic: 'inventory', page: 'warehouses' },
+  ] },
+  { key: 'cost', label: 'التكاليف', ic: 'items', items: [
+    { label: 'الأصناف والوصفات', ic: 'items', page: 'items' },
+    { label: 'المواد الخام', ic: 'inventory', page: 'materials' },
+    { label: 'التصنيع', ic: 'tools', page: 'production' },
     { label: 'الانحرافات', ic: 'reports', page: 'variance' },
-    { label: 'تقفيل الفترة', ic: 'reports', page: 'close' },
-    { label: 'الانحرافات', ic: 'reports', page: 'var' },
-  ] });
-  g.push({ cap: 'المستخدمين والصلاحيات', items: [
-    { label: 'المستخدمين', ic: 'staff', page: 'users' },
-    { label: 'صلاحيات الأدوار', ic: 'staff', page: 'roles' },
-  ] });
-  g.push({ cap: '', items: [
-    { label: 'العملاء', ic: 'customers', page: 'customers' },
-    { label: 'مركز الإشعارات', ic: 'activity', page: 'notifications' },
+    { label: 'إجراءات التشغيل', ic: 'trans', page: 'var' },
+  ] },
+  { key: 'money', label: 'المالية', ic: 'cash', items: [
+    { label: 'الحسابات', ic: 'cash', page: 'accounts' },
     { label: 'الضرائب', ic: 'cash', page: 'taxes' },
-    { label: 'الأدوات', ic: 'tools', page: 'tools' },
-    { label: 'الملف الشخصي', ic: 'staff', page: 'profile' },
+    { label: 'تقفيل الفترة', ic: 'settings', page: 'close' },
+    { label: 'التقارير', ic: 'reports', page: 'reports' },
+  ] },
+  { key: 'setup', label: 'الإعدادات', ic: 'settings', items: [
     { label: 'الإعدادات', ic: 'settings', page: 'settings' },
-    { label: 'الإدارة', ic: 'tools', page: 'admin' },
+    { label: 'المستخدمون', ic: 'staff', page: 'users' },
+    { label: 'الأدوار والصلاحيات', ic: 'staff', page: 'roles' },
+    { label: 'العملاء', ic: 'customers', page: 'customers' },
+    { label: 'الموظفون', ic: 'staff', page: 'staff' },
+    { label: 'الحضور', ic: 'staff', page: 'attendance' },
+    { label: 'لوحة المؤسس', ic: 'reports', page: 'founder' },
+  ] },
+  { key: 'me', label: 'حسابي', ic: 'staff', items: [
+    { label: 'ملفي', ic: 'staff', page: 'profile' },
+    { label: 'الإشعارات', ic: 'activity', page: 'notifications' },
+    { label: 'الأدوات', ic: 'tools', page: 'tools' },
     { label: 'تسجيل خروج', ic: 'logout', out: true },
-  ] });
-  return g;
+  ] },
+];
+
+let DW_OPEN = null;
+
+function dwGroups() {
+  // keep only what this user may actually open; a group with nothing left disappears
+  return DW_GROUPS.map((g) => {
+    const items = g.items.filter((it) => it.out || it.pos || pageAllowed(it.page));
+    return { ...g, items };
+  }).filter((g) => g.items.length);
 }
 function renderDrawer() {
   const list = document.getElementById('dwList');
   if (!list) return;
-  list.innerHTML = `<button class="dw-item" data-dw="__modules">${dwI('modules')}<span>الوحدات</span></button>`
-    + dwGroups().map(g => (g.cap ? `<div class="dw-cap">${g.cap}</div>` : '')
-    + g.items.map(it => `<button class="dw-item" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}">${dwI(it.ic)}<span>${it.label}</span></button>`).join('')
-    + '<div class="dw-sep"></div>').join('');
+  const groups = dwGroups();
+  const here = UI.page || 'dashboard';
+  list.innerHTML = groups.map((g) => {
+    if (!g.key) {
+      return g.items.map((it) => `<button class="dw-item" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}">${dwI(it.ic)}<span>${it.label}</span></button>`).join('');
+    }
+    const open = DW_OPEN === g.key;
+    const active = g.items.some((it) => it.page === here);
+    const head = `<button class="dw-grp${open ? ' open' : ''}${active ? ' active' : ''}" data-grp="${g.key}">${dwI(g.ic)}<span>${g.label}</span><i class="chev"></i></button>`;
+    const kids = open
+      ? `<div class="dw-kids">${g.items.map((it) => `<button class="dw-item dw-kid${it.page === here ? ' on' : ''}" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}"><span>${it.label}</span></button>`).join('')}</div>`
+      : '';
+    return head + kids;
+  }).join('');
+
+  list.querySelectorAll('[data-grp]').forEach((b) => {
+    b.onclick = () => { DW_OPEN = DW_OPEN === b.dataset.grp ? null : b.dataset.grp; renderDrawer(); };
+  });
   list.querySelectorAll('[data-dw]').forEach(b => {
     b.onclick = () => {
       if (b.dataset.dw === '__modules') { closeDrawer(); showModules(); return; }
