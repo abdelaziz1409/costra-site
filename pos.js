@@ -231,8 +231,11 @@
   function viewOrder() {
     const o = S.order;
     if (!o) return `<div class="card">مفيش طلب</div>${nav('board')}`;
-    const items = (S.menu.items || []).filter((i) => S.cat === 'all' || (i.category || 'أخرى') === S.cat);
-    const cats = Array.from(new Set((S.menu.items || []).map((i) => i.category || 'أخرى')));
+    // only the items this order's type is allowed to sell
+    const sellable = (S.menu.items || []).filter((i) =>
+      !Array.isArray(i.order_types) || i.order_types.length === 0 || i.order_types.includes(o.order_type));
+    const items = sellable.filter((i) => S.cat === 'all' || (i.category || 'أخرى') === S.cat);
+    const cats = Array.from(new Set(sellable.map((i) => i.category || 'أخرى')));
     const live = (o.lines || []).filter((l) => l.status !== 'void');
     return `<div class="bar">
         <button class="btn sm ghost" data-act="back">→ الصالة</button>
