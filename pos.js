@@ -111,7 +111,7 @@
   .till .orush{font-style:normal;font-size:10px;font-weight:800;background:#e0b34a;color:#0b1b2b;border-radius:6px;padding:1px 5px}
   .till .otype{font-size:12.5px;color:#9fb0c9}
   .till .otime{font-size:12.5px;color:#9fb0c9;margin-inline-start:auto}
-  .till .opill{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;border:1px solid}
+  .till .opill{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;border:1px solid;justify-self:start;white-space:nowrap}
   .till .opill.s-new{color:#cfd8e3;border-color:rgba(255,255,255,.25)}
   .till .opill.s-preparing{color:#f3cd94;border-color:rgba(240,196,138,.55)}
   .till .opill.s-ready{color:#9ad3b6;border-color:rgba(154,211,182,.55)}
