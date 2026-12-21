@@ -316,6 +316,45 @@ body.pos-mode .tabs{justify-content:center}
 .qa button svg{width:20px;height:20px;stroke:#0f7a5a;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 .qa button.cash{background:#0f7a5a;border-color:#0f7a5a;color:#fff}
 .qa button.cash svg{stroke:#fff}
+/* ===== لوحة المؤشرات ===== */
+.dash{display:flex;flex-direction:column;gap:10px}
+.dash-head{background:linear-gradient(180deg,#122a40,#0d2033);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:14px;color:#fff}
+.dash-chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.dash-chip{flex:1 1 auto;min-width:62px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}
+.dash-chip.on{background:var(--gold-lt);border-color:var(--gold-lt);color:#0b1b2b;font-weight:700}
+.dash-sub{font-size:11.5px;opacity:.7;margin-top:8px}
+.dash-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dash-kpi{background:linear-gradient(180deg,#122a40,#0d2033);border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:11px 12px;color:#fff;display:flex;flex-direction:column;gap:3px;min-width:0}
+.dash-kpi .dk{font-size:11px;color:rgba(255,255,255,.62)}
+.dash-kpi .dv{font-size:19px;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-kpi .ds{font-size:10px;color:rgba(255,255,255,.5)}
+.dash-kpi.bad .dv{color:#ffb4a8}
+.dash-kpi.good .dv{color:#9ad0a8}
+.dash-card{background:linear-gradient(180deg,#122a40,#0d2033);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:13px;color:#fff}
+.dash-card h3{margin:0 0 10px;font-size:13px;color:#fff}
+.dash-donut{display:flex;gap:12px;align-items:center}
+.dash-legend{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.dl{display:flex;align-items:center;gap:6px;font-size:11.5px}
+.dl i{width:9px;height:9px;border-radius:3px;display:inline-block;flex:0 0 auto}
+.dl span{flex:1;color:rgba(255,255,255,.75);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl b{color:#fff}
+.dash-list{display:flex;flex-direction:column;gap:7px}
+.drow{display:flex;align-items:center;gap:8px;font-size:12px;border-bottom:1px dashed rgba(255,255,255,.10);padding-bottom:6px}
+.drow span{flex:1;color:rgba(255,255,255,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow b{color:rgba(255,255,255,.6);font-weight:600;font-size:11px;white-space:nowrap}
+.drow em{font-style:normal;color:var(--gold-lt);font-weight:700;white-space:nowrap}
+.dash-empty{font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.6}
+/* الشريط الجانبي على نفس الهوية */
+.drawer{background:linear-gradient(180deg,#0f2438,#0b1b2b);color:#fff}
+.dw-brand{color:#fff}
+.dw-sub{color:rgba(255,255,255,.55)}
+.dw-sel select{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);color:#fff}
+.dw-sel select option{color:#0d1a26}
+.dw-item{color:rgba(255,255,255,.86)}
+.dw-item svg{stroke:rgba(255,255,255,.75)}
+.dw-item em{color:rgba(255,255,255,.45)}
+.dw-item.on{background:rgba(232,181,74,.16);color:#fff}
+.dw-item.on svg{stroke:var(--gold-lt)}
 body.hr-hidden [data-page="staff"],body.hr-hidden [data-page="attendance"]{display:none!important}
 body.till-only .filters,body.till-only #hambBtn,body.till-only #printBtn,body.till-only #lockBtn,
 body.till-only #userChip,body.till-only #tabs,body.till-only #drawer,body.till-only .dw-scrim{display:none!important}
@@ -432,8 +471,8 @@ body.till-only{padding-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797889045211"></script>
-<script src="pos.js?v=1797889045211"></script>
+<script src="api.js?v=1797891540237"></script>
+<script src="pos.js?v=1797891540237"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -523,7 +562,7 @@ async function bootServer() {
     hideLoginCard();
     const rn = $('#retryNote'); if (rn) rn.style.display = 'none';
     applyUserScope(); renderAll(); applyLang();
-    showModules();                     // the module chooser, now with the server's permissions
+    openHome();                        // the dashboard is home; the chooser lives in the drawer
     CostraAPI.setUser(sess.user.id);
     CostraAPI.setErrorHandler((msg) => toast('لم يتم الحفظ: ' + msg));
     CostraAPI.flush();
@@ -1294,62 +1333,183 @@ function periodSummary() {
     fcAct: s.net > 0 ? act / s.net * 100 : 0
   };
 }
+const DASH = { range: 'month' };
+
+function dashRange() {
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const today = new Date();
+  if (DASH.range === 'today') return { from: iso(today), to: iso(today), label: 'اليوم' };
+  if (DASH.range === 'week') { const f = new Date(today); f.setDate(f.getDate() - 6); return { from: iso(f), to: iso(today), label: 'آخر ٧ أيام' }; }
+  if (DASH.range === 'closed') { const p = period(); return { from: p.start, to: p.end, label: 'الفترة ' + p.name }; }
+  const f = new Date(today); f.setDate(f.getDate() - 29);
+  return { from: iso(f), to: iso(today), label: 'آخر ٣٠ يوم' };
+}
+
+function dashSales() {
+  const r = dashRange();
+  return DB.sales.filter((s) => branchOk(s.branchId) && s.date >= r.from && s.date <= r.to);
+}
+
+function dashInvoices(rows) {
+  const byBill = new Map();
+  rows.forEach((r) => {
+    const key = r.inv || r.posRef || r.id;
+    byBill.set(key, (byBill.get(key) || 0) + saleNet(r));
+  });
+  return [...byBill.values()];
+}
+
+function dashSeries(rows, days) {
+  const out = [];
+  const today = new Date();
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    out.push({ day: key, value: rows.filter((r) => r.date === key).reduce((a, r) => a + saleNet(r), 0) });
+  }
+  return out;
+}
+
+function dashLine(series) {
+  const w = 320, h = 74, max = Math.max(1, ...series.map((p) => p.value));
+  const step = series.length > 1 ? w / (series.length - 1) : w;
+  const pts = series.map((p, i) => `${(i * step).toFixed(1)},${(h - (p.value / max) * (h - 8)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:74px;display:block">
+    <polyline points="${pts}" fill="none" stroke="var(--gold-lt)" stroke-width="2" stroke-linejoin="round"/>
+    <polyline points="0,${h} ${pts} ${w},${h}" fill="rgba(232,181,74,.12)" stroke="none"/>
+  </svg>`;
+}
+
+function dashDonut(parts) {
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  const r = 42, c = 2 * Math.PI * r;
+  let acc = 0;
+  const rings = parts.map((p, i) => {
+    const frac = total > 0 ? p.value / total : 0;
+    const seg = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${['#e8b54a', '#7fb0d8', '#9ad0a8', '#d79a8c', '#b9a7d6', '#8fd0cf'][i % 6]}"
+      stroke-width="14" stroke-dasharray="${(frac * c).toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-acc * c).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
+    acc += frac;
+    return seg;
+  }).join('');
+  return `<svg viewBox="0 0 120 120" style="width:112px;height:112px;flex:0 0 auto">${rings}
+    <circle cx="60" cy="60" r="30" fill="rgba(255,255,255,.04)"/>
+    <text x="60" y="58" text-anchor="middle" fill="#fff" font-size="11" font-family="inherit">${n0(total)}</text>
+    <text x="60" y="72" text-anchor="middle" fill="rgba(255,255,255,.55)" font-size="7" font-family="inherit">مبيعات</text>
+  </svg>`;
+}
+
+function dashKpi(label, value, sub, opts) {
+  const o = opts || {};
+  const tag = o.go ? 'button' : 'div';
+  const attrs = o.go ? ` onclick="${o.go}" style="text-align:start;font:inherit;cursor:pointer"` : '';
+  return `<${tag} class="dash-kpi${o.tone ? ' ' + o.tone : ''}"${attrs}>
+    <div class="dk">${esc(label)}</div>
+    <div class="dv">${value}</div>
+    ${sub ? `<div class="ds">${sub}</div>` : ''}
+  </${tag}>`;
+}
+
 function renderDashboard() {
+  const r = dashRange();
+  const rows = dashSales();
+  const net = rows.reduce((a, x) => a + saleNet(x), 0);
+  const bills = dashInvoices(rows);
+  const orders = bills.length;
+  const avg = orders ? net / orders : 0;
+  const maxBill = bills.length ? Math.max(...bills) : 0;
   const s = periodSummary();
   const target = DB.settings.targetFoodCost;
-  const p = period();
-  const rows = scopeBranches().map(b => {
-    const save = { c: UI.company, b: UI.branch };
-    UI.branch = b.id;
-    const st = periodSummary();
-    UI.branch = save.b; UI.company = save.c;
-    return { b, ...st };
-  });
-  const maxSales = Math.max(1, ...rows.map(r => r.sales));
-  const vrows = varianceRows().slice(0, 5);
-  $('#page-dashboard').innerHTML = `
-  <h2 class="ptitle">لوحة المؤشرات</h2>
-  <p class="pdesc">${esc(periodLabel())} · ${UI.company === 'all' ? 'كل الشركات' : esc(company(UI.company).name)} · ${UI.branch === 'all' ? 'كل الفروع' : esc(branch(UI.branch).name)}</p>
-  <div class="card" style="padding:10px 12px;margin-bottom:10px">${licenseStrip()}</div>
-  <div class="qa">
-    <button class="cash" onclick="openModule('pos')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/></svg>فتح الكاشير</button>
-    <button onclick="setPage('purchases')"><svg viewBox="0 0 24 24"><path d="M4 6h16l-2 9H6z"/><circle cx="9" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></svg>تسجيل مشتريات</button>
-    <button onclick="setPage('inventory')"><svg viewBox="0 0 24 24"><path d="M12 3l8 4-8 4-8-4 8-4z"/><path d="M4 12l8 4 8-4"/></svg>جرد وحركة مخزون</button>
-    <button onclick="setPage('close')"><svg viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>تقفيل الفترة</button>
-  </div>
+  const series = dashSeries(rows, DASH.range === 'today' ? 1 : 30);
 
-  ${DB.meta && DB.meta.demo ? '<div class="banner">بيانات تجريبية للعرض فقط — امسح كل البيانات من الإعدادات وابدأ ببياناتك.</div>' : ''}
-  ${(DB.items.length === 0 && DB.materials.length === 0) ? `<div class="card"><h3>مفيش بيانات بعد</h3><div class="note">ابدأ من «الأصناف» و«المواد» و«المشتريات»، أو حمّل البيانات التجريبية من الإعدادات للتدريب.</div><div class="row" style="margin-top:10px"><div style="flex:0 0 auto"><button class="btn ghost" onclick="setPage('items')">الأصناف</button></div><div style="flex:0 0 auto"><button class="btn ghost" onclick="setPage('materials')">المواد</button></div><div style="flex:0 0 auto"><button class="btn ghost" onclick="setPage('settings')">الإعدادات</button></div></div></div>` : ''}
-  <div class="kpis">
-    <div class="kpi"><div class="k">صافي المبيعات</div><div class="v">${n0(s.sales)}</div><div class="s">${n0(s.qty)} وحدة مباعة</div></div>
-    <div class="kpi warn"><div class="k">نسبة التكلفة الفعلية</div><div class="v">${pct(s.fcAct)}</div><div class="s">المستهدف ${pct(target)} · نظري ${pct(s.fcTheo)}</div></div>
-    <div class="kpi"><div class="k">التكلفة النظرية</div><div class="v">${n0(s.theo)}</div><div class="s">حسب الوصفات</div></div>
-    <div class="kpi ${s.variance > 0 ? 'bad' : 'good'}"><div class="k">انحراف التكلفة</div><div class="v">${n0(s.variance)}</div><div class="s">فعلي − نظري (${s.theo > 0 ? pct(s.variance / s.theo * 100) : '0%'})</div></div>
-  </div>
-  <div class="card">
-    <h3>المبيعات بالفروع <span class="pill">${rows.length} فرع</span></h3>
-    <div class="chart">${rows.map(r => `<div class="bar"><span>${n0(r.sales)}</span><i style="height:${Math.max(4, r.sales / maxSales * 82)}px"></i><span>${esc(r.b.name.replace('فرع ', ''))}</span></div>`).join('')}</div>
-  </div>
-  <div class="card">
-    <h3>مقارنة الفروع</h3>
-    <div class="tw"><table>
-      <thead><tr><th>الفرع</th><th class="num">المبيعات</th><th class="num">نظري</th><th class="num">فعلي</th><th class="num">% فعلي</th><th class="num">انحراف</th></tr></thead>
-      <tbody>${rows.map(r => `<tr>
-        <td>${esc(r.b.name)}</td><td class="num">${n0(r.sales)}</td><td class="num">${n0(r.theo)}</td><td class="num">${n0(r.act)}</td>
-        <td class="num"><span class="badge ${r.fcAct > target ? 'bad' : 'good'}">${pct(r.fcAct)}</span></td>
-        <td class="num"><span class="${r.variance > 0 ? 'neg' : 'pos'}">${n0(r.variance)}</span></td></tr>`).join('')}
-      </tbody>
-    </table></div>
-  </div>
-  <div class="card">
-    <h3>أكبر انحرافات المواد <span class="pill">أعلى 5 بالقيمة</span></h3>
-    ${vrows.length ? `<div class="tw"><table><thead><tr><th>المادة</th><th class="num">نظري</th><th class="num">فعلي</th><th class="num">الفرق</th><th class="num">القيمة</th></tr></thead><tbody>
-      ${vrows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${n1(r.theoQty)} ${esc(r.unit)}</td><td class="num">${n1(r.actQty)}</td><td class="num">${sgn1(r.diffQty)}</td><td class="num"><span class="${r.diffVal > 0 ? 'neg' : 'pos'}">${n0(r.diffVal)}</span></td></tr>`).join('')}
-    </tbody></table></div>` : '<div class="empty">لا توجد بيانات</div>'}
+  const byCat = {};
+  rows.forEach((x) => {
+    const it = item(x.itemId) || {};
+    const k = it.category || 'بدون قسم';
+    byCat[k] = (byCat[k] || 0) + saleNet(x);
+  });
+  const cats = Object.entries(byCat).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 6);
+
+  const byItem = {};
+  rows.forEach((x) => {
+    const it = item(x.itemId) || {};
+    const k = it.id || x.itemId;
+    const cur = byItem[k] || { name: it.name || 'صنف محذوف', qty: 0, value: 0 };
+    cur.qty += x.qty; cur.value += saleNet(x);
+    byItem[k] = cur;
+  });
+  const topItems = Object.values(byItem).sort((a, b) => b.value - a.value).slice(0, 5);
+
+  const branchRowsD = scopeBranches().map((b) => {
+    const rs = rows.filter((x) => x.branchId === b.id);
+    return { name: b.name, orders: dashInvoices(rs).length, value: rs.reduce((a, x) => a + saleNet(x), 0) };
+  }).sort((a, b) => b.value - a.value);
+
+  const closingCounts = countRows('close');
+  const stockValue = (DB.materials || []).filter((m) => m.kind === 'raw').reduce((a, m) => {
+    const qty = closingCounts.filter((c) => c.matId === m.id).reduce((t, c) => t + (c.qty || 0), 0);
+    return a + qty * materialCost(m.id);
+  }, 0);
+  const waste = varianceRows().filter((v) => v.diffVal > 0).reduce((a, v) => a + v.diffVal, 0);
+  const countDiff = varianceRows().reduce((a, v) => a + v.diffVal, 0);
+  const branches = scopeBranches().length;
+
+  $('#page-dashboard').innerHTML = `
+  <div class="dash">
+    <div class="dash-head">
+      <h2 class="ptitle">لوحة المؤشرات</h2>
+      <div class="dash-chips">
+        ${[['today', 'اليوم'], ['week', 'الأسبوع'], ['month', '٣٠ يوم'], ['closed', 'الفترة']].map(([k, t]) =>
+          `<button class="dash-chip${DASH.range === k ? ' on' : ''}" onclick="DASH.range='${k}';renderDashboard()">${t}</button>`).join('')}
+      </div>
+      <div class="dash-sub">${esc(r.label)} · ${UI.branch === 'all' ? 'كل الفروع' : esc(branch(UI.branch).name)}</div>
+    </div>
+
+    <div class="dash-kpis">
+      ${dashKpi('إجمالي المبيعات', n0(net), esc(r.label), { go: "setPage('sales')" })}
+      ${dashKpi('عدد الأوردرات', n0(orders), 'فاتورة', { go: "setPage('sales')" })}
+      ${dashKpi('متوسط الفاتورة', n0(avg), 'لكل أوردر')}
+      ${dashKpi('أكبر فاتورة', n0(maxBill), 'خلال ' + esc(r.label))}
+      ${dashKpi('التكلفة الفعلية', n0(s.act), 'فترة ' + esc(period().name), { go: "setPage('variance')" })}
+      ${dashKpi('التكلفة النظرية', n0(s.theo), 'حسب الوصفات', { go: "setPage('variance')" })}
+      ${dashKpi('قيمة الانحراف', n0(s.variance), s.theo > 0 ? pct(s.variance / s.theo * 100) + ' من النظري' : 'مفيش بيانات', { tone: s.variance > 0 ? 'bad' : 'good', go: "setPage('variance')" })}
+      ${dashKpi('نسبة تكلفة الأكل', pct(s.fcAct), 'المستهدف ' + pct(target), { tone: s.fcAct > target ? 'bad' : 'good', go: "setPage('variance')" })}
+      ${dashKpi('قيمة المخزون', n0(stockValue), 'آخر جرد', { go: "setPage('stock')" })}
+      ${dashKpi('الهالك والفرق', n0(waste), 'زيادة على النظري', { tone: waste > 0 ? 'bad' : '', go: "setPage('variance')" })}
+      ${dashKpi('فرق الجرد', n0(countDiff), 'فعلي − نظري', { go: "setPage('variance')" })}
+      ${dashKpi('الفروع', n0(branches), 'داخل صلاحيتك', { go: "setPage('settings')" })}
+    </div>
+
+    <div class="dash-card">
+      <h3>مبيعات آخر ٣٠ يوم</h3>
+      ${net > 0 ? dashLine(series) : '<div class="dash-empty">مفيش مبيعات في الفترة دي</div>'}
+    </div>
+
+    <div class="dash-card">
+      <h3>المبيعات حسب القسم</h3>
+      ${cats.length ? `<div class="dash-donut">${dashDonut(cats)}<div class="dash-legend">
+        ${cats.map((c, i) => `<div class="dl"><i style="background:${['#e8b54a', '#7fb0d8', '#9ad0a8', '#d79a8c', '#b9a7d6', '#8fd0cf'][i % 6]}"></i><span>${esc(c.name)}</span><b>${net > 0 ? pct(c.value / net * 100) : '0%'}</b></div>`).join('')}
+      </div></div>` : '<div class="dash-empty">مفيش مبيعات في الفترة دي</div>'}
+    </div>
+
+    <div class="dash-card">
+      <h3>أفضل الأصناف</h3>
+      ${topItems.length ? `<div class="dash-list">${topItems.map((t) => `<div class="drow"><span>${esc(t.name)}</span><b>${n0(t.qty)}</b><em>${n0(t.value)}</em></div>`).join('')}</div>` : '<div class="dash-empty">مفيش أصناف اتباعت في الفترة دي</div>'}
+    </div>
+
+    <div class="dash-card">
+      <h3>الفروع</h3>
+      ${branchRowsD.length ? `<div class="dash-list">${branchRowsD.map((b) => `<div class="drow"><span>${esc(b.name)}</span><b>${n0(b.orders)} أوردر</b><em>${n0(b.value)}</em></div>`).join('')}</div>` : '<div class="dash-empty">مفيش فروع</div>'}
+    </div>
+
+    <div class="dash-card">
+      <h3>الموظفين</h3>
+      <div class="dash-empty">${(DB.employees || []).length
+        ? 'المبيعات مش مربوطة بموظف لسه — أول ما الكاشير يشتغل بحساب كل واحد، الأوردرات والمبيعات بتظهر هنا.'
+        : 'مفيش موظفين مسجلين.'}</div>
+    </div>
   </div>`;
 }
 
-/* ---------------- المبيعات ---------------- */
 function renderSales() {
   const s = salesTotals();
   const perItem = DB.items.map(it => {
@@ -2243,6 +2403,12 @@ function updateUserChip() {
 let MODE = 'backoffice';
 let LANDING = 'dashboard';
 function showSplash() { showModules(); }
+function openHome() {
+  document.body.classList.remove('splash-on');
+  const sp = $('#splash'); if (sp) sp.style.display = 'none';
+  const page = pageAllowed('dashboard') ? 'dashboard' : (firstPageOfModule(UI.module) || 'dashboard');
+  setPage(page);
+}
 function showModules() {
   renderModuleChooser();
   document.body.classList.remove('pos-mode');
@@ -5275,11 +5441,13 @@ function dwGroups() {
 function renderDrawer() {
   const list = document.getElementById('dwList');
   if (!list) return;
-  list.innerHTML = dwGroups().map(g => (g.cap ? `<div class="dw-cap">${g.cap}</div>` : '')
+  list.innerHTML = `<button class="dw-item" data-dw="__modules">${dwI('modules')}<span>الوحدات</span></button>`
+    + dwGroups().map(g => (g.cap ? `<div class="dw-cap">${g.cap}</div>` : '')
     + g.items.map(it => `<button class="dw-item" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}">${dwI(it.ic)}<span>${it.label}</span></button>`).join('')
     + '<div class="dw-sep"></div>').join('');
   list.querySelectorAll('[data-dw]').forEach(b => {
     b.onclick = () => {
+      if (b.dataset.dw === '__modules') { closeDrawer(); showModules(); return; }
       if (b.dataset.out === '1') { closeDrawer(); lockApp(); return; }
       if (b.dataset.pos === '1') { closeDrawer(); openModule('pos'); return; }
       const pg = b.dataset.dw;
