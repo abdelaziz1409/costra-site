@@ -319,7 +319,7 @@
   }
 
   function enqueue(ops) {
-    const list = readQueue().concat(ops.map((o) => ({ kind: o.kind, path: o.path, body: o.body, tries: 0 })));
+    const list = readQueue().concat(ops.map((o) => ({ kind: o.kind, path: o.path, body: o.body, tries: 0, by: state.userId || null })));
     writeQueue(list);
   }
 
@@ -331,6 +331,7 @@
     try {
       while (list.length) {
         const op = list[0];
+        if (op.by && state.userId && op.by !== state.userId) { list = list.slice(1); writeQueue(list); continue; }
         try {
           if (op.kind === 'delete') await api(op.path, { method: 'DELETE' });
           else if (op.kind === 'put') await api(op.path, { method: 'PUT', body: JSON.stringify(op.body) });
@@ -339,6 +340,9 @@
         } catch (e) {
           if (op.kind === 'create' && (e.status === 409 || (e.code === 'duplicate'))) {
             // already on the server from an earlier attempt
+          } else if (e.status === 403) {
+            // queued write this session is not allowed to make: drop it quietly
+            state.lastError = (e.code || e.status) + ': ' + e.message;
           } else if (e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) {
             state.lastError = (e.code || e.status) + ': ' + e.message;
             if (typeof state.onError === 'function') state.onError(state.lastError);
@@ -360,6 +364,7 @@
 
   window.CostraAPI = {
     state, login, logout, isLoggedIn, bootstrap, session, api, plan, enqueue, flush, readQueue, writeQueue,
+    setUser: (id) => { state.userId = id || null; },
     setWakeHandler: (fn) => { state.onWake = fn; },
     setPendingHandler: (fn) => { state.onPending = fn; },
     setErrorHandler: (fn) => { state.onError = fn; },
