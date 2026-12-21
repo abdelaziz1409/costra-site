@@ -472,8 +472,8 @@ body.till-only{padding-bottom:0}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797891699473"></script>
-<script src="pos.js?v=1797891699473"></script>
+<script src="api.js?v=1797891922408"></script>
+<script src="pos.js?v=1797891922408"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -1410,6 +1410,20 @@ function dashKpi(label, value, sub, opts) {
   </${tag}>`;
 }
 
+async function dashOrders() {
+  const co = (companyCtx() && companyCtx().id) || (DB.companies[0] && DB.companies[0].id);
+  if (!co) return;
+  const r = dashRange();
+  try {
+    const q = `from=${r.from}&to=${r.to}&branch_id=${UI.branch === 'all' ? 'all' : UI.branch}`;
+    const out = await CostraAPI.api(`/v1/c/${co}/pos/orders-summary?${q}`);
+    const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = n0(v); };
+    set('kOrders', out.orders); set('kAvg', out.avg); set('kMax', out.max);
+  } catch (e) {
+    ['kOrders', 'kAvg', 'kMax'].forEach((id) => { const el = $('#' + id); if (el) el.textContent = '—'; });
+  }
+}
+
 function renderDashboard() {
   const r = dashRange();
   const rows = dashSales();
@@ -1467,9 +1481,9 @@ function renderDashboard() {
 
     <div class="dash-kpis">
       ${dashKpi('إجمالي المبيعات', n0(net), esc(r.label), { go: "setPage('sales')" })}
-      ${dashKpi('عدد الأوردرات', n0(orders), 'فاتورة', { go: "setPage('sales')" })}
-      ${dashKpi('متوسط الفاتورة', n0(avg), 'لكل أوردر')}
-      ${dashKpi('أكبر فاتورة', n0(maxBill), 'خلال ' + esc(r.label))}
+      ${dashKpi('عدد الأوردرات', `<span id="kOrders">—</span>`, 'فاتورة كاشير', { go: "setPage('sales')" })}
+      ${dashKpi('متوسط الفاتورة', `<span id="kAvg">—</span>`, 'لكل أوردر')}
+      ${dashKpi('أكبر فاتورة', `<span id="kMax">—</span>`, 'خلال ' + esc(r.label))}
       ${dashKpi('التكلفة الفعلية', n0(s.act), 'فترة ' + esc(period().name), { go: "setPage('variance')" })}
       ${dashKpi('التكلفة النظرية', n0(s.theo), 'حسب الوصفات', { go: "setPage('variance')" })}
       ${dashKpi('قيمة الانحراف', n0(s.variance), s.theo > 0 ? pct(s.variance / s.theo * 100) + ' من النظري' : 'مفيش بيانات', { tone: s.variance > 0 ? 'bad' : 'good', go: "setPage('variance')" })}
@@ -1509,6 +1523,7 @@ function renderDashboard() {
         : 'مفيش موظفين مسجلين.'}</div>
     </div>
   </div>`;
+  dashOrders();
 }
 
 function renderSales() {
