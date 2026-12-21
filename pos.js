@@ -89,6 +89,9 @@
   .till .pindots{display:flex;gap:8px;justify-content:center;margin:10px 0 14px}
   .till .pindots i{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.22);display:block}
   .till .pindots i.on{background:var(--brand2)}
+  .till .fld{display:block;font-size:12.5px;color:#9fb0c9;margin:12px 0 5px}
+  .till .card .pinfield{display:block;width:100%;min-height:46px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#f4f7fb;color:#0b1b2b;font:inherit;font-size:18px;letter-spacing:.14em;text-align:center}
+  .till .card .pinfield:focus{outline:2px solid #e0b34a;outline-offset:1px}
   .till .totals{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px;font-size:14px}
   .till .totals div{display:flex;justify-content:space-between;padding:3px 0}
   .till .totals .grand{font-size:19px;font-weight:800}
@@ -206,8 +209,10 @@
       return `<div class="card" style="max-width:420px;margin:24px auto">
         <h3>أول مرة: اعمل رمز للكاشير</h3>
         <p class="muted">الرمز من 4 لـ 8 أرقام. هتستخدمه كل مرة تفتح الكاشير، والمشرف بيستخدم رمزه للموافقة على الخصم والحذف.</p>
-        <input id="pinNew" inputmode="numeric" maxlength="8" placeholder="الرمز" value="${esc(p.entry)}">
-        <input id="pinNew2" inputmode="numeric" maxlength="8" placeholder="تأكيد الرمز" value="${esc(p.confirm)}">
+        <label class="fld" for="pinNew">الرمز</label>
+        <input id="pinNew" class="pinfield" inputmode="numeric" maxlength="8" autocomplete="new-password" value="${esc(p.entry)}">
+        <label class="fld" for="pinNew2">تأكيد الرمز</label>
+        <input id="pinNew2" class="pinfield" inputmode="numeric" maxlength="8" autocomplete="new-password" value="${esc(p.confirm)}">
         ${p.error ? `<p style="color:#9b1c1c;font-size:13px">${esc(p.error)}</p>` : ''}
         <button class="btn primary" style="width:100%" data-act="pinCreate" ${p.busy ? 'disabled' : ''}>حفظ وفتح الكاشير</button>
         <p class="muted" style="margin-top:8px">الرمز إلزامي: هو اللي بيحمي الدرج، وبيه الموافقة بتتطلب للخصم والحذف.</p>
