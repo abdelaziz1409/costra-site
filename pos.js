@@ -194,7 +194,7 @@
         <button class="hbtn ghost" data-act="logoutTill">خروج</button>
       </div>
       <div class="home-ver">إصدار <span dir="ltr">${esc(window.COSTRA_BUILD || '')}</span></div>
-    </div>${nav('home')}`;
+    </div>`;
   }
 
   function viewPin() {
