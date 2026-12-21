@@ -406,6 +406,26 @@ body.setup-on{overflow:hidden}
 #loginForm .lbtn:active{transform:scale(.995)}
 #loginForm #wakeNote{display:none;margin-top:10px;font-size:12.5px;color:rgba(255,255,255,.66);text-align:center}
 #loginForm .lver{margin-top:20px;text-align:center;font-size:11.5px;color:rgba(255,255,255,.38);letter-spacing:.3px}
+
+#tillDoor{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 90% at 50% 0%,#16324c 0%,#0b1b2b 58%,#081420 100%);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.pin-wrap{width:100%;max-width:360px;color:#fff;text-align:center}
+.pin-logo{height:56px;width:auto;display:block;margin:0 auto 26px}
+.pin-field{position:relative;display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:0 10px;height:52px;margin-bottom:10px}
+.pin-field .pin-key{width:20px;height:20px;flex:0 0 auto;stroke:#7d8b99;fill:none;stroke-width:1.7;stroke-linecap:round}
+.pin-show{flex:1 1 auto;text-align:start;color:#0b1b2b;font-size:16px;letter-spacing:4px;padding-inline-start:4px;min-height:22px}
+.pin-show.empty{color:#9aa6b2;font-size:13.5px;letter-spacing:0}
+#pinEye{background:none;border:0;padding:6px;cursor:pointer;line-height:0}
+#pinEye svg{width:21px;height:21px;stroke:#7d8b99;fill:none;stroke-width:1.7}
+#pinEye.on svg{stroke:var(--gold-lt)}
+.pin-msg{min-height:20px;font-size:12.5px;color:#ffb4a8;margin-bottom:8px}
+.pin-body{display:flex;flex-direction:row;gap:10px;align-items:stretch;direction:ltr}
+.pin-pad{flex:1 1 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.pin-key-btn{padding:16px 0;font:inherit;font-size:19px;font-weight:700;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;cursor:pointer}
+.pin-key-btn:active{background:rgba(255,255,255,.14)}
+.pin-key-btn.del{font-size:17px}
+.pin-key-btn.go{font-size:13px;font-weight:700;background:rgba(200,162,74,.22);border-color:rgba(200,162,74,.5);color:#f0d9a8}
+.pin-break{width:84px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:14px;color:rgba(255,255,255,.82);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pin-break:active{background:rgba(255,255,255,.14)}
 </style>
 </head>
 <body>
@@ -498,8 +518,8 @@ body.setup-on{overflow:hidden}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797895643108"></script>
-<script src="pos.js?v=1797895643108"></script>
+<script src="api.js?v=1797895948661"></script>
+<script src="pos.js?v=1797895948661"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -618,45 +638,84 @@ async function bootServer() {
 /* ---------------- مدخل الكاشير: باب بالرقم السري ---------------- */
 const TILL = { on: Boolean(window.COSTRA_CASHIER), pin: '' };
 
-function tillPaint() {
-  const d = $('#pinDots'); if (!d) return;
-  const n = Math.max(4, TILL.pin.length);
-  d.innerHTML = Array.from({ length: n }, (_, i) =>
-    `<span style="width:13px;height:13px;border-radius:50%;display:inline-block;background:${i < TILL.pin.length ? 'var(--gold-lt)' : 'rgba(255,255,255,.22)'}"></span>`).join('');
-}
+const PIN_KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '⌫', '0', '↵'];
 
 function tillPinPad(msg) {
   let el = $('#tillDoor');
   if (!el) {
     el = document.createElement('div');
     el.id = 'tillDoor';
-    el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:linear-gradient(180deg,#0b1b2b 0%,#122a40 100%);display:flex;align-items:center;justify-content:center;padding:18px';
-    el.innerHTML = '<div style="width:100%;max-width:340px;text-align:center;color:#fff">'
-      + '<img src="assets/costra-lockup.png" alt="Costra" style="height:62px;width:auto;margin:0 auto 4px;display:block">'
-      + '<div style="font-size:13px;opacity:.7;margin-bottom:16px">نظام تكاليف المطاعم</div>'
-      + '<div style="font-size:14px;margin-bottom:10px">اكتب الرقم السري بتاعك</div>'
-      + '<div id="pinDots" style="display:flex;gap:10px;justify-content:center;margin-bottom:10px;min-height:13px"></div>'
-      + '<div id="pinMsg" style="min-height:22px;font-size:13px;color:#ffb4a8;margin-bottom:6px"></div>'
-      + '<div id="pinPad" style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px"></div>'
-      + '<div style="margin-top:16px;font-size:11.5px;opacity:.5">دخول الوردية</div>'
-      + '</div>';
+    el.innerHTML = `<div class="pin-wrap">
+      <img src="assets/costra-lockup.png" alt="Costra" class="pin-logo">
+      <div class="pin-field">
+        <svg class="pin-key" viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3.6"/><path d="M11.2 11.2 20 20"/><path d="M17.4 17.4l2-2"/></svg>
+        <div id="pinShow" class="pin-show"></div>
+        <button id="pinEye" type="button" aria-label="إظهار الرقم">
+          <svg viewBox="0 0 24 24"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+        </button>
+      </div>
+      <div id="pinMsg" class="pin-msg"></div>
+      <div class="pin-body">
+        <div id="pinPad" class="pin-pad">${PIN_KEYS.map((k) =>
+          `<button data-k="${k}" class="pin-key-btn${k === '⌫' ? ' del' : ''}${k === '↵' ? ' go' : ''}">${k === '↵' ? 'دخول' : k}</button>`).join('')}</div>
+        <button id="pinBreak" class="pin-break" type="button">استراحة</button>
+      </div>
+    </div>`;
     document.body.appendChild(el);
+
     const pad = el.querySelector('#pinPad');
-    pad.innerHTML = ['1','2','3','4','5','6','7','8','9','⌫','0','دخول']
-      .map(k => `<button data-k="${k}" style="padding:15px 0;font:inherit;font-size:17px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff">${k}</button>`).join('');
     pad.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
       const k = b.getAttribute('data-k');
       if (k === '⌫') TILL.pin = TILL.pin.slice(0, -1);
-      else if (k === 'دخول') { tillSubmit(); return; }
+      else if (k === '↵') { tillSubmit(); return; }
       else if (TILL.pin.length < 8) TILL.pin += k;
       tillPaint();
+      if (TILL.pin.length >= 4 && TILL.pin.length === TILL.pinLen) tillSubmit();
     });
+    // the eye shows the digits only while it is held
+    const eye = el.querySelector('#pinEye');
+    const show = () => { TILL.reveal = true; tillPaint(); };
+    const hide = () => { TILL.reveal = false; tillPaint(); };
+    eye.addEventListener('pointerdown', show);
+    eye.addEventListener('pointerup', hide);
+    eye.addEventListener('pointerleave', hide);
+    eye.addEventListener('pointercancel', hide);
+    el.querySelector('#pinBreak').addEventListener('click', tillBreak);
   }
   el.style.display = 'flex';
   const m = el.querySelector('#pinMsg');
   if (m) m.textContent = msg || '';
   tillPaint();
+}
+
+function tillPaint() {
+  const show = $('#pinShow');
+  if (!show) return;
+  const n = TILL.pin.length;
+  show.textContent = n === 0 ? 'الرقم السري' : (TILL.reveal ? TILL.pin : '•'.repeat(n));
+  show.classList.toggle('empty', n === 0);
+  const eye = $('#pinEye');
+  if (eye) eye.classList.toggle('on', Boolean(TILL.reveal));
+}
+
+// A break locks the till: the time is kept in the shift, and the PIN door is
+// what brings the cashier back.
+async function tillBreak() {
+  const co = TILL.companyId;
+  const br = TILL.branchId;
+  const msg = $('#pinMsg');
+  if (msg) msg.textContent = 'بنبدأ الاستراحة…';
+  try {
+    if (co && br) {
+      await CostraAPI.api(`/v1/c/${co}/pos/shift/break/start`, { method: 'POST', body: JSON.stringify({ branch_id: br }) });
+    }
+  } catch (e) { /* the lock still happens; the break is best effort */ }
+  TILL.pin = '';
+  TILL.breaking = true;
+  document.body.classList.remove('till-only');
+  try { CostraAPI.logout(); } catch (e) {}
+  tillPinPad('في استراحة — اكتب الرقم لما ترجع');
 }
 
 async function tillSubmit() {
@@ -667,6 +726,12 @@ async function tillSubmit() {
     await CostraAPI.posLogin(pin);
     TILL.pin = '';
     await bootServer();
+    // coming back from a break closes it in the shift
+    try {
+      const co = TILL.companyId, br = TILL.branchId;
+      if (co && br && TILL.breaking) await CostraAPI.api(`/v1/c/${co}/pos/shift/break/end`, { method: 'POST', body: JSON.stringify({ branch_id: br }) });
+    } catch (e) {}
+    TILL.breaking = false;
     enterTill();
   } catch (e) {
     TILL.pin = '';

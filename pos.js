@@ -334,6 +334,7 @@
           <div><span>نقدي في الدرج</span><b>${money(si.cash)}</b></div>
           <div><span>كارت ومحفظة</span><b>${money(si.other)}</b></div>
           <div class="grand"><span>المتوقع في الدرج</span><b>${money(si.expected_cash)}</b></div>
+          ${si.breaks && si.breaks.breaks ? `<div><span>استراحات الوردية</span><b>${Math.round((si.breaks.break_seconds || 0) / 60)} دقيقة${si.breaks.open_break_at ? ' · في استراحة الآن' : ''}</b></div>` : ''}
         </div>
         <div class="row2" style="margin-top:10px">
           <input id="counted" inputmode="decimal" placeholder="النقدية المعدودة" value="${esc(S.pay.counted || '')}" style="padding:12px;font:inherit;font-size:16px;border:1px solid var(--line,#d9e2dd);border-radius:11px">
