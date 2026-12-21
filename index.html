@@ -426,6 +426,27 @@ body.setup-on{overflow:hidden}
 .pin-key-btn.go{font-size:13px;font-weight:700;background:rgba(200,162,74,.22);border-color:rgba(200,162,74,.5);color:#f0d9a8}
 .pin-break{width:84px;align-self:flex-end;min-height:116px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:14px;color:rgba(255,255,255,.82);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .pin-break:active{background:rgba(255,255,255,.14)}
+
+/* cashier home: who is signed in, the way in, then the shift */
+.home{max-width:520px;margin:0 auto;padding:18px 14px 26px;display:flex;flex-direction:column;gap:14px}
+.home-logo{height:44px;width:auto;display:block;margin:6px 0 2px}
+.home-ctx{display:flex;flex-direction:column;gap:2px;line-height:1.5}
+.home-l1{font-weight:800;font-size:17px}
+.home-l2{color:#9fb0c9;font-size:14px}
+.home-l3{color:#9fb0c9;font-size:14px}
+.home-list{display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.10);border-radius:16px;overflow:hidden;background:rgba(255,255,255,.03)}
+.home-row{display:flex;align-items:center;gap:12px;width:100%;padding:15px 14px;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.07);color:inherit;font:inherit;font-size:16px;text-align:right}
+.home-row:last-child{border-bottom:0}
+.home-row:active{background:rgba(255,255,255,.06)}
+.home-ic{width:24px;height:24px;flex:0 0 24px;opacity:.85}
+.home-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.home-label{flex:1}
+.home-chev{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;opacity:.35;transform:scaleX(-1)}
+.home-shift{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.home-shift2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hbtn{padding:15px 12px;border-radius:14px;border:0;background:#2f6df6;color:#fff;font:inherit;font-weight:700;font-size:16px}
+.hbtn.ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:inherit;font-weight:600}
+.home-ver{color:#6d7d93;font-size:12px;text-align:center;margin-top:6px}
 </style>
 </head>
 <body>
@@ -518,8 +539,8 @@ body.setup-on{overflow:hidden}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797896035992"></script>
-<script src="pos.js?v=1797896035992"></script>
+<script src="api.js?v=1797896165880"></script>
+<script src="pos.js?v=1797896165880"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -716,6 +737,15 @@ async function tillBreak() {
   document.body.classList.remove('till-only');
   try { CostraAPI.logout(); } catch (e) {}
   tillPinPad('في استراحة — اكتب الرقم لما ترجع');
+}
+
+// Leaving the till from the home screen: same door, no break recorded.
+async function tillLogout() {
+  TILL.pin = '';
+  try { CostraAPI.logout(); } catch (e) {}
+  document.body.classList.remove('till-only');
+  window.__tillMounted = null;
+  tillPinPad('');
 }
 
 async function tillSubmit() {
@@ -3986,7 +4016,12 @@ function renderPos() {
     if (window.__tillMounted !== sb + scid) {
       window.__tillMounted = sb + scid;
       $('#page-pos').innerHTML = '';
-      CostraPOS.mount($('#page-pos'), { companyId: scid, branchId: sb });
+      CostraPOS.mount($('#page-pos'), {
+        companyId: scid, branchId: sb,
+        companyName: (byId(DB.companies, scid) || {}).name || '',
+        branchName: (byId(DB.branches, sb) || {}).name || '',
+        userName: (DB.users[0] || {}).name || '',
+      });
     }
     return;
   }

@@ -21,7 +21,7 @@
   const S = {
     mounted: false,
     companyId: '', branchId: '',
-    view: 'board',           // pin | board | order | kitchen | shift
+    view: 'home',            // home | board | order | kitchen | shift
     menu: { items: [], stations: [] },
     board: { tables: [], orders: [], shift: null },
     order: null,
@@ -141,7 +141,8 @@
     const root = document.getElementById('page-pos');
     if (!root) return;
     root.innerHTML = `<style>${CSS}</style><div class="till">${
-      S.view === 'pin' ? viewPin()
+      S.view === 'home' ? viewHome()
+      : S.view === 'pin' ? viewPin()
       : S.view === 'order' ? viewOrder()
       : S.view === 'kitchen' ? viewKitchen()
       : S.view === 'shift' ? viewShift()
@@ -151,10 +152,49 @@
 
   function nav(active) {
     return `<div class="nav">
+      <button data-act="go" data-view="home" class="${active === 'home' ? 'on' : ''}">الرئيسية</button>
       <button data-act="go" data-view="board" class="${active === 'board' ? 'on' : ''}">الصالة والطلبات</button>
       <button data-act="go" data-view="kitchen" class="${active === 'kitchen' ? 'on' : ''}">المطبخ</button>
       <button data-act="go" data-view="shift" class="${active === 'shift' ? 'on' : ''}">الوردية</button>
     </div>`;
+  }
+
+
+  // The cashier's home: who is signed in, where, and the way into each screen,
+  // then the shift controls. Only rows that lead somewhere real are listed.
+  function viewHome() {
+    const shift = S.shift;
+    const open = Boolean(shift && shift.id);
+    const row = (act, view, label, icon) => `<button class="home-row" data-act="${act}" data-view="${view}">
+      <span class="home-ic">${icon}</span><span class="home-label">${label}</span>
+      <svg class="home-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`;
+    const ICON = {
+      orders: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+      cash: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg>',
+      kitchen: '<svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20V9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v11"/><path d="M9 6V4h6v2"/></svg>',
+    };
+    return `<div class="home">
+      <img class="home-logo" src="assets/costra-lockup.png" alt="Costra">
+      <div class="home-ctx">
+        <div class="home-l1">${esc(S.companyName)}</div>
+        <div class="home-l2">${esc(S.branchName)} · كاشير</div>
+        <div class="home-l3">${esc(S.userName)}</div>
+      </div>
+      <div class="home-list">
+        ${row('go', 'board', 'الطلبات المفتوحة', ICON.orders)}
+        ${row('go', 'kitchen', 'المطبخ', ICON.kitchen)}
+        ${row('go', 'shift', 'درج النقدية', ICON.cash)}
+      </div>
+      <div class="home-shift">
+        <div class="home-shift2">
+          <button class="hbtn" data-act="clockIn">${open ? 'الوردية مفتوحة' : 'تسجيل حضور'}</button>
+          <button class="hbtn ghost" data-act="homeBreak">استراحة</button>
+        </div>
+        <button class="hbtn ghost" data-act="endShift">إغلاق الوردية</button>
+        <button class="hbtn ghost" data-act="logoutTill">خروج</button>
+      </div>
+      <div class="home-ver">إصدار <span dir="ltr">${esc(window.COSTRA_BUILD || '')}</span></div>
+    </div>${nav('home')}`;
   }
 
   function viewPin() {
@@ -467,6 +507,16 @@
   }
 
   const actions = {
+    async clockIn() {
+      await guard(async () => {
+        if (S.shift && S.shift.id) { S.view = 'shift'; await loadShift(); await loadLog(); render(); return; }
+        S.view = 'shift'; render();
+      });
+    },
+    async homeBreak() { if (typeof window.tillBreak === 'function') await window.tillBreak(); },
+    async clockOut() { await guard(async () => { if (typeof window.tillLogout === 'function') await window.tillLogout(); }); },
+    async endShift() { await guard(async () => { S.view = 'shift'; await loadShift(); await loadLog(); render(); }); },
+    async logoutTill() { await this.clockOut(); },
     async go(el) { S.view = el.dataset.view; S.sheet = null; if (S.view === 'kitchen') await loadTickets(); if (S.view === 'shift') { await loadShift(); await loadLog(); } render(); },
     async refresh() { await guard(async () => { await loadBoard(); render(); }); },
     async retryLoad() { await bootTill(); },
@@ -724,7 +774,10 @@
   async function mount(container, opts) {
     S.companyId = opts.companyId;
     S.branchId = opts.branchId;
-    S.view = 'board';
+    S.companyName = opts.companyName || '';
+    S.branchName = opts.branchName || '';
+    S.userName = opts.userName || '';
+    S.view = 'home';
     S.order = null; S.sheet = null; S.toast = '';
     S.loading = true; S.loadError = '';
     container.addEventListener('click', onClick);
