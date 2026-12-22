@@ -559,9 +559,9 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="i18n.js?v=1797929470911"></script>
-<script src="api.js?v=1797929470911"></script>
-<script src="pos.js?v=1797929470911"></script>
+<script src="i18n.js?v=1797929640073"></script>
+<script src="api.js?v=1797929640073"></script>
+<script src="pos.js?v=1797929640073"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -688,9 +688,9 @@ function showRejected() {
     + '<h3 style="margin:0 0 8px">' + t('shell.notSavedTitle') + '</h3>'
     + '<div style="color:rgba(234,240,246,.7);font-size:13px;margin-bottom:10px">' + t('shell.notSavedBody') + '</div>'
     + '<div style="max-height:40vh;overflow:auto;font-size:12.5px">'
-    + list.map((x) => '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)"><b dir="ltr">' + esc(x.path || '') + '</b><div style="color:rgba(234,240,246,.6)">' + esc(x.error || '') + '</div></div>').join('')
+    + list.map((x) => '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)"><b dir="ltr" style="unicode-bidi:isolate;display:inline-block">' + esc(x.path || '') + '</b><div style="color:rgba(234,240,246,.6)">' + esc(x.error || '') + '</div></div>').join('')
     + '</div>'
-    + '<div style="display:flex;gap:8px;margin-top:12px"><button id="rejectClear" style="flex:1;padding:10px;border-radius:11px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#eaf0f6;font:inherit">' + t('shell.clear') + '</button>'
+    + '<div style="display:flex;gap:8px;margin-top:12px"><button id="rejectClear" style="flex:1;padding:10px;border-radius:11px;border:1px solid rgba(255,139,122,.55);background:transparent;color:#ffb4a8;font:inherit">' + t('shell.clear') + '</button>'
     + '<button id="rejectClose" style="flex:1;padding:10px;border-radius:11px;border:0;background:#e0b34a;color:#0b1b2b;font:inherit;font-weight:700">' + t('shell.close') + '</button></div>'
     + '</div>';
   document.body.appendChild(d);
