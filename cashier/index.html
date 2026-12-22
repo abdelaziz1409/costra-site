@@ -558,9 +558,9 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="i18n.js?v=1797928066579"></script>
-<script src="api.js?v=1797928066579"></script>
-<script src="pos.js?v=1797928066579"></script>
+<script src="i18n.js?v=1797928293323"></script>
+<script src="api.js?v=1797928293323"></script>
+<script src="pos.js?v=1797928293323"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -611,6 +611,9 @@ function applySnapshot(s) {
   DB.settings = { currency: s.settings.currency, targetFoodCost: s.settings.targetFoodCost, lang: 'ar' };
   ['companies','branches','warehouses','periods','items','materials','recipes','purchases','counts',
    'sales','production','transfers','accounts','journal','employees','attendance'].forEach(k => { if (s[k]) DB[k] = s[k]; });
+  // one December period per company is normal, so a period is keyed by its company
+  // and its year-month, never by the year-month alone
+  DB.periods = (DB.periods || []).filter((p, i, all) => all.findIndex(x => String(x.companyId || '') + '|' + String(x.id) === String(p.companyId || '') + '|' + String(p.id)) === i);
   (DB.items || []).forEach(i => { i.photoUrl = i.photo_url || i.photoUrl || null; });
   DB.var = s.var || { items: [], records: [], sops: [] };
   DB.posMap = s.posMap || {};
