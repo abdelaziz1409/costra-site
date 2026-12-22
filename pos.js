@@ -352,11 +352,11 @@
         ${S.shift ? '' : `<button data-act="openShift">${t('till.openShift')}</button>`}
       </div>
       <div class="grid">
-        ${tables.map((t) => `<button class="tile ${t.order_id ? 'busy' : ''}" data-act="${t.order_id ? 'openOrder' : 'newOrder'}"
-            data-id="${esc(t.order_id || '')}" data-table="${esc(t.table_id)}" data-type="dine_in">
-            <b>${esc(t.code)}</b>
-            <span>${esc(t.area || '')} · ${t.seats} ${t('till.seats')}</span>
-            ${t.order_id ? `<span class="amt">#${esc(t.order_no)} · ${money(t.total)}</span>` : `<span>${t('till.free')}</span>`}
+        ${tables.map((tb) => `<button class="tile ${tb.order_id ? 'busy' : ''}" data-act="${tb.order_id ? 'openOrder' : 'newOrder'}"
+            data-id="${esc(tb.order_id || '')}" data-table="${esc(tb.table_id)}" data-type="dine_in">
+            <b>${esc(tb.code)}</b>
+            <span>${esc(tb.area || '')} · ${tb.seats} ${t('till.seats')}</span>
+            ${tb.order_id ? `<span class="amt">#${esc(tb.order_no)} · ${money(tb.total)}</span>` : `<span>${t('till.free')}</span>`}
           </button>`).join('') || `<div class="muted">${t('till.noTables')}</div>`}
       </div>
       ${open.length ? `<div class="card" style="margin-top:12px"><h3>${t('till.openOrders')}</h3><div class="lines">
@@ -448,13 +448,13 @@
         <button class="${S.station ? '' : 'on'}" data-act="station" data-id="">${t('till.allStations')}</button>
         ${stations.map((s) => `<button class="${S.station === s.id ? 'on' : ''}" data-act="station" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('')}
       </div>
-      ${S.tickets.length ? S.tickets.map((t) => `<div class="tk">
-        <div class="hd"><span>${t('till.ticket')} #${esc(t.ticket_no)}</span><span>${clock(t.created_at)}${t.reprints ? ' ' + t('till.reprintShort') + ' ' + t.reprints : ''}</span></div>
-        <div class="muted" style="margin-bottom:6px">${t('till.orderNo')}${esc(t.payload.order_no)}${t.payload.table ? ' · ' + t('till.table') + ' ' + esc(t.payload.table) : ''} · ${esc(typeLabel(t.payload.order_type))}${t.payload.guests ? ' · ' + t.payload.guests + ' ' + t('till.guests') : ''}</div>
-        <ul>${(t.payload.lines || []).map((l) => `<li>${l.qty} × ${esc(l.name)}${(l.modifiers || []).length ? ' — ' + l.modifiers.map(esc).join('، ') : ''}${l.note ? ' <b>(' + t('till.note') + ': ' + esc(l.note) + ')</b>' : ''}</li>`).join('')}</ul>
+      ${S.tickets.length ? S.tickets.map((tk) => `<div class="tk">
+        <div class="hd"><span>${t('till.ticket')} #${esc(tk.ticket_no)}</span><span>${clock(tk.created_at)}${tk.reprints ? ' ' + t('till.reprintShort') + ' ' + tk.reprints : ''}</span></div>
+        <div class="muted" style="margin-bottom:6px">${t('till.orderNo')}${esc(tk.payload.order_no)}${tk.payload.table ? ' · ' + t('till.table') + ' ' + esc(tk.payload.table) : ''} · ${esc(typeLabel(tk.payload.order_type))}${tk.payload.guests ? ' · ' + tk.payload.guests + ' ' + t('till.guests') : ''}</div>
+        <ul>${(tk.payload.lines || []).map((l) => `<li>${l.qty} × ${esc(l.name)}${(l.modifiers || []).length ? ' — ' + l.modifiers.map(esc).join('، ') : ''}${l.note ? ' <b>(' + t('till.note') + ': ' + esc(l.note) + ')</b>' : ''}</li>`).join('')}</ul>
         <div class="row2" style="margin-top:8px">
-          <button class="btn sm" data-act="printTicket" data-id="${esc(t.id)}">${t('till.printed')}</button>
-          <button class="btn sm ghost" data-act="reprintTicket" data-id="${esc(t.id)}">${t('till.reprint')}</button>
+          <button class="btn sm" data-act="printTicket" data-id="${esc(tk.id)}">${t('till.printed')}</button>
+          <button class="btn sm ghost" data-act="reprintTicket" data-id="${esc(tk.id)}">${t('till.reprint')}</button>
         </div>
       </div>`).join('') : `<div class="card muted">${t('till.noTickets')}</div>`}
       <div class="card muted">${t('till.printNote')}</div>
@@ -551,7 +551,7 @@
       return `<div class="sheet" data-act="closeSheet"><div class="box" data-stop="1">
         <h3>${t('till.moveTitle')}</h3>
         <div class="grid">
-          ${(S.board.tables || []).filter((t) => !t.order_id).map((t) => `<button class="tile" data-act="doMove" data-id="${esc(t.table_id)}"><b>${esc(t.code)}</b><span>${esc(t.area || '')}</span></button>`).join('') || `<div class="muted">${t('till.noFreeTables')}</div>`}
+          ${(S.board.tables || []).filter((tb) => !tb.order_id).map((tb) => `<button class="tile" data-act="doMove" data-id="${esc(tb.table_id)}"><b>${esc(tb.code)}</b><span>${esc(tb.area || '')}</span></button>`).join('') || `<div class="muted">${t('till.noFreeTables')}</div>`}
         </div>
         <h3 style="margin-top:12px">${t('till.orMerge')}</h3>
         ${busyIds.map((o) => `<button class="btn ghost" style="width:100%;margin-bottom:6px" data-act="doMerge" data-id="${esc(o.id)}">#${esc(o.order_no)} · ${money(o.total)}${o.table_code ? ' · ' + esc(o.table_code) : ''}</button>`).join('') || `<div class="muted">${t('till.noOtherOrders')}</div>`}
