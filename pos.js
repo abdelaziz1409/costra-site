@@ -384,7 +384,10 @@
           <b>#${esc(o.order_no)} · ${esc(typeLabel(o.order_type))}${o.table_code ? ' · ' + esc(o.table_code) : ''}</b>
           <div class="muted">${o.guests} ${t('till.guests')} · ${live.length} ${t('till.lines')}</div>
         </div>
-        <button class="btn sm ghost" data-act="refreshOrder">${t('till.refresh')}</button>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn sm ${o.rush ? 'primary' : 'ghost'}" data-act="toggleRush" title="${t('till.rush')}">${t('till.rush')}</button>
+          <button class="btn sm ghost" data-act="refreshOrder">${t('till.refresh')}</button>
+        </div>
       </div>
       <div class="chips">
         <button class="${S.cat === 'all' ? 'on' : ''}" data-act="cat" data-cat="all">${t('till.all')}</button>
@@ -429,6 +432,15 @@
           ${o.status === 'closed' ? '' : `<button class="btn warn" data-act="discount">${t('till.discount')}</button>
           <button class="btn ghost" data-act="moveSheet">${t('till.moveMerge')}</button>`}
         </div>
+        ${o.order_type === 'delivery' ? `<div class="card" style="margin-top:10px">
+          <h3>${t('till.type.delivery')}</h3>
+          <div class="muted">${esc(o.channel_name || o.customer_name || '—')}${o.driver_name ? ' · ' + esc(o.driver_name) : ''}</div>
+          ${o.delivery_status === 'delivered'
+            ? `<div class="muted" style="margin-top:8px">✓ ${t('delivery.markDelivered')}</div>`
+            : (o.driver_id
+              ? `<div class="muted" style="margin-top:8px">${t('delivery.markDelivered')} — ${esc(o.driver_name || '')}</div>`
+              : `<button class="btn primary" style="width:100%;margin-top:8px" data-act="markDelivered">${t('delivery.markDelivered')}</button>`)}
+        </div>` : ''}
         ${o.status === 'closed' ? '' : `<div class="row2" style="margin-top:8px">
           <button class="btn" data-act="send" ${live.some((l) => l.status === 'new') ? '' : 'disabled'}>${t('till.send')}</button>
           <button class="btn primary" data-act="paySheet" ${live.length ? '' : 'disabled'}>${t('till.pay')} ${money(o.total)}</button>
@@ -814,6 +826,20 @@
       });
     },
     closeSheet() { S.sheet = null; render(); },
+    async toggleRush() {
+      await guard(async () => {
+        S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}`, { method: 'PATCH', body: JSON.stringify({ rush: !S.order.rush }) });
+        render();
+      });
+    },
+    async markDelivered() {
+      if (!window.confirm(t('delivery.markDeliveredQ'))) return;
+      await guard(async () => {
+        await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/delivery/done`, { method: 'POST' });
+        await loadOrder(S.order.id);
+        render();
+      });
+    },
     async pinKey(el) {
       const k = el.dataset.key;
       if (k === 'C') S.pin.entry = '';

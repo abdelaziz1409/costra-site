@@ -1,4 +1,4 @@
-// Costra's shell cache. The build stamps costra-1797928842287 so every deploy gets a
+// Costra's shell cache. The build stamps costra-1797928996843 so every deploy gets a
 // new cache and an installed app is never served yesterday's build.
 const CACHE = '__CACHE_NAME__';
 const SHELL = ['./', './index.html', './manifest.json'];
