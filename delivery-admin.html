@@ -322,44 +322,44 @@ td.num,th.num{font-variant-numeric:tabular-nums}
   });
 
   document.addEventListener('click', async (e) => {
-    const t = e.target.closest('button');
-    if (!t) return;
-    if (t.dataset.tab) {
-      S.tab = t.dataset.tab;
+    const el = e.target.closest('button');
+    if (!el) return;
+    if (el.dataset.tab) {
+      S.tab = el.dataset.tab;
       document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
       await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
-    if (t.dataset.run) { S.from = $('#from').value; S.to = $('#to').value; await load(); if (window.__dlvPaint) window.__dlvPaint(); return; }
-    if (t.dataset.addDriver) {
+    if (el.dataset.run) { S.from = $('#from').value; S.to = $('#to').value; await load(); if (window.__dlvPaint) window.__dlvPaint(); return; }
+    if (el.dataset.addDriver) {
       const name = $('#dname').value.trim(), phone = $('#dphone').value.trim(), pin = $('#dpin').value.trim();
       if (!name) return;
       await api(`/v1/c/${S.company}/drivers`, { method: 'POST', body: JSON.stringify({ branch_id: S.branch === 'all' ? (S.branches.find((b) => b.company_id === S.company) || {}).id : S.branch, name, phone, pin }) });
       await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
-    if (t.dataset.shift) {
-      await api(`/v1/c/${S.company}/drivers/${t.dataset.shift}`, { method: 'PATCH', body: JSON.stringify({ on_shift: t.dataset.on === '1' }) });
+    if (el.dataset.shift) {
+      await api(`/v1/c/${S.company}/drivers/${el.dataset.shift}`, { method: 'PATCH', body: JSON.stringify({ on_shift: el.dataset.on === '1' }) });
       await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
-    if (t.dataset.handover) {
+    if (el.dataset.handover) {
       const v = prompt(t('dlv.askCash'));
       if (!v) return;
-      await api(`/v1/c/${S.company}/drivers/${t.dataset.handover}/handover`, { method: 'POST', body: JSON.stringify({ amount: Number(v) }) });
+      await api(`/v1/c/${S.company}/drivers/${el.dataset.handover}/handover`, { method: 'POST', body: JSON.stringify({ amount: Number(v) }) });
       await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
-    if (t.dataset.pin) {
+    if (el.dataset.pin) {
       const v = prompt(t('dlv.askPin'));
       if (!v) return;
-      await api(`/v1/c/${S.company}/drivers/${t.dataset.pin}`, { method: 'PATCH', body: JSON.stringify({ pin: v }) });
+      await api(`/v1/c/${S.company}/drivers/${el.dataset.pin}`, { method: 'PATCH', body: JSON.stringify({ pin: v }) });
       await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
-    if (t.dataset.csave) {
-      const id = t.dataset.csave;
+    if (el.dataset.csave) {
+      const id = el.dataset.csave;
       const type = document.querySelector(`[data-ctype="${id}"]`).value;
       const value = Number(document.querySelector(`[data-cval="${id}"]`).value || 0);
       await api(`/v1/c/${S.company}/channels/${id}`, { method: 'PATCH', body: JSON.stringify({ commission_type: type, commission_value: value }) });
       await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
-    if (t.dataset.addChannel) {
+    if (el.dataset.addChannel) {
       const name = $('#cname').value.trim();
       if (!name) return;
       await api(`/v1/c/${S.company}/channels`, { method: 'POST', body: JSON.stringify({ name_ar: name, commission_type: $('#ctype').value, commission_value: Number($('#cval').value || 0) }) });
