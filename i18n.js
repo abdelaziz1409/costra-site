@@ -206,6 +206,7 @@
     'till.openOrder': ['افتح الطلب', 'Open order'],
     'till.noOrdersFilter': ['مفيش طلبات في الفلتر ده', 'No orders in this filter'],
     'till.loadingOrders': ['بنحمّل الطلبات…', 'Loading orders…'],
+    'till.usePassword': ['الدخول بكلمة المرور', 'Sign in with password'],
     'till.newOrder': ['طلب جديد', 'New order'],
     'till.preparing': ['بنجهز الكاشير…', 'Preparing the till…'],
     'till.preparingSub': ['بنفتح الوردية والأصناف. ثانية واحدة.', 'Opening the shift and the menu. One moment.'],

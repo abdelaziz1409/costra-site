@@ -178,6 +178,7 @@ body.ro .robar{display:block}
 body.ro form,body.ro button.x,body.ro .edit-only{display:none!important}
 body.ro .edit-card{display:none}
 body.ro .ro-hide{display:none!important}
+body.ro #loginCard form{display:block!important}   /* the sign-in is not page content: read-only mode must not hide it */
 .lic{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
 .lic .badge{font-size:11.5px}
 .act-overlay{position:fixed;inset:0;z-index:120;display:none;place-items:center;padding:20px;background:radial-gradient(120% 90% at 50% 0%,#16324c 0%,#0b1b2b 58%,#081420 100%)}
@@ -553,9 +554,9 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="i18n.js?v=1797925073613"></script>
-<script src="api.js?v=1797925073613"></script>
-<script src="pos.js?v=1797925073613"></script>
+<script src="i18n.js?v=1797925885687"></script>
+<script src="api.js?v=1797925885687"></script>
+<script src="pos.js?v=1797925885687"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -617,12 +618,17 @@ function applySnapshot(s) {
 
 async function bootServer() {
   if (!window.CostraAPI) return;
-  if (TILL.on && localStorage.getItem('costra_till') !== '1') {
-    // the till always starts a shift with a PIN, never with a leftover back-office session
+  const posSession = localStorage.getItem('costra_till') === '1';
+  if (TILL.on && deviceBranch() && CostraAPI.isLoggedIn() && !posSession) {
+    // a till that knows its branch always starts a shift at the PIN door,
+    // never with a leftover back-office session
     CostraAPI.logout(); tillPinPad(''); return;
   }
   if (!CostraAPI.isLoggedIn()) {
-    if (TILL.on) { tillPinPad(''); return; }
+    // a till that already knows its branch needs only the PIN; a device with
+    // nothing set up yet has to sign in first, because only the snapshot
+    // knows which companies and branches this person really has
+    if (TILL.on && deviceBranch()) { tillPinPad(''); return; }
     showLoginCard(); return;
   }
   try {
@@ -645,7 +651,14 @@ async function bootServer() {
     hideLoginCard();
     const rn = $('#retryNote'); if (rn) rn.style.display = 'none';
     applyUserScope(); renderAll(); applyLang();
+    if (attendanceGate()) {            // an employee punch link needs the snapshot to find the employee
+      CostraAPI.setUser(sess.user.id);
+      CostraAPI.setErrorHandler((msg) => toast('لم يتم الحفظ: ' + msg));
+      CostraAPI.flush();
+      return;
+    }
     openHome();                        // the dashboard is home; the chooser lives in the drawer
+    applyDeviceRole();                 // setup asks about this device only once we know the real branches
     CostraAPI.setUser(sess.user.id);
     CostraAPI.setErrorHandler((msg) => toast('لم يتم الحفظ: ' + msg));
     CostraAPI.flush();
@@ -695,6 +708,7 @@ function tillPinPad(msg) {
         <div id="pinPad" class="pin-pad">${PIN_KEYS.map((k) =>
           `<button data-k="${k}" class="pin-key-btn${k === '⌫' ? ' del' : ''}${k === '↵' ? ' go' : ''}">${k === '↵' ? 'دخول' : k}</button>`).join('')}</div>
         <button id="pinBreak" class="pin-break" type="button">استراحة</button>
+        <button id="pinPw" class="pin-break" type="button" style="margin-top:10px" data-i18n="till.usePassword">الدخول بكلمة المرور</button>
       </div>
     </div>`;
     document.body.appendChild(el);
@@ -718,6 +732,11 @@ function tillPinPad(msg) {
     eye.addEventListener('pointerleave', hide);
     eye.addEventListener('pointercancel', hide);
     el.querySelector('#pinBreak').addEventListener('click', tillBreak);
+    // no PIN on this till yet, or the owner is standing here: the password door
+    el.querySelector('#pinPw').addEventListener('click', () => {
+      el.style.display = 'none';
+      showLoginCard();
+    });
   }
   el.style.display = 'flex';
   const m = el.querySelector('#pinMsg');
@@ -1369,6 +1388,26 @@ function demoWarehouses() {
   });
 }
 
+
+/* The shape of an empty database with nothing invented in it: no company, no
+   branch, no warehouse, no user. The server snapshot fills these in. */
+function seedSkeleton() {
+  const d = new Date();
+  const P = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const now = new Date().toISOString();
+  DB = {
+    meta: { version: 3, demo: false, createdAt: now, skeleton: true },
+    settings: { currency: 'ج.م', targetFoodCost: 32, lang: 'ar' },
+    companies: [], branches: [], warehouses: [],
+    periods: [{ id: P, name: MONTHS_AR[+P.slice(5, 7) - 1] + ' ' + P.slice(0, 4), start: P + '-01', end: P + '-' + String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, '0') }],
+    materials: [], items: [], recipes: [], purchases: [], sales: [], counts: [], production: [],
+    transfers: [], shifts: [], heldOrders: [], posSeq: 0, employees: [], payrolls: [], attendance: [],
+    close: { steps: {}, periods: {} }, posMap: {}, accounts: [], journal: [],
+    users: [], currentUserId: null, audit: [],
+    license: { status: 'trial', key: '', activatedAt: null, trialStart: now },
+    licCodes: [], security: { pinHash: null }
+  };
+}
 
 /* حالة أول تشغيل: شركتان بفروعهما ومخزن رئيسي لكل فرع، بدون أي بيانات تشغيل */
 function seedEmpty() {
@@ -5936,15 +5975,19 @@ function clearAllData() {
 
 /* ---------------- التشغيل ---------------- */
 function init() {
-  if (!loadDB()) seedEmpty();
+  // SERVER: this build talks to the API, so the snapshot decides who and which branch.
+  // DEMO: only when something explicitly asks for it (window.COSTRA_DEMO), never in a shipped build.
+  const SERVER = Boolean(window.CostraAPI) && !window.COSTRA_DEMO;
+  window.__serverMode = SERVER;
+  if (!loadDB()) (SERVER ? seedSkeleton() : seedEmpty());
   if (ensureWarehouses()) saveDB();
   if (ensureModules()) saveDB();
   if (!DB.close) DB.close = { steps: {}, periods: {} };
-  if (!DB.users || !DB.users.length) {
+  if (!SERVER && (!DB.users || !DB.users.length)) {
     DB.users = [{ id: 'U1', name: 'عبدالعزيز مصطفى', role: 'admin', scopeType: 'all', active: true, updatedAt: new Date().toISOString() }];
     DB.currentUserId = 'U1';
   }
-  if (!DB.currentUserId || !DB.users.some(u => u.id === DB.currentUserId)) DB.currentUserId = DB.users[0].id;
+  if (DB.users && DB.users.length && (!DB.currentUserId || !DB.users.some(u => u.id === DB.currentUserId))) DB.currentUserId = DB.users[0].id;
   if (!DB.license) DB.license = { status: 'trial', key: '', activatedAt: null, since: new Date().toISOString() };
   if (!DB.security) DB.security = { pinHash: null };
   if (!DB.settings.lang) DB.settings.lang = 'ar';
@@ -5970,10 +6013,15 @@ function init() {
     const m = document.querySelector('main');
     if (m) m.innerHTML = '<div class="card"><h3>تعذر تحميل البيانات</h3><div class="note">البيانات المحفوظة على المتصفح مش متوافقة مع النسخة دي. تقدر تستعيد البيانات التجريبية وتبدأ من جديد.</div><div class="row" style="margin-top:10px"><div style="flex:0 0 auto"><button class="btn" onclick="try{localStorage.removeItem(KEY);location.reload();}catch(e){}">استعادة البيانات التجريبية</button></div></div></div>';
   }
-  if (attendanceGate()) { /* punch screen */ }
+  if (SERVER) {
+    // first run on a clean device: the sign-in is the first thing anyone sees.
+    // no module chooser and no demo data until the session says who they are.
+    if (!CostraAPI.isLoggedIn() && !(TILL.on && deviceBranch())) showLoginCard();
+  }
+  else if (attendanceGate()) { /* punch screen */ }
   else if (licenseMode() === 'locked' || licenseMode() === 'expired') showActivation(); else showSplash();
   registerSW();
-  applyDeviceRole();
+  if (!SERVER) applyDeviceRole();
   initInstall();
   window.__app = {
     get db() { return DB; }, ui: UI, summary: periodSummary, variance: varianceRows,

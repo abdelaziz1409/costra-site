@@ -175,9 +175,14 @@
     const f = S.orders.filter;
     const status = f === 'done' ? 'done' : 'active';
     const qs = `?branch_id=${S.branchId}&status=${status}` + (S.orders.q ? `&q=${encodeURIComponent(S.orders.q)}` : '');
-    const out = await call(`/v1/c/${S.companyId}/pos/orders${qs}`);
-    S.orders.rows = out.orders || [];
-    S.orders.loaded = true;
+    try {
+      const out = await call(`/v1/c/${S.companyId}/pos/orders${qs}`);
+      S.orders.rows = out.orders || [];
+    } finally {
+      // a refused or failed load shows the empty state with the error on top,
+      // never an endless "loading orders"
+      S.orders.loaded = true;
+    }
   }
 
   async function loadLog() {
