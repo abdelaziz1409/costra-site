@@ -555,9 +555,9 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="i18n.js?v=1797928293323"></script>
-<script src="api.js?v=1797928293323"></script>
-<script src="pos.js?v=1797928293323"></script>
+<script src="i18n.js?v=1797928408492"></script>
+<script src="api.js?v=1797928408492"></script>
+<script src="pos.js?v=1797928408492"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -618,6 +618,40 @@ function applySnapshot(s) {
   DB.license = s.license || DB.license;
   DB.meta = { version: 3, demo: false, createdAt: new Date().toISOString() };
   __prev = JSON.parse(JSON.stringify(DB));
+}
+
+// a POS code and a close step are unique inside a company, not across companies,
+// so both live in a per-company bucket and fall back to the old flat shape
+function posMapBucket(make) {
+  const m = DB.posMap || (DB.posMap = {});
+  const nested = Object.values(m).some((v) => v && typeof v === 'object');
+  if (!nested) return make ? (DB.posMap = m) : null;
+  const cid = UI.company && UI.company !== 'all' ? UI.company : (m[UI.company] ? UI.company : Object.keys(m)[0]);
+  if (!cid) return null;
+  if (!m[cid] || typeof m[cid] !== 'object') { if (!make) return null; m[cid] = {}; }
+  return m[cid];
+}
+function posMapGet(code) {
+  const b = posMapBucket(false);
+  if (b) return b[code] || null;
+  return (DB.posMap || {})[code] || null;
+}
+function posMapSet(code, itemId) {
+  const b = posMapBucket(true);
+  if (b) b[code] = itemId; else (DB.posMap = DB.posMap || {})[code] = itemId;
+}
+function posMapEntries() {
+  const b = posMapBucket(false);
+  return b ? Object.keys(b) : [];
+}
+function stepBucket() {
+  const s = DB.close.steps || (DB.close.steps = {});
+  const nested = Object.values(s).some((v) => v && typeof v === 'object');
+  if (!nested) return s;
+  const cid = UI.company && UI.company !== 'all' ? UI.company : Object.keys(s)[0];
+  if (!cid) return {};
+  if (!s[cid] || typeof s[cid] !== 'object') s[cid] = {};
+  return s[cid];
 }
 
 async function bootServer() {
@@ -3261,7 +3295,7 @@ function matchPos() {
     const bId = POS.map.branch >= 0 ? findBranch(r[POS.map.branch], fb) : fb;
     const cid = branchCompanyId(bId);
     let it = DB.items.find(x => x.companyId === cid && String(x.code).toLowerCase() === code.toLowerCase());
-    if (!it && DB.posMap[code]) it = item(DB.posMap[code]);
+    if (!it && posMapGet(code)) it = item(posMapGet(code));
     return { i, raw: r, code, qty, date, branchId: bId, itemId: it ? it.id : null, skip: false };
   });
   const seen = existingPosSigs();
@@ -3276,7 +3310,7 @@ function matchPos() {
 function mapPosRow(i, itemId) {
   const row = POS.result[i]; if (!row) return;
   row.itemId = itemId || null;
-  if (row.itemId && row.code) DB.posMap[row.code] = row.itemId;
+  if (row.itemId && row.code) posMapSet(row.code, row.itemId);
   saveDB(); renderImport();
 }
 function importPos() {
@@ -3376,8 +3410,8 @@ function renderImport() {
 
   <div class="card">
     <h3>أكواد متعلمة</h3>
-    ${Object.keys(DB.posMap || {}).length ? `<div class="tw"><table class="tight"><thead><tr><th>كود الكاشير</th><th>الصنف</th></tr></thead><tbody>
-      ${Object.keys(DB.posMap).map(k => `<tr><td class="mini">${esc(k)}</td><td>${esc((item(DB.posMap[k]) || {}).name || '—')}</td></tr>`).join('')}
+    ${posMapEntries().length ? `<div class="tw"><table class="tight"><thead><tr><th>كود الكاشير</th><th>الصنف</th></tr></thead><tbody>
+      ${posMapEntries().map(k => `<tr><td class="mini">${esc(k)}</td><td>${esc((item(posMapGet(k)) || {}).name || '—')}</td></tr>`).join('')}
     </tbody></table></div>` : '<div class="empty">مفيش أكواد متعلمة بعد</div>'}
   </div>`;
 }
@@ -5510,7 +5544,7 @@ function stepDone(key) {
   if (key === 'sales') return DB.sales.some(s => s.period === activePeriodKey());
   if (key === 'purch') return DB.purchases.some(p => p.period === activePeriodKey());
   if (key === 'prod') return DB.production.some(p => p.period === activePeriodKey());
-  return !!(DB.close.steps || {})[key];
+  return !!stepBucket()[key];
 }
 function renderClose() {
   const s = periodSummary();
@@ -5547,8 +5581,8 @@ function renderClose() {
 }
 function toggleStep(k) {
   if (!guard()) return;
-  DB.close.steps = DB.close.steps || {};
-  DB.close.steps[k] = !DB.close.steps[k];
+  const bucket = stepBucket();
+  bucket[k] = !bucket[k];
   saveDB(); renderClose();
 }
 function toggleClose() {
