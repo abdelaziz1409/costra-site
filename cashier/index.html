@@ -559,9 +559,9 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="i18n.js?v=1797930431084"></script>
-<script src="api.js?v=1797930431084"></script>
-<script src="pos.js?v=1797930431084"></script>
+<script src="i18n.js?v=1797930572278"></script>
+<script src="api.js?v=1797930572278"></script>
+<script src="pos.js?v=1797930572278"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -601,7 +601,11 @@ function saveDB() {
   catch (e) { toast('تعذر الحفظ في المتصفح'); }
   if (!serverMode() || !DB) return;
   try {
-    const ops = CostraAPI.plan(__prev || {}, DB);
+    // a save that lands before the server's state is known has nothing to diff against.
+    // Treating that empty baseline as "everything is new" queued the whole database as
+    // creates, which then replayed on every boot; take this state as the known one instead.
+    if (!__prev) { __prev = JSON.parse(JSON.stringify(DB)); return; }
+    const ops = CostraAPI.plan(__prev, DB);
     if (ops.length) { CostraAPI.enqueue(ops); CostraAPI.flush(); }
     __prev = JSON.parse(JSON.stringify(DB));
   } catch (e) { console.warn('sync plan failed', e); }
