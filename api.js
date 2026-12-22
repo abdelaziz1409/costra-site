@@ -410,22 +410,41 @@
         },
       });
     }
+    // The POS code -> item map and the manual close steps are both kept in a bucket
+    // per company once the app holds more than one company, so walk the companies and
+    // read each company's own bucket. The single-company bootstrap is flat, and a flat
+    // map belongs to the first company. Reading the top level instead sends a company
+    // id where a POS code or a step key belongs, and the server refuses it.
+    const companyIds = ((next.companies && next.companies.length ? next.companies : prev.companies) || []).map((c) => c.id);
+    if (!companyIds.length) companyIds.push(co);
+    const bucketFor = (m, cid) => {
+      if (!m || typeof m !== 'object') return {};
+      const nested = Object.values(m).some((v) => v && typeof v === 'object' && !Array.isArray(v));
+      if (!nested) return cid === co ? m : {};
+      return m[cid] && typeof m[cid] === 'object' && !Array.isArray(m[cid]) ? m[cid] : {};
+    };
+
     // POS code -> item mapping
-    const prevMap = prev.posMap || {};
-    const nextMap = next.posMap || {};
-    for (const code of Object.keys(nextMap)) {
-      if (prevMap[code] === nextMap[code]) continue;
-      ops.push({ kind: 'create', path: `/v1/c/${co}/pos-map`, body: { pos_code: code, item_id: nextMap[code] } });
+    for (const cid of companyIds) {
+      const prevMap = bucketFor(prev.posMap, cid);
+      const nextMap = bucketFor(next.posMap, cid);
+      for (const code of Object.keys(nextMap)) {
+        if (prevMap[code] === nextMap[code]) continue;
+        ops.push({ kind: 'create', path: `/v1/c/${cid}/pos-map`, body: { pos_code: code, item_id: nextMap[code] } });
+      }
     }
 
-    // manual close steps (var review, report approval) belong to the latest period
-    const lastPeriod = (next.periods && next.periods.length) ? next.periods[next.periods.length - 1].id : null;
-    const prevSteps = (prev.close && prev.close.steps) || {};
-    const nextSteps = (next.close && next.close.steps) || {};
-    if (lastPeriod) {
+    // manual close steps (var review, report approval) belong to the latest period of
+    // their own company
+    for (const cid of companyIds) {
+      const periods = (next.periods || []).filter((p) => String(p.companyId || cid) === String(cid));
+      const lastPeriod = periods.length ? periods[periods.length - 1].id : null;
+      if (!lastPeriod) continue;
+      const prevSteps = bucketFor(prev.close && prev.close.steps, cid);
+      const nextSteps = bucketFor(next.close && next.close.steps, cid);
       for (const k of Object.keys(nextSteps)) {
         if (Boolean(prevSteps[k]) === Boolean(nextSteps[k])) continue;
-        ops.push({ kind: 'create', path: `/v1/c/${co}/periods/${lastPeriod}/close`, body: { step_key: k, done: Boolean(nextSteps[k]) } });
+        ops.push({ kind: 'create', path: `/v1/c/${cid}/periods/${lastPeriod}/close`, body: { step_key: k, done: Boolean(nextSteps[k]) } });
       }
     }
     return ops;

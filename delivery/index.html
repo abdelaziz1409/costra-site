@@ -178,27 +178,27 @@ h1{font-size:17px;margin:0 0 4px}
   }
 
   document.addEventListener('click', async (e) => {
-    const t = e.target.closest('button, [data-close], [data-stop]');
-    if (!t) return;
-    if (t.dataset.stop !== undefined) return;   // a click inside the sheet is not a close
-    if (t.dataset.d !== undefined) { if (S.pin.length < 8) S.pin += t.dataset.d; S.err = ''; render(); return; }
-    if (t.dataset.del !== undefined) { S.pin = S.pin.slice(0, -1); render(); return; }
-    if (t.dataset.go !== undefined) { await login(); return; }
-    if (t.dataset.refresh !== undefined) { await load(); return; }
-    if (t.dataset.exit !== undefined) { localStorage.removeItem(TOKEN_KEY); S.data = null; S.pin = ''; render(); return; }
-    if (t.dataset.out !== undefined) { await act('/public/driver/out', { order_id: t.dataset.out }); return; }
-    if (t.dataset.done !== undefined) {
-      const o = (S.data.orders || []).find((x) => x.id === t.dataset.done);
+    const el = e.target.closest('button, [data-close], [data-stop]');
+    if (!el) return;
+    if (el.dataset.stop !== undefined) return;   // a click inside the sheet is not a close
+    if (el.dataset.d !== undefined) { if (S.pin.length < 8) S.pin += el.dataset.d; S.err = ''; render(); return; }
+    if (el.dataset.del !== undefined) { S.pin = S.pin.slice(0, -1); render(); return; }
+    if (el.dataset.go !== undefined) { await login(); return; }
+    if (el.dataset.refresh !== undefined) { await load(); return; }
+    if (el.dataset.exit !== undefined) { localStorage.removeItem(TOKEN_KEY); S.data = null; S.pin = ''; render(); return; }
+    if (el.dataset.out !== undefined) { await act('/public/driver/out', { order_id: el.dataset.out }); return; }
+    if (el.dataset.done !== undefined) {
+      const o = (S.data.orders || []).find((x) => x.id === el.dataset.done);
       if (o && o.payment_mode === 'door') { S.sheet = o; render(); return; }
-      await act('/public/driver/delivered', { order_id: t.dataset.done, collected: 0 });
+      await act('/public/driver/delivered', { order_id: el.dataset.done, collected: 0 });
       return;
     }
-    if (t.dataset.confirm !== undefined) {
+    if (el.dataset.confirm !== undefined) {
       const v = Number(($('#collected') || {}).value || 0);
-      await act('/public/driver/delivered', { order_id: t.dataset.confirm, collected: v });
+      await act('/public/driver/delivered', { order_id: el.dataset.confirm, collected: v });
       return;
     }
-    if (t.dataset.close !== undefined) { S.sheet = null; render(); }
+    if (el.dataset.close !== undefined) { S.sheet = null; render(); }
   });
 
   load();
