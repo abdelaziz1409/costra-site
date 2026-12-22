@@ -502,7 +502,8 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
 <aside class="drawer" id="drawer" aria-label="القائمة" data-i18n-aria="shell.menu">
   <div class="dw-top">
     <div class="dw-brand">Costra</div>
-    <div class="dw-sub" id="dwWho" data-i18n-skip>نظام تكاليف المطاعم</div>
+    <div class="dw-sub" id="dwWho" data-i18n-skip></div>
+    <div class="dw-sub" id="dwSub" data-i18n="app.costing">نظام تكاليف المطاعم</div>
     <div class="dw-sel">
       <select id="dwCompany" onchange="drawerPick('c', this.value)" aria-label="الشركة" data-i18n-aria="shell.company"></select>
       <select id="dwBranch" onchange="drawerPick('b', this.value)" aria-label="الفرع" data-i18n-aria="shell.branch"></select>
@@ -554,9 +555,9 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="i18n.js?v=1797927202096"></script>
-<script src="api.js?v=1797927202096"></script>
-<script src="pos.js?v=1797927202096"></script>
+<script src="i18n.js?v=1797927296074"></script>
+<script src="api.js?v=1797927296074"></script>
+<script src="pos.js?v=1797927296074"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -687,7 +688,7 @@ async function bootServer() {
 /* ---------------- مدخل الكاشير: باب بالرقم السري ---------------- */
 const TILL = { on: Boolean(window.COSTRA_CASHIER), pin: '' };
 
-const PIN_KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '⌫', '0', '↵'];
+const PIN_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '↵'];
 
 function tillPinPad(msg) {
   let el = $('#tillDoor');
@@ -965,16 +966,40 @@ function activePeriodKey() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 }
+// A period is stored as a year-month key and nothing else. Its name is drawn
+// here, in whatever language the screen is in, the same way dates and numbers are.
+function periodName(key) {
+  const k = String(key || '');
+  const y = +k.slice(0, 4), m = +k.slice(5, 7);
+  if (!y || !m || m < 1 || m > 12) return k;
+  const months = (typeof Lmonths === 'function' ? Lmonths() : null) || MONTHS_AR;
+  return (months[m - 1] || MONTHS_AR[m - 1]) + ' ' + y;
+}
 function period() {
   const k = activePeriodKey(); const y = +k.slice(0, 4), m = +k.slice(5, 7);
   const last = new Date(y, m, 0).getDate();
-  return { id: k, name: MONTHS_AR[m - 1] + ' ' + y, start: k + '-01', end: k + '-' + String(last).padStart(2, '0') };
+  return { id: k, key: k, start: k + '-01', end: k + '-' + String(last).padStart(2, '0') };
 }
 function periodLabel() {
-  if (UI.year === 'all' && UI.month === 'all') return 'كل الفترات';
-  if (UI.month === 'all') return 'سنة ' + UI.year;
-  if (UI.year === 'all') return 'شهر ' + MONTHS_AR[+UI.month - 1] + ' (كل السنوات)';
-  return MONTHS_AR[+UI.month - 1] + ' ' + UI.year;
+  // the month name follows the interface language, so a period label never
+  // comes out half Arabic and half English
+  const mn = Lmonths()[+UI.month - 1] || MONTHS_AR[+UI.month - 1];
+  if (UI.year === 'all' && UI.month === 'all') return t('period.all');
+  if (UI.month === 'all') return t('period.year', { y: UI.year });
+  if (UI.year === 'all') return t('period.monthAllYears', { m: mn });
+  return mn + ' ' + UI.year;
+}
+
+// The chip label ("Last 30 days") is a title; a sentence needs a plain phrase
+// ("over the last 30 days"). Kept out of the dictionary on purpose: the same
+// Arabic word is the chip in one place and a phrase in another, and one Arabic
+// key cannot hold two English forms.
+function rangePhrase() {
+  const k = DASH.range || 'month';
+  if (curLang() === 'ar') {
+    return { today: 'اليوم', week: 'الأسبوع', month: 'آخر ٣٠ يوم', closed: 'الفترة' }[k] || 'آخر ٣٠ يوم';
+  }
+  return { today: 'today', week: 'the week', month: 'the last 30 days', closed: 'the period' }[k] || 'the last 30 days';
 }
 
 function periodOk(r) {
@@ -1206,7 +1231,7 @@ function seedDemo() {
       { id: 'BR3', companyId: 'CO2', name: 'فرع الزمالك' },
       { id: 'BR4', companyId: 'CO2', name: 'فرع 6 أكتوبر' }
     ],
-    periods: [{ id: P, name: 'ديسمبر 2026', start: '2026-12-01', end: '2026-12-31' }],
+    periods: [{ id: P, key: P, start: '2026-12-01', end: '2026-12-31' }],
     materials: [], items: [], recipes: [], purchases: [], sales: [], counts: [], production: [],
     close: { steps: {} }, posMap: {}, accounts: [], journal: [],
     users: [
@@ -1399,7 +1424,7 @@ function seedSkeleton() {
     meta: { version: 3, demo: false, createdAt: now, skeleton: true },
     settings: { currency: 'ج.م', targetFoodCost: 32, lang: 'ar' },
     companies: [], branches: [], warehouses: [],
-    periods: [{ id: P, name: MONTHS_AR[+P.slice(5, 7) - 1] + ' ' + P.slice(0, 4), start: P + '-01', end: P + '-' + String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, '0') }],
+    periods: [{ id: P, key: P, start: P + '-01', end: P + '-' + String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, '0') }],
     materials: [], items: [], recipes: [], purchases: [], sales: [], counts: [], production: [],
     transfers: [], shifts: [], heldOrders: [], posSeq: 0, employees: [], payrolls: [], attendance: [],
     close: { steps: {}, periods: {} }, posMap: {}, accounts: [], journal: [],
@@ -1426,7 +1451,7 @@ function seedEmpty() {
       { id: 'BR2', companyId: 'CO1', name: 'SHADES' },
       { id: 'BR3', companyId: 'CO2', name: 'Bistro Up Town' }
     ],
-    periods: [{ id: P, name: MONTHS_AR[+P.slice(5, 7) - 1] + ' ' + P.slice(0, 4), start: P + '-01', end: P + '-' + String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, '0') }],
+    periods: [{ id: P, key: P, start: P + '-01', end: P + '-' + String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, '0') }],
     materials: [], items: [], recipes: [], purchases: [], sales: [], counts: [], production: [],
     warehouses: [
       { id: 'WH-BR1-1', companyId: 'CO1', branchId: 'BR1', name: 'مخزن رئيسي', code: 'W1', active: true },
@@ -1541,9 +1566,10 @@ function dashRange() {
   const today = new Date();
   if (DASH.range === 'today') return { from: iso(today), to: iso(today), label: 'اليوم' };
   if (DASH.range === 'week') { const f = new Date(today); f.setDate(f.getDate() - 6); return { from: iso(f), to: iso(today), label: 'آخر ٧ أيام' }; }
-  if (DASH.range === 'closed') { const p = period(); return { from: p.start, to: p.end, label: 'الفترة ' + p.name }; }
+  if (DASH.range === 'closed') { const p = period(); return { from: p.start, to: p.end, label: t('dash.periodLabel', { p: periodName(p.id) }) }; }
   const f = new Date(today); f.setDate(f.getDate() - 29);
-  return { from: iso(f), to: iso(today), label: 'آخر ٣٠ يوم' };
+  return { from: iso(f), to: iso(today), label: t('dash.range30') };
+
 }
 
 function dashSales() {
@@ -1663,7 +1689,7 @@ async function renderSalesRep() {
   const from = p.start, to = p.end;
   const el = $('#page-salesrep');
   el.innerHTML = `<h2 class="ptitle">تقارير المبيعات</h2>
-    <p class="pdesc">${esc(p.name)} · ${UI.branch === 'all' ? 'كل الفروع' : esc(branch(UI.branch).name)}</p>
+    <p class="pdesc">${esc(periodName(p.id))} · ${UI.branch === 'all' ? t('scope.allBranches') : esc(branch(UI.branch).name)}</p>
     <div class="dash-chips" style="margin-bottom:10px">${SREP_DIMS.map(([k, t]) =>
       `<button class="dash-chip${SREP.dim === k ? ' on' : ''}" onclick="SREP.dim='${k}';renderSalesRep()">${t}</button>`).join('')}</div>
     <div class="card" id="srepCard"><div class="note">بيتحمّل…</div></div>`;
@@ -1759,7 +1785,7 @@ function itemTabGeneral(d) {
       <div style="flex:0 0 96px">
         ${it.photo_url ? `<img src="${esc(it.photo_url)}" alt="" style="width:96px;height:96px;border-radius:14px;object-fit:cover">`
           : `<div style="width:96px;height:96px;border-radius:14px;background:#f1f3f2;display:grid;place-items:center;color:#a7aeac;font-weight:800;font-size:26px">${esc((it.name || '?').charAt(0))}</div>`}
-        <button class="btn ghost sm" style="width:96px;margin-top:6px" onclick="itemPhoto('${esc(it.code)}','${esc(it.id)}')">صورة</button>
+        <button class="btn ghost sm" style="width:96px;margin-top:6px" onclick="itemPhoto('${esc(it.code)}','${esc(it.id)}')">${t('common.photo')}</button>
       </div>
       <div style="flex:1 1 auto">
         <label>الاسم</label><input type="text" id="icName" value="${esc(it.name)}">
@@ -1981,15 +2007,15 @@ function renderDashboard() {
         ${[['today', 'اليوم'], ['week', 'الأسبوع'], ['month', '٣٠ يوم'], ['closed', 'الفترة']].map(([k, t]) =>
           `<button class="dash-chip${DASH.range === k ? ' on' : ''}" onclick="DASH.range='${k}';renderDashboard()">${t}</button>`).join('')}
       </div>
-      <div class="dash-sub">${esc(r.label)} · ${UI.branch === 'all' ? 'كل الفروع' : esc(branch(UI.branch).name)}</div>
+      <div class="dash-sub">${esc(r.label)} · ${UI.branch === 'all' ? t('scope.allBranches') : esc(branch(UI.branch).name)}</div>
     </div>
 
     <div class="dash-kpis">
       ${dashKpi('إجمالي المبيعات', n0(net), esc(r.label), { go: "setPage('sales')" })}
       ${dashKpi('عدد الأوردرات', `<span id="kOrders">—</span>`, 'فاتورة كاشير', { go: "setPage('sales')" })}
       ${dashKpi('متوسط الفاتورة', `<span id="kAvg">—</span>`, 'لكل أوردر')}
-      ${dashKpi('أكبر فاتورة', `<span id="kMax">—</span>`, 'خلال ' + esc(r.label))}
-      ${dashKpi('التكلفة الفعلية', n0(s.act), 'فترة ' + esc(period().name), { go: "setPage('variance')" })}
+      ${dashKpi('أكبر فاتورة', `<span id="kMax">—</span>`, t('dash.overRange', { r: rangePhrase() }))}
+      ${dashKpi('التكلفة الفعلية', n0(s.act), t('dash.periodLabel', { p: periodName(period().id) }), { go: "setPage('variance')" })}
       ${dashKpi('التكلفة النظرية', n0(s.theo), 'حسب الوصفات', { go: "setPage('variance')" })}
       ${dashKpi('قيمة الانحراف', n0(s.variance), s.theo > 0 ? pct(s.variance / s.theo * 100) + ' من النظري' : 'مفيش بيانات', { tone: s.variance > 0 ? 'bad' : 'good', go: "setPage('variance')" })}
       ${dashKpi('نسبة تكلفة الأكل', pct(s.fcAct), 'المستهدف ' + pct(target), { tone: s.fcAct > target ? 'bad' : 'good', go: "setPage('variance')" })}
@@ -2000,7 +2026,7 @@ function renderDashboard() {
     </div>
 
     <div class="dash-card">
-      <h3>مبيعات آخر ٣٠ يوم</h3>
+      <h3>${t('dash.sales30')}</h3>
       ${net > 0 ? dashLine(series) : '<div class="dash-empty">مفيش مبيعات في الفترة دي</div>'}
     </div>
 
@@ -2210,7 +2236,7 @@ function renderMaterials() {
   <h2 class="ptitle">المواد الخام والتحضيرات</h2>
   <p class="pdesc">المواد الخام تُسعَّر من متوسط المشتريات. التحضيرات تُسعَّر من مكوناتها ÷ كمية الدفعة (مستوى تحضير واحد).</p>
   <div class="card">
-    <h3>مواد خام ${companyTag()} <span class="pill">${raws.length}</span></h3>
+    <h3>${t('materials.raw')} ${companyTag()} <span class="pill">${raws.length}</span></h3>
     ${cid ? '' : '<div class="note" style="margin-bottom:10px">الفلتر على «كل الشركات»: القائمة للعرض فقط. اختَر شركة عشان تضيف مواد أو تعدّل وصفات التحضير.</div>'}
     <div class="tw"><table class="tight"><thead><tr><th>المادة</th><th>الوحدة</th><th class="num">متوسط السعر</th><th class="num">المشتريات</th><th></th></tr></thead><tbody>
     ${raws.map(m => {
@@ -2416,9 +2442,9 @@ function renderInventory() {
   <p class="pdesc">الاستهلاك الفعلي = جرد أول + مشتريات + تحويل داخل − تحويل خارج − جرد آخر. النظري والانحراف على مستوى الفرع في شاشة الانحرافات.</p>
   <div class="kpis">
     <div class="kpi"><div class="k">قيمة المخزون آخر الفترة</div><div class="v">${n0(T.val)}</div><div class="s">${esc(selLabel)}</div></div>
-    <div class="kpi"><div class="k">مواد لها رصيد</div><div class="v">${n0(rows.filter(r => r.cq > 0).length)}</div><div class="s">من ${n0(rows.length)} مادة متحركة</div></div>
+    <div class="kpi"><div class="k">مواد لها رصيد</div><div class="v">${n0(rows.filter(r => r.cq > 0).length)}</div><div class="s">${t('inv.movingOf', { n: n0(rows.length) })}</div></div>
     <div class="kpi"><div class="k">الاستهلاك الفعلي</div><div class="v">${n0(T.act)}</div><div class="s">كمية مجمعة</div></div>
-    <div class="kpi"><div class="k">المخازن</div><div class="v">${n0(whs.length)}</div><div class="s">${brs.length} فرع في النطاق</div></div>
+    <div class="kpi"><div class="k">المخازن</div><div class="v">${n0(whs.length)}</div><div class="s">${t('inv.branchesInScope', { n: brs.length })}</div></div>
   </div>
   <div class="card">
     <h3>حركة المواد <span class="pill">${esc(selLabel)}</span></h3>
@@ -2619,7 +2645,7 @@ function renderWarehouses() {
   <h2 class="ptitle">المخازن</h2>
   <p class="pdesc">كل فرع ممكن يكون فيه أكثر من مخزن. الرصيد بيتحرك بالمشتريات والجرد والتحويل بين المخازن، والإجماليات بتتراكم على الفرع والشركة.</p>
   <div class="kpis">
-    <div class="kpi"><div class="k">عدد المخازن</div><div class="v">${n0(whs.length)}</div><div class="s">${n0(scopeBranches().length)} فرع في النطاق</div></div>
+    <div class="kpi"><div class="k">عدد المخازن</div><div class="v">${n0(whs.length)}</div><div class="s">${t('inv.branchesInScope', { n: n0(scopeBranches().length) })}</div></div>
     <div class="kpi"><div class="k">قيمة المخزون آخر الفترة</div><div class="v">${n0(totalVal)}</div><div class="s">${esc(periodLabel())}</div></div>
     <div class="kpi"><div class="k">مخازن فيها رصيد</div><div class="v">${n0(rows.filter(r => r.val > 0).length)}</div><div class="s">من ${n0(rows.length)}</div></div>
     <div class="kpi"><div class="k">مستندات التحويل</div><div class="v">${n0(trs.length)}</div><div class="s">${esc(periodLabel())}</div></div>
@@ -2638,7 +2664,7 @@ function renderWarehouses() {
     <div class="tw"><table class="tight"><thead><tr><th>المخزن</th><th class="num">مواد</th><th class="num">قيمة</th><th>الحالة</th><th></th></tr></thead><tbody>
     ${rows.map(r => `<tr><td>${esc(r.w.name)}<div class="mini">${esc((branch(r.w.branchId) || {}).name || '')}${r.w.code ? ' · ' + esc(r.w.code) : ''}</div></td>
       <td class="num">${n0(r.mats)}</td><td class="num">${n0(r.val)}</td>
-      <td><span class="badge ${r.w.active === false ? 'demo' : 'good'}">${r.w.active === false ? 'موقوف' : 'نشط'}</span></td>
+      <td><span class="badge ${r.w.active === false ? 'demo' : 'good'}">${r.w.active === false ? t('common.suspended') : t('common.active')}</span></td>
       <td class="acts"><button class="btn ghost sm" onclick="toggleWarehouse('${r.w.id}')">${r.w.active === false ? 'تفعيل' : 'إيقاف'}</button>
         <button class="x" onclick="delWarehouse('${r.w.id}')">✕</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">لا مخازن</td></tr>'}
     </tbody></table></div>
@@ -2916,7 +2942,7 @@ function scopeLabel(u) {
   if (!u) return '—';
   if (u.scopeType === 'company' && u.companyId) return ((company(u.companyId) || {}).name || '—');
   if (u.scopeType === 'branch' && u.branchId) return ((branch(u.branchId) || {}).name || '—');
-  return 'كل الفروع';
+  return t('scope.allBranches');
 }
 function updateUserChip() {
   const u = currentUser(), el = $('#userChip');
@@ -3394,13 +3420,13 @@ function downloadText(name, text, mime) {
 function exportCSV() {
   const cid = UI.company === 'all' ? null : UI.company;
   const cname = cid ? (company(cid) || {}).name : 'كل الشركات';
-  const bname = UI.branch === 'all' ? 'كل الفروع' : ((branch(UI.branch) || {}).name || '');
+  const bname = UI.branch === 'all' ? t('scope.allBranches') : ((branch(UI.branch) || {}).name || '');
   const p = period() || { id: '', name: '' };
   const day = new Date().toISOString().slice(0, 10);
   const L = [];
   const push = (arr) => L.push(arr.map(csvEsc).join(','));
   push(['Costra System — تصدير بيانات']);
-  push(['الشركة', cname, 'الفرع', bname, 'الفترة', p.name, 'تاريخ التصدير', day]);
+  push(['الشركة', cname, 'الفرع', bname, 'الفترة', periodName(p.id), 'تاريخ التصدير', day]);
   L.push('');
   const items = DB.items.filter(i => !cid || i.companyId === cid);
   push(['الأصناف']); push(['الكود', 'الصنف', 'التصنيف', 'الشركة', 'سعر البيع', 'التكلفة', 'نسبة التكلفة %']);
@@ -3792,14 +3818,14 @@ function buildXLSX(sheets) {
 function exportXLSX() {
   const cid = UI.company === 'all' ? null : UI.company;
   const cname = cid ? (company(cid) || {}).name : 'كل الشركات';
-  const bname = UI.branch === 'all' ? 'كل الفروع' : ((branch(UI.branch) || {}).name || '');
+  const bname = UI.branch === 'all' ? t('scope.allBranches') : ((branch(UI.branch) || {}).name || '');
   const p = period() || { id: '', name: '' };
   const day = new Date().toISOString().slice(0, 10);
   const items = DB.items.filter(i => !cid || i.companyId === cid);
   const s = periodSummary();
   const sheets = [];
   sheets.push({ name: 'المؤشرات', rows: [
-    ['Costra System'], ['الشركة', cname], ['الفرع', bname], ['الفترة', p.name], ['تاريخ التصدير', day], [],
+    ['Costra System'], ['الشركة', cname], ['الفرع', bname], ['الفترة', periodName(p.id)], ['تاريخ التصدير', day], [],
     ['البند', 'القيمة'],
     ['صافي المبيعات', Math.round(s.sales)],
     ['التكلفة النظرية', Math.round(s.theo)],
@@ -3836,7 +3862,7 @@ function exportXLSX() {
 function fillPrintHead() {
   const p = period();
   const cname = UI.company === 'all' ? 'كل الشركات' : ((company(UI.company) || {}).name || '');
-  const bname = UI.branch === 'all' ? 'كل الفروع' : ((branch(UI.branch) || {}).name || '');
+  const bname = UI.branch === 'all' ? t('scope.allBranches') : ((branch(UI.branch) || {}).name || '');
   const sec = $('#page-' + UI.page);
   const tEl = sec ? sec.querySelector('h2.ptitle') : null;
   const title = tEl ? tEl.textContent : '';
@@ -4585,7 +4611,7 @@ function renderAttendance() {
   <h2 class="ptitle">الحضور والانصراف</h2>
   <p class="pdesc">حضور الموظفين يوم بيوم: الحضور والانصراف والساعات والتأخير، وملخص شهري لكل موظف.</p>
   <div class="kpis">
-    <div class="kpi"><div class="k">حاضر النهارده</div><div class="v">${n0(present)}</div><div class="s">من ${n0(emps.length)} موظف</div></div>
+    <div class="kpi"><div class="k">حاضر النهارده</div><div class="v">${n0(present)}</div><div class="s">${t('att.ofEmployees', { n: n0(emps.length) })}</div></div>
     <div class="kpi"><div class="k">متأخر</div><div class="v">${n0(lateN)}</div><div class="s">بعد سماح التأخير</div></div>
     <div class="kpi"><div class="k">غائب</div><div class="v">${n0(absent)}</div><div class="s">${esc(date)}</div></div>
     <div class="kpi"><div class="k">ساعات اليوم</div><div class="v">${(+dayHours.toFixed(1))}</div><div class="s">مجموع الفريق</div></div>
@@ -4611,10 +4637,10 @@ function renderAttendance() {
       <td><span class="badge ${badge(r.st.k)}">${esc(r.st.t)}</span>${attHours(r.rec) ? '<div class="mini">' + attHours(r.rec).toFixed(2) + ' س</div>' : ''}</td>
       </tr>`).join('') || '<tr><td colspan="4" class="empty">لا موظفين في الشركة دي</td></tr>'}
     </tbody></table></div>
-    <div class="note" style="margin-top:8px">الحضور اليدوي على تاريخ قديم بيسجل الوردية كاملة (${esc('09:00–17:00')} أو حسب وردية الموظف).</div>
+    <div class="note" style="margin-top:8px">${t('att.manualNote', { h: esc('09:00–17:00') })}</div>
   </div>
   <div class="card">
-    <h3>ملخص شهر ${esc(month)}</h3>
+    <h3>${t('att.monthSummary', { m: esc(month) })}</h3>
     <div class="tw"><table class="tight"><thead><tr><th>الموظف</th><th class="num">أيام حضور</th><th class="num">تأخير</th><th class="num">ساعات</th><th class="num">غياب</th></tr></thead><tbody>
     ${sums.map(x => `<tr><td class="wrapcell">${esc(x.e.name)}<div class="mini">${esc(x.e.code || '')}</div></td>
       <td class="num">${n0(x.s.days)}</td><td class="num">${n0(x.s.lateN)}</td><td class="num">${(+x.s.hrs.toFixed(1))}</td><td class="num">${n0(x.s.absent)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">لا بيانات</td></tr>'}
@@ -4650,9 +4676,9 @@ function renderStaff() {
   <h2 class="ptitle">الموظفون والرواتب</h2>
   <p class="pdesc">بيانات الموظفين ومسير رواتب شهري لكل شركة: الصافي = الراتب + البدلات − الخصومات.</p>
   <div class="kpis">
-    <div class="kpi"><div class="k">الموظفون النشطون</div><div class="v">${n0(active.length)}</div><div class="s">من ${n0(emps.length)} في النطاق</div></div>
+    <div class="kpi"><div class="k">الموظفون النشطون</div><div class="v">${n0(active.length)}</div><div class="s">${t('staff.ofActiveInScope', { n: n0(emps.length) })}</div></div>
     <div class="kpi"><div class="k">إجمالي صافي الرواتب</div><div class="v">${n0(monthly)}</div><div class="s">شهرياً للموظفين النشطين</div></div>
-    <div class="kpi"><div class="k">مسير ${esc(periodLabel())}</div><div class="v">${run ? esc(PAY_STATUS[run.status]) : '—'}</div><div class="s">${run ? n0(payrollTotals(run).net) + ' صافي' : 'لسه ما اتعملش'}</div></div>
+    <div class="kpi"><div class="k">${t('staff.payrollOf', { p: esc(periodLabel()) })}</div><div class="v">${run ? esc(PAY_STATUS[run.status]) : '—'}</div><div class="s">${run ? n0(payrollTotals(run).net) + ' صافي' : 'لسه ما اتعملش'}</div></div>
     <div class="kpi"><div class="k">عدد المسيرات</div><div class="v">${n0(runs.length)}</div><div class="s">${esc((company(cid) || {}).name || '')}</div></div>
   </div>
   <div class="card">
@@ -4662,7 +4688,7 @@ function renderStaff() {
       <div><label>الفترة</label><div style="padding:8px 2px;font-weight:600">${esc(periodLabel())}</div></div>
       <div style="flex:0 0 auto">${run
         ? `<button class="btn" onclick="openRun('${run.id}')">فتح مسير ${esc(run.period)}</button>`
-        : `<button class="btn" onclick="createPayroll()">إنشاء مسير ${esc(activePeriodKey())}</button>`}</div>
+        : `<button class="btn" onclick="createPayroll()">${t('staff.createPayroll', { p: esc(activePeriodKey()) })}</button>`}</div>
     </div>
     <div class="mini" style="margin-top:8px">المسير بيتكوّن من الموظفين النشطين في الشركة، والفترة بتتحدد من فلتر السنة والشهر فوق.</div>
   </div>
@@ -5002,7 +5028,7 @@ function showActivation() {
     <label for="actCode" style="text-align:start;margin-top:10px">كود التفعيل</label>
     <input type="text" id="actCode" placeholder="COSTRA-XXXX-XXXX-XXXX" style="text-align:center;letter-spacing:2px;text-transform:uppercase">
     <button class="btn" onclick="tryActivate()" style="width:100%;margin-top:10px">تفعيل</button>
-    <p class="splash-foot">ترخيص محلي على المتصفح: ممكن التجاوز بحد عنده الملف. الحماية الحقيقية بتحتاج النسخة المستضافة.</p>
+    <p class="splash-foot">${t('settings.localLicenceFoot')}</p>
   </div>`;
   el.style.display = 'grid';
   const lk = $('#actLockup'); if (lk) lk.innerHTML = logoSVG(false, 240, 64);
@@ -5247,7 +5273,7 @@ function varRunHTML() {
         ${sop.length ? `<div class="mini" style="margin:2px 26px 0">إجراء مرتبط: ${sop.map(s => `<a href="#" onclick="varShowSop('${s.id}');return false">${esc(s.title)}</a>`).join(' · ')}</div>` : ''}
         <div class="row" style="margin:6px 26px 0 0">
           <div style="flex:1 1 100%"><input type="text" placeholder="ملاحظة (اختياري)" value="${esc(e.note || '')}" onchange="varNote('${it.id}',this.value)"></div>
-          <div style="flex:0 0 auto"><button class="btn ghost sm" onclick="varPickPhoto('${it.id}')">📷 صورة</button>
+          <div style="flex:0 0 auto"><button class="btn ghost sm" onclick="varPickPhoto('${it.id}')">📷 ${t('common.photo')}</button>
             <input type="file" id="ph_${it.id}" accept="image/*" capture="environment" style="display:none" onchange="varPhoto('${it.id}',this)">
           </div>
         </div>
@@ -5320,7 +5346,7 @@ function varLogHTML() {
   return `<div class="card">
     <h3>سجل المراجعة <span class="pill">${list.length} سجل</span></h3>
     <div class="row" style="margin-bottom:8px"><div><label>الفرع</label>
-      <select onchange="VAR_STATE.logBranch=this.value;renderVar()"><option value="all">كل الفروع</option>${opts(scopeBranches(), 'id', 'name', branchFilter)}</select></div></div>
+      <select onchange="VAR_STATE.logBranch=this.value;renderVar()"><option value="all">${t('scope.allBranches')}</option>${opts(scopeBranches(), 'id', 'name', branchFilter)}</select></div></div>
     <div class="tw"><table class="tight"><thead><tr><th>التاريخ</th><th>الفرع</th><th>النوع</th><th>بواسطة</th><th class="num">المكتمل</th><th class="num">نواقص</th><th class="num">صور</th></tr></thead><tbody>
     ${list.map(r => {
       const items = varItemsFor(r.type);
@@ -5514,7 +5540,7 @@ function toggleClose() {
 /* ---------------- الإعدادات ---------------- */
 function userRows() {
   return DB.users.map(u => `<tr>
-    <td class="wrap">${esc(u.name)}${u.id === DB.currentUserId ? ' <span class="badge">الحالي</span>' : ''}<div class="mini">${esc(scopeLabel(u))} · آخر تعديل ${esc((u.updatedAt || '').slice(0, 10))}</div></td>
+    <td class="wrap">${esc(u.name)}${u.id === DB.currentUserId ? ' <span class="badge">الحالي</span>' : ''}<div class="mini">${esc(scopeLabel(u))} · ${t('users.lastEdited', { d: esc((u.updatedAt || '').slice(0, 10)) })}</div></td>
     <td class="mini wrap">${esc(ROLES[u.role] || u.role)}</td>
     <td><span class="badge ${u.active === false ? 'bad' : 'good'}">${u.active === false ? 'موقوف' : 'نشط'}</span></td>
     <td class="no-ro acts">${canManage() ? `<button class="btn ghost sm" onclick="editUser('${u.id}')">تعديل</button><button class="btn sm ${u.active === false ? '' : 'warn'}" style="margin-top:3px" onclick="toggleUserActive('${u.id}')">${u.active === false ? 'تنشيط' : 'إيقاف'}</button>` : '<span class="mini">—</span>'}</td>
@@ -5762,7 +5788,7 @@ function renderSettings() {
         <div><label>الاسم</label><input type="text" id="uName" placeholder="اسم المستخدم"></div>
         <div><label>الدور</label><select id="uRole">${ROLE_KEYS.map(k => `<option value="${k}">${ROLES[k]}</option>`).join('')}</select></div>
         <div><label>نطاق الفروع</label><select id="uScope" onchange="onScopeChange()">
-          <option value="all">كل الفروع</option><option value="company">شركة محددة</option><option value="branch">فرع محدد</option></select></div>
+          <option value="all">${t('scope.allBranches')}</option><option value="company">شركة محددة</option><option value="branch">فرع محدد</option></select></div>
       </div>
       <div class="row" style="margin-top:8px">
         <div id="uCompanyWrap" style="display:none"><label>الشركة</label><select id="uCompany">${opts(DB.companies, 'id', 'name')}</select></div>
@@ -5770,9 +5796,9 @@ function renderSettings() {
         <div style="flex:0 0 auto"><button class="btn" type="submit" id="uSave">إضافة مستخدم</button></div>
         <div style="flex:0 0 auto"><button class="btn ghost" type="button" id="uCancel" style="display:none" onclick="cancelUserEdit()">إلغاء</button></div>
       </div>
-      <div class="note" style="margin-top:8px">الأدوار: مدير النظام (كل شيء) · محاسب (إدخال وتعديل البيانات) · مدير فرع (بيانات فرعه فقط) · مشاهدة فقط (قراءة بلا تعديل).</div>
+      <div class="note" style="margin-top:8px">${t('settings.rolesNote')}</div>
       <div class="sep"></div>
-      <div class="note" style="margin-bottom:6px">صلاحيات الوحدات (بتاخد الأولوية على الدور):</div>
+      <div class="note" style="margin-bottom:6px">${t('perm.priorityNote')}</div>
       ${permsEditorHTML('superm-', editingUser ? (DB.users.find(u => u.id === editingUser) || {}) : {})}
     </form>` : `<div class="note">إدارة المستخدمين متاحة لمدير النظام فقط. أنت الآن «${esc(ROLES[(currentUser() || {}).role] || '')}».</div>`}
   </div>
@@ -5786,7 +5812,7 @@ function renderSettings() {
       <div style="flex:0 0 auto"><button class="btn" type="submit">تفعيل</button></div>
     </div></form>
     ${canManage() ? '<div class="row" style="margin-top:8px"><div style="flex:0 0 auto"><button class="btn ghost" onclick="setPage(\'admin\')">إدارة الأكواد في الإدارة</button></div></div>' : ''}
-    <div class="note" style="margin-top:10px">ترخيص محلي: التجربة ${TRIAL_DAYS} أيام من أول تشغيل على الجهاز، والأكواد بتتخزن على المتصفح. حد عنده الملف يقدر يتجاوز القفل بأدوات المطوّر — الحماية الحقيقية بتحتاج النسخة المستضيفة بسيرفر.</div>
+    <div class="note" style="margin-top:10px">${t('settings.localLicenceNote', { d: TRIAL_DAYS })}</div>
   </div>
 
   <div class="card">
@@ -5841,7 +5867,7 @@ function renderSettings() {
   <div class="card">
     <h3>التطبيق والتثبيت <span class="badge ${isHosted() ? 'good' : 'demo'}">${isHosted() ? 'يعمل من السيرفر' : 'نسخة ملف'}</span></h3>
     <div class="note">${isHosted()
-      ? 'النسخة دي بتشتغل من سيرفر، فالتثبيت على الشاشة الرئيسية بيشتغل من قائمة المتصفح (إضافة إلى الشاشة الرئيسية). ملفات manifest و service worker جاهزة تحت.'
+      ? t('settings.installNote')
       : 'في نسخة الملف، الإضافة للشاشة الرئيسية بتكون اختصار فقط — مش تطبيق مثبت بيشتغل أوفلاين. التثبيت الحقيقي (PWA) بيشتغل بعد النشر، والملفات جاهزة.'}</div>
     <div class="row" style="margin-top:10px">
       <div style="flex:0 0 auto"><button class="btn ghost" onclick="downloadManifest()">manifest.json</button></div>
@@ -5980,6 +6006,21 @@ function init() {
   const SERVER = Boolean(window.CostraAPI) && !window.COSTRA_DEMO;
   window.__serverMode = SERVER;
   if (!loadDB()) (SERVER ? seedSkeleton() : seedEmpty());
+  // every period carries a year-month key; older rows derive it from their own id
+  // or start date, and the old name column stays readable but is never read for display
+  DB.periods = DB.periods || [];
+  (function backfillPeriods() {
+    let fixed = 0, bad = 0;
+    DB.periods.forEach((x) => {
+      if (x.key && /^\d{4}-\d{2}$/.test(String(x.key))) return;
+      const fromId = String(x.id || '').slice(0, 7);
+      const fromStart = String(x.start || '').slice(0, 7);
+      const k = /^\d{4}-\d{2}$/.test(fromId) ? fromId : (/^\d{4}-\d{2}$/.test(fromStart) ? fromStart : '');
+      if (k) { x.key = k; fixed++; } else { bad++; }
+    });
+    if (fixed || bad) saveDB();
+    if (global.console && (fixed || bad)) console.info('periods: keyed ' + fixed + ', unparsed ' + bad);
+  })();
   if (ensureWarehouses()) saveDB();
   if (ensureModules()) saveDB();
   if (!DB.close) DB.close = { steps: {}, periods: {} };
@@ -6161,7 +6202,7 @@ function renderDrawer() {
   }
   markDrawer();
   const who = document.getElementById('dwWho');
-  if (who) { const u = currentUser(); who.textContent = u ? (u.name + ' · ' + roleName(u.role)) : t('app.costing'); }
+  if (who) { const u = currentUser(); who.textContent = u ? (u.name + ' · ' + roleName(u.role)) : ''; }
   const dc = document.getElementById('dwCompany'), db = document.getElementById('dwBranch');
   const sc = document.getElementById('fCompany'), sb = document.getElementById('fBranch');
   if (dc && sc) { dc.innerHTML = sc.innerHTML; dc.value = UI.company; }
@@ -6417,7 +6458,7 @@ function renderNotifications() {
   if (noPrice.length) notes.push({ kind: 'warn', t: 'أصناف بدون سعر بيع', d: `${noPrice.length} صنف سعره صفر`, page: 'items' });
   const cur = new Date().toISOString().slice(0, 7);
   const closed = (DB.close && DB.close.periods) || {};
-  if (!closed[cur]) notes.push({ kind: 'warn', t: 'تقفيل الشهر', d: `شهر ${cur} لسه مش مقفول`, page: 'close' });
+  if (!closed[cur]) notes.push({ kind: 'warn', t: 'تقفيل الشهر', d: `${t('notif.monthOpen', { m: cur })}`, page: 'close' });
   const target = (DB.settings || {}).targetFoodCost;
   if (!target) notes.push({ kind: 'warn', t: 'نسبة التكلفة المستهدفة', d: 'مش محددة في الإعدادات', page: 'settings' });
   if (!notes.length) notes.push({ kind: 'good', t: 'كل حاجة تمام', d: 'مفيش حاجة محتاجة انتباهك دلوقتي', page: 'dashboard' });
@@ -6465,7 +6506,7 @@ function renderTools() {
         <div style="flex:0 0 auto"><button class="btn ghost" onclick="exportCsv('purchases')">المشتريات (CSV)</button></div>
         <div style="flex:0 0 auto"><button class="btn ghost" onclick="exportCsv('items')">الأصناف (CSV)</button></div>
       </div>
-      <div class="mini" style="margin-top:8px">${sales.length} صف مبيعات · ${purchases.length} صف مشتريات · ${items.length} صنف</div>
+      <div class="mini" style="margin-top:8px">${t('tools.rowsLine', { s: sales.length, p: purchases.length, i: items.length })}</div>
     </div>
     <div class="card">
       <h3>الطباعة</h3>
@@ -6505,7 +6546,7 @@ function renderProfile() {
       <h3>${esc(u.name || '')}</h3>
       <div class="mini">${esc(email)}</div>
       <div style="margin-top:8px"><span class="badge good">${esc((ROLES[u.role] || ''))}</span></div>
-      <div style="margin-top:10px" class="mini">الوحدات: ${mods || '—'}</div>
+      <div style="margin-top:10px" class="mini">${t('profile.modules')} ${mods || '—'}</div>
     </div>
     <div class="card">
       <h3>رمز الكاشير</h3>
@@ -6913,7 +6954,7 @@ function renderUsersServer() {
             <div class="chips">
               ${USR.branches.map(b => `<label class="mini"><input type="checkbox" ${(u.branches || []).some(x => x.id === b.id) ? 'checked' : ''} onchange="saveUserBranches('${esc(u.membership_id)}', this)"> ${esc(b.name)}</label>`).join('')}
             </div>
-            <div class="note">${(u.branches || []).length ? '' : 'كل الفروع'}</div>
+            <div class="note">${(u.branches || []).length ? '' : t('scope.allBranches')}</div>
           </div>
           <div style="flex:0 0 auto">
             ${u.is_founder ? '<span class="pill">المؤسس</span>' : (u.active
