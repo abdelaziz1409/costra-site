@@ -5,7 +5,16 @@
    Works on a phone first: big taps, one column of decisions at a time. */
 (function () {
   const API = () => window.CostraAPI;
-  const call = (path, opts) => API().api(path, opts || {});
+  // a request that never comes back must not leave the till deaf: the guard's busy
+  // flag would stay set and every later tap would be ignored. 25s and we give up,
+  // clear the flag and draw from whatever state we have.
+  const call = (path, opts) => {
+    const p = API().api(path, opts || {});
+    const t = new Promise((_, rej) => setTimeout(() => {
+      const e = new Error('timeout'); e.code = 'timeout'; e.status = 0; rej(e);
+    }, 25000));
+    return Promise.race([p, t]);
+  };
   const esc = (s) => String(s === null || s === undefined ? '' : s)
     .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = (n) => Lmoney(n);

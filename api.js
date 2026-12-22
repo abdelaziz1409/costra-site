@@ -9,6 +9,7 @@
   cfg.anon = localStorage.getItem('costra_anon') || cfg.anon;
   const TOKEN_KEY = 'costra_token';
   const QUEUE_KEY = 'costra_queue';
+  const REJECT_KEY = 'costra_queue_rejected';   // writes the server refused; kept for the indicator, never replayed
   const WAKE_MS = 75000;
 
   const state = {
@@ -16,6 +17,7 @@
     wake: false,           // true while the API is starting up
     onWake: null,          // the app sets this to show the "بيجهز" screen
     pending: 0,
+    rejected: 0,
     lastError: '',
   };
 
@@ -440,6 +442,22 @@
     if (typeof state.onPending === 'function') state.onPending(list.length);
   }
 
+  function readRejected() {
+    try { return JSON.parse(localStorage.getItem(REJECT_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function parkRejected(op, err) {
+    const list = readRejected().slice(-19);
+    list.push({ path: op.path, kind: op.kind, at: new Date().toISOString(), error: (err && (err.code || err.status)) + ': ' + (err && err.message) });
+    try { localStorage.setItem(REJECT_KEY, JSON.stringify(list)); } catch (e) { /* full */ }
+    state.rejected = list.length;
+    if (typeof state.onRejected === 'function') state.onRejected(list);
+  }
+  function clearRejected() {
+    try { localStorage.removeItem(REJECT_KEY); } catch (e) {}
+    state.rejected = 0;
+    if (typeof state.onRejected === 'function') state.onRejected([]);
+  }
+
   function enqueue(ops) {
     const list = readQueue().concat(ops.map((o) => ({ kind: o.kind, path: o.path, body: o.body, tries: 0, by: state.userId || null })));
     writeQueue(list);
@@ -466,8 +484,10 @@
             // queued write this session is not allowed to make: drop it quietly
             state.lastError = (e.code || e.status) + ': ' + e.message;
           } else if (e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) {
+            // the server refused this write for good: park it for the indicator and
+            // carry on with the rest, so one bad op never stops the queue or the screen
             state.lastError = (e.code || e.status) + ': ' + e.message;
-            if (typeof state.onError === 'function') state.onError(state.lastError);
+            parkRejected(op, e);
           } else {
             list[0].tries = (list[0].tries || 0) + 1;
             writeQueue(list);
@@ -486,10 +506,12 @@
 
   window.CostraAPI = {
     state, login, logout, isLoggedIn, bootstrap, session, api, plan, enqueue, flush, readQueue, writeQueue,
+    readRejected, clearRejected,
     refreshSession, setRemember, posLogin, passwordLoginFor,
     setUser: (id) => { state.userId = id || null; },
     setWakeHandler: (fn) => { state.onWake = fn; },
     setPendingHandler: (fn) => { state.onPending = fn; },
     setErrorHandler: (fn) => { state.onError = fn; },
+    setRejectedHandler: (fn) => { state.onRejected = fn; },
   };
 })();
