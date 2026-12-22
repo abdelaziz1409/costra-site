@@ -556,9 +556,9 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="i18n.js?v=1797930572278"></script>
-<script src="api.js?v=1797930572278"></script>
-<script src="pos.js?v=1797930572278"></script>
+<script src="i18n.js?v=1797930746058"></script>
+<script src="api.js?v=1797930746058"></script>
+<script src="pos.js?v=1797930746058"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -606,6 +606,52 @@ function saveDB() {
     if (ops.length) { CostraAPI.enqueue(ops); CostraAPI.flush(); }
     __prev = JSON.parse(JSON.stringify(DB));
   } catch (e) { console.warn('sync plan failed', e); }
+}
+
+/* One-time rescue of the POS code -> item mapping. Until this build the mapping never
+   reached the server - it was sent with the company id where the code belongs, so the
+   server refused it - which makes the local copy the only one there is. A pair survives
+   only when its item id is a uuid that exists in that company on the server: that drops
+   demo rows and orphans, and means the push that follows carries only valid pairs.
+   Flagged in storage, so it runs once per browser and never again. Close steps are
+   deliberately not rescued: a tick is one click to redo and it claims something about a
+   closed period, which is a worse thing to bring back from a local copy. */
+function rescueLocalPosMap(localMap) {
+  const FLAG = 'costra_posmap_rescue';
+  try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
+  const counts = { found: 0, kept: 0, droppedNotUuid: 0, droppedUnknownItem: 0 };
+  try {
+    const isUuid = (v) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+    const itemIds = new Set((DB.items || []).map((i) => String(i.id)));
+    const itemCompany = new Map((DB.items || []).map((i) => [String(i.id), String(i.companyId || '')]));
+    const nested = localMap && Object.values(localMap).some((v) => v && typeof v === 'object' && !Array.isArray(v));
+    const buckets = nested
+      ? Object.keys(localMap).map((cid) => [cid, localMap[cid]])
+      : [[(DB.companies && DB.companies[0] && DB.companies[0].id) || '', localMap]];
+    const target = DB.posMap || (DB.posMap = {});
+    const targetNested = Object.values(target).some((v) => v && typeof v === 'object' && !Array.isArray(v));
+    const kept = [];
+    for (const [cid, bucket] of buckets) {
+      if (!bucket || typeof bucket !== 'object') continue;
+      for (const code of Object.keys(bucket)) {
+        counts.found += 1;
+        const itemId = bucket[code];
+        if (!isUuid(itemId)) { counts.droppedNotUuid += 1; continue; }
+        if (!itemIds.has(String(itemId))) { counts.droppedUnknownItem += 1; continue; }
+        const owner = itemCompany.get(String(itemId));
+        if (owner && cid && owner !== String(cid)) { counts.droppedUnknownItem += 1; continue; }
+        kept.push([cid, code, itemId]);
+        if (targetNested) { if (!target[cid] || typeof target[cid] !== 'object') target[cid] = {}; target[cid][code] = itemId; }
+        else target[code] = itemId;
+        counts.kept += 1;
+      }
+    }
+    try { localStorage.setItem(FLAG, JSON.stringify(Object.assign({ at: new Date().toISOString() }, counts))); } catch (e) { /* full */ }
+    if (counts.found) {
+      console.info('[costra] pos-map rescue', counts);
+      if (kept.length) saveDB();
+    }
+  } catch (e) { console.warn('[costra] pos-map rescue failed', e); }
 }
 
 /* ---------------- السيرفر: الدخول والتحميل ---------------- */
@@ -716,9 +762,11 @@ async function bootServer() {
     showLoginCard(); return;
   }
   try {
+    const localPosMap = DB && DB.posMap ? JSON.parse(JSON.stringify(DB.posMap)) : null;
     const [sess, snap] = await Promise.all([CostraAPI.session(), CostraAPI.bootstrap()]);
     applySnapshot(snap);
     backfillPeriods();            // the snapshot lands after init, so key the real rows here
+    rescueLocalPosMap(localPosMap);
     const m = (sess.memberships || [])[0] || {};
     DB.users = [{
       id: sess.user.id, name: sess.user.full_name || sess.user.email, email: sess.user.email,
