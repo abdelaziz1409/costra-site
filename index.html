@@ -451,6 +451,15 @@ body.setup-on{overflow:hidden}
 .setup-col{grid-template-columns:1fr !important}
 .setup-row{align-items:flex-start;text-align:right;padding:16px 16px}
 .setup-back{margin-top:14px;background:none;border:0;color:rgba(255,255,255,.6);font:inherit;font-size:13px;text-decoration:underline}
+/* ---- language: the drawer row, the sign-in toggle, and a left-hand drawer ---- */
+.dw-lang{display:flex;align-items:center;gap:6px;padding:10px 14px;border-top:1px solid rgba(255,255,255,.12);font-size:12.5px;color:rgba(255,255,255,.6)}
+.dw-lang>span{flex:1 1 auto}
+.dw-lang-b{border:1px solid rgba(255,255,255,.22);background:transparent;color:rgba(255,255,255,.85);border-radius:9px;padding:6px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.dw-lang-b.on{background:var(--gold-lt);border-color:var(--gold-lt);color:#0b1b2b;font-weight:700}
+.llang{margin-top:10px;border:0;background:transparent;color:#9fb0c9;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
+html[dir="ltr"] .drawer{transform:translateX(-106%)}
+html[dir="ltr"] .drawer.on{transform:translateX(0)}
+html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="numeric"],html[dir="ltr"] input[type="number"]{direction:ltr;text-align:left}
 </style>
 </head>
 <body>
@@ -460,10 +469,10 @@ body.setup-on{overflow:hidden}
     <div id="chooser">
       <div class="modgrid" id="modGrid"></div>
       <div class="splash-user">
-        <label for="loginUser">الدخول باسم</label>
+        <label for="loginUser" data-i18n="splash.signInAs">الدخول باسم</label>
         <select id="loginUser" onchange="renderModuleChooser()"></select>
         <div id="pinWrap" style="display:none;margin-top:8px">
-          <label for="loginPin">رمز الدخول (PIN)</label>
+          <label for="loginPin" data-i18n="splash.pin">رمز الدخول (PIN)</label>
           <input type="password" id="loginPin" inputmode="numeric" autocomplete="off" placeholder="••••" style="letter-spacing:6px;text-align:center">
         </div>
         <div class="note" id="chooserNote" style="margin-top:8px"></div>
@@ -474,34 +483,35 @@ body.setup-on{overflow:hidden}
 
 <header class="top">
   <div class="top-row">
-    <button class="hamb" id="hambBtn" onclick="openDrawer()" aria-label="القائمة"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button class="hamb" id="hambBtn" onclick="openDrawer()" aria-label="القائمة" data-i18n-aria="shell.menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div class="brand" id="brandLockup"></div>
-    <button class="userchip" id="printBtn" onclick="printPage()" title="طباعة / PDF" aria-label="طباعة"><svg viewBox="0 0 24 24" width="15" height="15" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 16h10v5H7z"/></svg></button>
-    <button class="userchip" id="lockBtn" onclick="lockApp()" title="قفل البرنامج" aria-label="قفل"><svg viewBox="0 0 24 24" width="15" height="15" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
-    <button class="userchip" id="userChip" onclick="showSplash()" title="تبديل المستخدم"></button>
+    <button class="userchip" id="printBtn" onclick="printPage()" title="طباعة / PDF" aria-label="طباعة" data-i18n-title="shell.print" data-i18n-aria="shell.printShort"><svg viewBox="0 0 24 24" width="15" height="15" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 16h10v5H7z"/></svg></button>
+    <button class="userchip" id="lockBtn" onclick="lockApp()" title="قفل البرنامج" aria-label="قفل" data-i18n-title="shell.lock" data-i18n-aria="shell.lockShort"><svg viewBox="0 0 24 24" width="15" height="15" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
+    <button class="userchip" id="userChip" onclick="showSplash()" title="تبديل المستخدم" data-i18n-title="shell.switchUser" data-i18n-skip></button>
   </div>
   <div class="filters">
-    <label>الشركة<select id="fCompany"></select></label>
-    <label>الفرع<select id="fBranch"></select></label>
-    <label>السنة<select id="fYear"></select></label>
-    <label>الشهر<select id="fMonth"></select></label>
+    <label><span data-i18n="shell.company">الشركة</span><select id="fCompany"></select></label>
+    <label><span data-i18n="shell.branch">الفرع</span><select id="fBranch"></select></label>
+    <label><span data-i18n="shell.year">السنة</span><select id="fYear"></select></label>
+    <label><span data-i18n="shell.month">الشهر</span><select id="fMonth"></select></label>
   </div>
 </header>
 
 <div class="dw-scrim" id="dwScrim" onclick="closeDrawer()"></div>
-<aside class="drawer" id="drawer" aria-label="القائمة">
+<aside class="drawer" id="drawer" aria-label="القائمة" data-i18n-aria="shell.menu">
   <div class="dw-top">
     <div class="dw-brand">Costra</div>
-    <div class="dw-sub" id="dwWho">نظام تكاليف المطاعم</div>
+    <div class="dw-sub" id="dwWho" data-i18n-skip>نظام تكاليف المطاعم</div>
     <div class="dw-sel">
-      <select id="dwCompany" onchange="drawerPick('c', this.value)" aria-label="الشركة"></select>
-      <select id="dwBranch" onchange="drawerPick('b', this.value)" aria-label="الفرع"></select>
+      <select id="dwCompany" onchange="drawerPick('c', this.value)" aria-label="الشركة" data-i18n-aria="shell.company"></select>
+      <select id="dwBranch" onchange="drawerPick('b', this.value)" aria-label="الفرع" data-i18n-aria="shell.branch"></select>
     </div>
   </div>
   <div class="dw-list" id="dwList"></div>
+  <div id="dwLang"></div>
   <div class="dw-device-wrap" id="dwDevice"></div>
 </aside>
-<div class="robar" id="roBar">أنت داخل بمستخدم «مشاهدة فقط» — الإضافة والتعديل والحذف متوقفة.</div>
+<div class="robar" id="roBar" data-i18n="shell.readOnly">أنت داخل بمستخدم «مشاهدة فقط» — الإضافة والتعديل والحذف متوقفة.</div>
 
 <div id="printHead" class="print-only"></div>
 
@@ -543,8 +553,9 @@ body.setup-on{overflow:hidden}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="api.js?v=1797923995973"></script>
-<script src="pos.js?v=1797923995973"></script>
+<script src="i18n.js?v=1797925073613"></script>
+<script src="api.js?v=1797925073613"></script>
+<script src="pos.js?v=1797925073613"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -554,9 +565,9 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const uid = p => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : p + '-' + Math.random().toString(36).slice(2, 10);
 const bdi = s => '<bdi dir="ltr">' + s + '</bdi>';
-const f0 = v => (isFinite(v) ? Math.round(v) : 0).toLocaleString('en-US');
-const f1 = v => (isFinite(v) ? v : 0).toLocaleString('en-US', { maximumFractionDigits: 1 });
-const f2 = v => (isFinite(v) ? v : 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const f0 = v => Lnum(Math.round(isFinite(v) ? v : 0), 0);
+const f1 = v => Lnum(isFinite(v) ? v : 0, 1);
+const f2 = v => Lmoney(isFinite(v) ? v : 0);
 const n0 = v => bdi(f0(v));
 const n1 = v => bdi(f1(v));
 const n2 = v => bdi(f2(v));
@@ -654,7 +665,7 @@ async function bootServer() {
     if (e && e.status === 401) {
       CostraAPI.logout();
       if (TILL.on) { tillPinPad('انتهت الوردية — اكتب الرقم السري تاني'); return; }
-      showLoginCard('انتهت الجلسة، سجّل الدخول من جديد'); return;
+      showLoginCard(t('login.expired')); return;
     }
     toast('تعذر الاتصال بالسيرفر — بتعرض آخر نسخة محفوظة');
   }
@@ -862,18 +873,24 @@ function showLoginCard(msg) {
     el.innerHTML = '<form id="loginForm" novalidate>'
       + '<img class="login-lockup" src="assets/costra-lockup.png" alt="Costra">'
       + '<div id="loginMsg"></div>'
-      + '<label class="llbl" for="loginEmail">البريد الإلكتروني أو اسم المستخدم</label>'
+      + '<label class="llbl" for="loginEmail">' + t('login.email') + '</label>'
       + '<div class="lf"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.4 3-5.6 7-5.6s7 2.2 7 5.6"/></svg>'
       + '<input id="loginEmail" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr"></div>'
-      + '<label class="llbl" for="loginPass">كلمة المرور</label>'
+      + '<label class="llbl" for="loginPass">' + t('login.password') + '</label>'
       + '<div class="lf"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>'
       + '<input id="loginPass" type="password" autocomplete="current-password" dir="ltr"></div>'
-      + '<label class="lremember"><input id="loginRemember" type="checkbox" checked><span>احتفظ بتسجيلي على هذا الجهاز</span></label>'
-      + '<button class="lbtn" type="submit">دخول</button>'
-      + '<div id="wakeNote">بيجهز السيرفر… لحظات</div>'
-      + '<div class="lver">إصدار <span id="buildVer" dir="ltr"></span></div>'
+      + '<label class="lremember"><input id="loginRemember" type="checkbox" checked><span>' + t('login.remember') + '</span></label>'
+      + '<button class="lbtn" type="submit">' + t('login.signIn') + '</button>'
+      + '<div id="wakeNote">' + t('login.waking') + '</div>'
+      + '<div class="lver">' + t('login.version') + ' <span id="buildVer" dir="ltr"></span></div>'
+      + '<button type="button" class="llang" id="loginLang">' + t('login.language') + '</button>'
       + '</form>';
     document.body.appendChild(el);
+    el.querySelector('#loginLang').onclick = () => {
+      setLang(I18N.lang() === 'ar' ? 'en' : 'ar', { silent: true });
+      el.remove();
+      showLoginCard();
+    };
     el.querySelector('#loginForm').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const typed = el.querySelector('#loginEmail').value.trim();
@@ -887,7 +904,7 @@ function showLoginCard(msg) {
         await bootServer();
       }
       catch (err) {
-        el.querySelector('#loginMsg').textContent = arErr(err, 'تعذر الدخول — جرّب تاني');
+        el.querySelector('#loginMsg').textContent = arErr(err, t('login.failed'));
       }
     });
     CostraAPI.setWakeHandler((on) => {
@@ -1392,26 +1409,26 @@ function seedEmpty() {
 /* ---------------- واجهة: التصفية والتنقل ---------------- */
 function fillFilters() {
   const c = $('#fCompany'), b = $('#fBranch'), y = $('#fYear'), m = $('#fMonth');
-  c.innerHTML = '<option value="all">كل الشركات</option>' + DB.companies.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  c.innerHTML = `<option value="all">${t('shell.allCompanies')}</option>` + DB.companies.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
   const mine = (currentUser() || {}).branchIds;
   const brs = DB.branches.filter(x => (UI.company === 'all' || x.companyId === UI.company) && (!mine || !mine.length || mine.includes(x.id)));
-  b.innerHTML = '<option value="all">كل الفروع</option>' + brs.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  b.innerHTML = `<option value="all">${t('shell.allBranches')}</option>` + brs.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
   const years = new Set();
   DB.periods.forEach(x => years.add(String(x.id).slice(0, 4)));
   ['sales', 'purchases', 'counts', 'production'].forEach(k => (DB[k] || []).forEach(r => { if (r.period) years.add(String(r.period).slice(0, 4)); }));
   years.add(String(new Date().getFullYear()));
   if (/^\d{4}$/.test(String(UI.year))) years.add(String(UI.year));
   const ys = Array.from(years).filter(Boolean).sort().reverse();
-  y.innerHTML = '<option value="all">كل السنوات</option>' + ys.map(v => `<option value="${v}">${v}</option>`).join('');
-  m.innerHTML = '<option value="all">كل الشهور</option>' + MONTHS_AR.map((name, i) => `<option value="${String(i + 1).padStart(2, '0')}">${name}</option>`).join('');
+  y.innerHTML = `<option value="all">${t('shell.allYears')}</option>` + ys.map(v => `<option value="${v}">${v}</option>`).join('');
+  m.innerHTML = `<option value="all">${t('shell.allMonths')}</option>` + Lmonths().map((name, i) => `<option value="${String(i + 1).padStart(2, '0')}">${name}</option>`).join('');
   c.value = UI.company; b.value = UI.branch; y.value = UI.year; m.value = UI.month;
   if (UI.branch !== 'all' && !brs.some(x => x.id === UI.branch)) { UI.branch = 'all'; b.value = 'all'; }
   const locked = lockScope();
   c.disabled = locked; b.disabled = locked;
-  c.title = b.title = locked ? 'نطاق مدير الفرع ثابت' : '';
+  c.title = b.title = locked ? t('shell.scopeLocked') : '';
 }
 function setPage(page) {
-  if (!pageAllowed(page)) { toast('الشاشة دي مش متاحة لصلاحياتك'); page = firstPageOfModule(UI.module) || 'dashboard'; }
+  if (!pageAllowed(page)) { toast(t('shell.pageNotAllowed')); page = firstPageOfModule(UI.module) || 'dashboard'; }
   const mid = moduleOfPage(page);
   if (mid) UI.module = mid;
   UI.page = page;
@@ -2759,6 +2776,10 @@ const MODULES = [
 ];
 const MODULE_LABEL = {}; MODULES.forEach(m => { MODULE_LABEL[m.id] = m.name; });
 const PERM_LEVELS = { none: 'ممنوع', view: 'عرض', edit: 'تعديل' };
+const roleName = r => (I18N.has('role.' + r) ? t('role.' + r) : (ROLES[r] || r || ''));
+const permName = k => (I18N.has('perm.' + k) ? t('perm.' + k) : (PERM_LEVELS[k] || ''));
+const moduleName = m => (I18N.has('mod.' + m.id + '.name') ? t('mod.' + m.id + '.name') : m.name);
+const moduleDesc = m => (I18N.has('mod.' + m.id + '.desc') ? t('mod.' + m.id + '.desc') : m.desc);
 const SHARED_PAGES = ['settings', 'reports', 'stock', 'taxes', 'customers', 'notifications', 'tools', 'profile'];
 const ROLE_PERMS = {
   admin: { pos: 'edit', hr: 'edit', accounts: 'edit', costing: 'edit', inventory: 'edit', var: 'edit', reports: 'edit' },
@@ -2841,7 +2862,7 @@ function canManage() { const u = currentUser(); return !!u && u.active !== false
 function lockScope() { const u = currentUser(); return !!u && (u.role === 'branch' || u.scopeType === 'branch'); }
 function guard() {
   if (canEdit()) return true;
-  toast('صلاحية العرض فقط — التعديل متوقف');
+  toast(t('shell.viewOnly'));
   return false;
 }
 function applyUserScope() {
@@ -2861,7 +2882,7 @@ function scopeLabel(u) {
 function updateUserChip() {
   const u = currentUser(), el = $('#userChip');
   if (!el || !u) return;
-  el.innerHTML = `<b>${esc(u.name.split(' ')[0])}</b> <span>· ${esc(ROLES[u.role] || '')}</span>`;
+  el.innerHTML = `<b>${esc(u.name.split(' ')[0])}</b> <span>· ${esc(roleName(u.role))}</span>`;
 }
 
 /* شاشة الدخول / اختيار الوضع */
@@ -2906,15 +2927,13 @@ function renderModuleChooser() {
   if (!grid) return;
   const cards = MODULES.filter(m => !(m.id === 'hr' && typeof HR_VISIBLE !== 'undefined' && !HR_VISIBLE) && u && (u.founder || permOf(m.id, u) !== 'none') && moduleEnabled(m.id, u) && !moduleSectionNone(m.id))
     .map(m => `<button class="modcard" onclick="openModule('${m.id}')">
-      <span class="modic">${m.ic}</span><b>${m.name}</b><span>${m.desc}</span>
-      <em>${PERM_LEVELS[moduleLevel(m.id, u)] || ''}</em></button>`).join('');
+      <span class="modic">${m.ic}</span><b>${moduleName(m)}</b><span>${moduleDesc(m)}</span>
+      <em>${permName(moduleLevel(m.id, u)) || ''}</em></button>`).join('');
   const founderCard = u && u.founder ? `<button class="modcard" onclick="openModule('founder')">
-      <span class="modic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span><b>لوحة المؤسس</b><span>الشركات والصلاحيات والتراخيص</span><em>المؤسس</em></button>` : '';
-  grid.innerHTML = cards + founderCard || '<div class="note">مفيش وحدات متاحة للمستخدم ده. راجع صلاحياته في لوحة المؤسس.</div>';
+      <span class="modic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span><b>${t('mod.founder.name')}</b><span>${t('mod.founder.desc')}</span><em>${t('mod.founder.pill')}</em></button>` : '';
+  grid.innerHTML = cards + founderCard || `<div class="note">${t('splash.noModules')}</div>`;
   const note = $('#chooserNote');
-  if (note) note.innerHTML = u && u.founder
-    ? 'أنت المؤسس: كل الوحدات متاحة، ولوحة المؤسس من الكارت اللي تحت.'
-    : 'بتشوف الوحدات المصرّح بيها لدورك بس.';
+  if (note) note.innerHTML = u && u.founder ? t('splash.founderNote') : t('splash.permNote');
   renderBrand();
 }
 function openModule(mid) {
@@ -3433,7 +3452,7 @@ function pinnedBranch() {
 }
 
 function setupShell(inner) {
-  return `<div class="setup" id="setupScreen" role="dialog" aria-label="إعداد الجهاز">
+  return `<div class="setup" id="setupScreen" role="dialog" aria-label="${t('setup.aria')}">
     <div class="setup-in">
       <img src="assets/costra-lockup.png" alt="Costra" class="setup-logo">
       ${inner}
@@ -3443,18 +3462,18 @@ function setupShell(inner) {
 
 function setupScreenHtml() {
   return setupShell(`
-      <h1 class="setup-title">الجهاز ده هيشتغل إيه؟</h1>
-      <p class="setup-sub">اختيار واحد بس، وتقدر تغيّره بعدين من الإعدادات.</p>
+      <h1 class="setup-title">${t('setup.title')}</h1>
+      <p class="setup-sub">${t('setup.sub')}</p>
       <div class="setup-grid">
         <button class="setup-choice" onclick="chooseDeviceRole('cashier')">
           <span class="setup-ic">${'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/></svg>'}</span>
-          <span class="setup-name">كاشير</span>
-          <span class="setup-desc">شاشة الكاشير بالـ PIN، ومفيش حاجة تانية</span>
+          <span class="setup-name">${t('setup.cashier')}</span>
+          <span class="setup-desc">${t('setup.cashierDesc')}</span>
         </button>
         <button class="setup-choice" onclick="chooseDeviceRole('backoffice')">
           <span class="setup-ic">${'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.6"/><rect x="14" y="3" width="7" height="5" rx="1.6"/><rect x="14" y="12" width="7" height="9" rx="1.6"/><rect x="3" y="16" width="7" height="5" rx="1.6"/></svg>'}</span>
-          <span class="setup-name">باك أوفيس</span>
-          <span class="setup-desc">الدخول والحسابات والتقارير والإعدادات</span>
+          <span class="setup-name">${t('setup.backoffice')}</span>
+          <span class="setup-desc">${t('setup.backofficeDesc')}</span>
         </button>
       </div>`);
 }
@@ -3485,11 +3504,11 @@ function setupPickCompany() {
   const cos = setupCompanies();
   const rows = cos.map(c => `<button class="setup-choice setup-row" onclick="setupPickBranch('${c.id}')">
       <span class="setup-name">${esc(c.name)}</span>
-      <span class="setup-desc">${setupBranchesOf(c.id).map(b => esc(b.name)).join(' · ') || 'مفيش فروع'}</span>
+      <span class="setup-desc">${setupBranchesOf(c.id).map(b => esc(b.name)).join(' · ') || t('setup.noBranches')}</span>
     </button>`).join('');
-  setupPaint(`<h1 class="setup-title">الجهاز ده تابع لأنهي شركة؟</h1>
-    <p class="setup-sub">الفرع اللي جاي في الخطوة اللي بعدها هيبقى هو فرع الجهاز، ومش هيتغيّر من الكاشير.</p>
-    <div class="setup-grid setup-col">${rows || '<div class="setup-desc">مفيش شركات</div>'}</div>`);
+  setupPaint(`<h1 class="setup-title">${t('setup.pickCompany')}</h1>
+    <p class="setup-sub">${t('setup.pickCompanySub')}</p>
+    <div class="setup-grid setup-col">${rows || `<div class="setup-desc">${t('setup.noCompanies')}</div>`}</div>`);
 }
 
 function setupPickBranch(cid) {
@@ -3498,10 +3517,10 @@ function setupPickBranch(cid) {
   const rows = brs.map(b => `<button class="setup-choice setup-row" onclick="setupSaveBranch('${cid}','${b.id}')">
       <span class="setup-name">${esc(b.name)}</span>
     </button>`).join('');
-  setupPaint(`<h1 class="setup-title">${esc(co.name || '')} — أنهي فرع؟</h1>
-    <p class="setup-sub">الشاشة دي هتفتح على الفرع ده على طول.</p>
-    <div class="setup-grid setup-col">${rows || '<div class="setup-desc">مفيش فروع</div>'}</div>
-    <button class="setup-back" onclick="setupPickCompany()">رجوع</button>`);
+  setupPaint(`<h1 class="setup-title">${t('setup.pickBranch', { company: esc(co.name || '') })}</h1>
+    <p class="setup-sub">${t('setup.pickBranchSub')}</p>
+    <div class="setup-grid setup-col">${rows || `<div class="setup-desc">${t('setup.noBranches')}</div>`}</div>
+    <button class="setup-back" onclick="setupPickCompany()">${t('setup.back')}</button>`);
 }
 
 function setupSaveBranch(cid, bid) {
@@ -3557,7 +3576,7 @@ async function initInstall() {
     deferredInstall = null;
     installReady = false;
     renderDeviceRows();
-    toast('اتثبّت على الجهاز');
+    toast(t('install.done'));
   });
   renderDeviceRows();
 }
@@ -3578,8 +3597,8 @@ async function installApp() {
     renderDeviceRows();
     return;
   }
-  if (isIOS()) { toast('من سفاري: زر المشاركة تحت، ثم «إضافة إلى الشاشة الرئيسية»'); return; }
-  toast('التثبيت بيظهر من قائمة المتصفح: «تثبيت التطبيق»');
+  if (isIOS()) { toast(t('install.ios')); return; }
+  toast(t('install.browser'));
 }
 
 function canChangeDevice() {
@@ -3594,27 +3613,27 @@ function renderDeviceRows() {
   const role = deviceRole();
   const rows = [];
   if (!isStandalone() && (installReady || isIOS())) {
-    rows.push(`<button class="dw-install" onclick="installApp()">ثبّت على الجهاز</button>`);
+    rows.push(`<button class="dw-install" onclick="installApp()">${t('device.install')}</button>`);
   }
   if (role && canChangeDevice()) {
-    const label = role === 'cashier' ? 'كاشير' : 'باك أوفيس';
-    rows.push(`<div class="dw-device">الجهاز ده: <b>${label}</b> <button class="x" title="تغيير نوع الجهاز" onclick="changeDeviceType()">تغيير</button></div>`);
+    const label = role === 'cashier' ? t('setup.cashier') : t('setup.backoffice');
+    rows.push(`<div class="dw-device">${t('device.this')} <b>${label}</b> <button class="x" title="${t('device.changeType')}" onclick="changeDeviceType()">${t('device.change')}</button></div>`);
     const pin = deviceBranch();
     if (role === 'cashier' && pin) {
-      rows.push(`<div class="dw-device">فرع الجهاز: <b>${esc(pin.branchName || '')}</b> <button class="x" title="تغيير فرع الجهاز" onclick="changeDeviceBranch()">تغيير</button></div>`);
+      rows.push(`<div class="dw-device">${t('device.branchOf')} <b>${esc(pin.branchName || '')}</b> <button class="x" title="${t('device.changeBranch')}" onclick="changeDeviceBranch()">${t('device.change')}</button></div>`);
     }
   }
   foot.innerHTML = rows.join('');
 }
 
 function changeDeviceBranch() {
-  if (!canChangeDevice()) { toast('تغيير فرع الجهاز محتاج صلاحية الإعدادات'); return; }
+  if (!canChangeDevice()) { toast(t('device.needSettingsBranch')); return; }
   showSetupScreen();
   setupPickCompany();
 }
 
 function changeDeviceType() {
-  if (!canChangeDevice()) { toast('تغيير نوع الجهاز محتاج صلاحية الإعدادات'); return; }
+  if (!canChangeDevice()) { toast(t('device.needSettingsType')); return; }
   clearDeviceRole();
   showSetupScreen();
 }
@@ -3633,124 +3652,14 @@ function registerSW() {
   if (!isHosted() || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker.register('service-worker.js').catch(() => {});
 }
-function driveUnavailable() { toast('الرفع على Drive يشتغل بعد نشر النسخة المستضافة وربط حساب جوجل'); }
-function installHint() { toast(isHosted() ? 'لو النسخة متثبتة، هتلاقي زر التثبيت في قائمة المتصفح' : 'في نسخة الملف: أضف الصفحة للشاشة الرئيسية كاختصار فقط'); }
+function driveUnavailable() { toast(t('drive.unavailable')); }
+function installHint() { toast(isHosted() ? t('install.hostedHint') : t('install.fileHint')); }
 
-/* ================= الترجمة (عربي / إنجليزي) ================= */
-const DICT = {
-  'اللوحة': 'Dashboard', 'المبيعات': 'Sales', 'استيراد': 'Import', 'الأصناف': 'Items',
-  'المواد': 'Materials', 'المشتريات': 'Purchases', 'المخزون': 'Inventory', 'التصنيع': 'Production',
-  'الانحرافات': 'Variance', 'التقفيل': 'Close', 'الإعدادات': 'Settings',
-  'الشركة': 'Company', 'الفرع': 'Branch', 'الفترة': 'Period',
-  'كل الشركات': 'All companies', 'كل الفروع': 'All branches',
-  'لوحة المؤشرات': 'Dashboard', 'استيراد مبيعات الكاشير': 'Cashier sales import',
-  'الأصناف والوصفات': 'Items & recipes', 'المواد الخام والتحضيرات': 'Raw materials & preps',
-  'المخزون والجرد': 'Inventory & counts', 'التصنيع (التحضيرات)': 'Production (preps)',
-  'تحليل الانحرافات': 'Variance analysis', 'التقفيل الشهري': 'Monthly close',
-  'صافي المبيعات': 'Net sales', 'نسبة التكلفة الفعلية': 'Actual cost %', 'التكلفة النظرية': 'Theoretical cost',
-  'انحراف التكلفة': 'Cost variance', 'الكميات': 'Units', 'متوسط سعر الوحدة': 'Avg unit price',
-  'أصناف مباعة': 'Items sold', 'التكلفة الفعلية': 'Actual cost', 'إجمالي الانحراف': 'Total variance',
-  'قيمة المشتريات': 'Purchases value', 'عدد سجلات الشراء': 'Purchase records', 'مواد تم شراؤها': 'Materials bought',
-  'مقارنة الفروع': 'Branch comparison', 'المبيعات بالفروع': 'Sales by branch',
-  'أكبر انحرافات المواد': 'Top material variances', 'المبيعات حسب الصنف': 'Sales by item',
-  'أحدث التسجيلات': 'Latest entries', 'تسجيل مبيعات': 'Add sale', 'تسجيل شراء': 'Add purchase',
-  'تسجيل جرد': 'Add count', 'تسجيل تصنيع': 'Add production', 'إضافة صنف': 'Add item', 'إضافة مادة': 'Add material',
-  'وصفة الصنف': 'Item recipe', 'وصفة تحضير': 'Prep recipe', 'إضافة مستخدم': 'Add user', 'إضافة شركة': 'Add company',
-  'إضافة فرع': 'Add branch', 'إضافة مكون': 'Add component', 'إضافة': 'Add', 'حفظ': 'Save', 'تعديل': 'Edit',
-  'إيقاف': 'Deactivate', 'تنشيط': 'Activate', 'إلغاء': 'Cancel', 'تفعيل': 'Activate', 'إلغاء التفعيل': 'Deactivate',
-  'الحالة': 'Status', 'الدور': 'Role', 'الاسم': 'Name', 'النطاق': 'Scope', 'التصنيف': 'Category',
-  'سعر البيع': 'Sell price', 'التكلفة': 'Cost', '% التكلفة': 'Cost %', 'هامش': 'Margin', 'الوحدة': 'Unit',
-  'متوسط السعر': 'Avg price', 'الدفعة': 'Batch', 'دفعات': 'Batches', 'التاريخ': 'Date', 'كمية': 'Qty',
-  'سعر': 'Price', 'النوع': 'Type', 'فاقد %': 'Waste %', 'أول': 'Opening', 'آخر': 'Closing', 'فعلي': 'Actual',
-  'نظري': 'Theoretical', 'الفرق': 'Diff', 'القيمة': 'Value', 'المادة': 'Material', 'الصنف': 'Item',
-  'الخطوة': 'Step', 'الحالي': 'Current', 'نشط': 'Active', 'موقوف': 'Inactive', 'تم': 'Done', 'لم يتم': 'Not done',
-  'تلقائي': 'Auto', 'مفتوحة': 'Open', 'مقفلة': 'Closed', 'المستخدمون': 'Users', 'المستخدم الحالي': 'Current user',
-  'الشركات والفروع': 'Companies & branches', 'تفعيل البرنامج': 'Activation', 'المستهدفات': 'Targets',
-  'النسخ الاحتياطي والأرشفة': 'Backup & archive', 'التطبيق والتثبيت': 'App & install',
-  'الحماية (رمز الدخول)': 'Security (PIN)', 'بيشتغل بعد النشر فقط': 'Hosted-only features',
-  'ما هو غير حقيقي في النسخة دي': 'What is not real yet',
-  'نسبة تكلفة الطعام المستهدفة %': 'Target food cost %', 'العملة': 'Currency',
-  'مفتاح التفعيل': 'Activation key', 'مصدر البيانات': 'Data source', 'ربط الأعمدة': 'Column mapping',
-  'المطابقة': 'Matching', 'آخر استيراد': 'Last import', 'أكواد متعلمة': 'Learned codes',
-  'حالة الجرد': 'Count status', 'حركة المواد': 'Material movement', 'ملخص حسب المادة': 'Summary by material',
-  'أحدث سجلات الشراء': 'Latest purchases', 'أحدث سجلات التصنيع': 'Latest production',
-  'نظري مقابل فعلي': 'Theoretical vs actual', 'خطوات التقفيل': 'Close checklist', 'ملخص الفترة': 'Period summary',
-  'تقفيل الفترة': 'Close period', 'إلغاء التقفيل': 'Reopen period', 'نسخة JSON': 'JSON backup',
-  'تصدير CSV/إكسل': 'Export CSV/Excel', 'تصدير Excel': 'Export Excel', 'استيراد نسخة': 'Import backup',
-  'رفع على Google Drive': 'Upload to Google Drive', 'اقفل البرنامج الآن': 'Lock now',
-  'إزالة الرمز': 'Remove PIN', 'تفعيل الرمز': 'Set PIN', 'تغيير الرمز': 'Change PIN',
-  'مسح البيانات التجريبية': 'Clear demo data', 'استعادة البيانات التجريبية': 'Restore demo data',
-  'تحليل البيانات': 'Parse data', 'رفع ملف CSV': 'Upload CSV', 'نموذج للتجربة': 'Load sample',
-  'مطابقة الأكواد': 'Match codes', 'الفرع الافتراضي': 'Default branch', 'الفرع (اختياري)': 'Branch (optional)',
-  'كود الصنف': 'Item code', 'الكمية': 'Qty', 'طباعة / PDF': 'Print / PDF', 'اللغة': 'Language',
-  'عربي': 'Arabic', 'إنجليزي': 'English', 'دخول': 'Sign in', 'الدخول باسم': 'Sign in as',
-  'الإدارة': 'Admin', 'الكاشير': 'Cashier', 'الحسابات': 'Accounts', 'الباك أوفيس': 'Back office',
-  'المخازن': 'Warehouses', 'المخزون والجرد': 'Inventory & counts', 'مستند تحويل بين المخازن': 'Warehouse transfer',
-  'حركة المواد': 'Stock movement', 'حالة الجرد لكل مخزن': 'Count status by warehouse', 'تسجيل جرد': 'Record a count',
-  'مستندات التحويل': 'Transfer documents', 'إضافة مخزن': 'Add warehouse', 'مخازن النطاق': 'Warehouses in scope',
-  'بنود الجرد المسجلة': 'Recorded count lines', 'حفظ المستند': 'Save document', 'إضافة بند': 'Add line',
-  'الوردية': 'Shift', 'فتح وردية': 'Open shift', 'تقفيل الوردية': 'Close shift', 'تقرير الوردية': 'Shift report',
-  'تعليق': 'Hold', 'تسجيل البيع': 'Complete sale', 'نقدية بداية الوردية': 'Opening cash', 'خصم البنود': 'Line discounts',
-  'خصم الفاتورة': 'Bill discount', 'المدفوعات': 'Payments', 'درج النقدية': 'Cash drawer', 'المتوقع في الدرج': 'Expected in drawer',
-  'النقدية المعدودة': 'Counted cash', 'الفرق': 'Difference', 'فواتير معلّقة': 'Held orders', 'استرجاع': 'Resume',
-  'المدفوع نقداً': 'Cash tendered', 'الباقي': 'Change',
-  'شاشة بيع سريعة': 'Quick POS', 'الإدارة والتقارير': 'Management & reports',
-  'إجراءات الفتح والتقفيل': 'Opening & closing checks', 'دخول Var': 'Enter Var',
-  'دخول الباك أوفيس': 'Enter back office', 'رجوع': 'Back', 'اللغة والاتجاه': 'Language & direction',
-  'كاشير تجريبي': 'Demo cashier', 'الفاتورة': 'Receipt', 'الفرع والأصناف': 'Branch & items',
-  'تسجيل البيع': 'Record sale', 'إلغاء الفاتورة': 'Clear receipt', 'الإجمالي': 'Total',
-  'حالة النظام': 'System status', 'البيانات الرئيسية': 'Master data', 'أدوات سريعة': 'Quick tools',
-  'الإعدادات والصلاحيات': 'Settings & permissions', 'شجرة الحسابات': 'Chart of accounts',
-  'قيد يومية': 'Journal entry', 'أحدث القيود': 'Latest entries', 'الميزان': 'Trial balance',
-  'إجمالي المدين': 'Total debit', 'إجمالي الدائن': 'Total credit', 'قيود اليومية': 'Journal entries',
-  'ترحيل مشتريات ومبيعات وتكلفة الفترة': 'Post period purchases, sales and food cost',
-  'رمز الدخول (PIN)': 'PIN', 'الرمز الحالي': 'Current PIN', 'تأكيد الرمز': 'Confirm PIN',
-  'رمز جديد (4 إلى 8 أرقام)': 'New PIN (4–8 digits)', 'الشركة': 'Company'
-};
-const DICT_ATTR = {
-  'اسم الشركة': 'Company name', 'اسم الفرع': 'Branch name', 'اسم المستخدم': 'User name',
-  'اسم الصنف': 'Item name', 'كود الصنف (للكاشير)': 'Item code (POS)', 'ساندوتشات': 'Sandwiches',
-  'مثال: برجر لحم': 'e.g. Beef burger', 'مثال: لحم بقري مفروم': 'e.g. Minced beef',
-  'كجم': 'kg', 'A-1013': 'A-1013', 'COSTRA-XXXX-XXXX': 'COSTRA-XXXX-XXXX',
-  'التاريخ,الكود,الكمية,الفرع': 'Date,Code,Qty,Branch', '••••': '••••',
-  'بحث بالاسم أو الكود': 'Search by name or code', 'مثال: مخزن البار': 'e.g. Bar store'
-};
-function curLang() { return (DB.settings && DB.settings.lang) || 'ar'; }
-function setLang(lang) {
-  DB.settings.lang = lang;
-  saveDB();
-  location.reload();
-}
-function applyLang() {
-  const lang = curLang();
-  document.documentElement.lang = lang === 'ar' ? 'ar' : 'en';
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  if (lang === 'ar') return;
-  translateDOM(document.body);
-}
-function translateDOM(root) {
-  const skip = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  for (const n of nodes) {
-    const p = n.parentNode;
-    if (!p || skip[p.nodeName]) continue;
-    const raw = n.nodeValue;
-    const key = raw.trim();
-    if (!key) continue;
-    if (DICT[key]) { n.nodeValue = raw.replace(key, DICT[key]); continue; }
-    // ترجمة العناوين المركبة مثل "فرع المعادي" تبقى كما هي (أسماء أعلام)
-  }
-  root.querySelectorAll('[placeholder]').forEach(el => {
-    const k = el.getAttribute('placeholder').trim();
-    if (DICT_ATTR[k]) el.setAttribute('placeholder', DICT_ATTR[k]);
-  });
-  root.querySelectorAll('option').forEach(o => {
-    const k = o.textContent.trim();
-    if (DICT[k]) o.textContent = DICT[k];
-  });
-}
+/* اللغة: القاموس والدوم في i18n.js — هنا بقى اسماء مختصرة بس */
+const curLang = () => I18N.lang();
+const applyLang = (root) => I18N.apply(root);
+const translateDOM = (root) => I18N.apply(root);
+function setLang(lang) { I18N.setLang(lang); }
 
 /* ================= تصدير Excel حقيقي (.xlsx) ================= */
 let CRC_T = null;
@@ -5181,13 +5090,11 @@ function activateWithCode(e) {
 /* العلامة بعد التفعيل */
 function applyBranding() {
   const active = licenseMode() === 'active';
-  document.title = 'Costra — نظام تكاليف المطاعم';
+  document.title = t('app.title');
   const ar = document.querySelector('.splash-ar');
-  if (ar) ar.textContent = 'نظام تكاليف المطاعم';
+  if (ar) ar.textContent = t('splash.tagline');
   const foot = document.querySelector('.splash-foot');
-  if (foot) foot.textContent = active
-    ? 'النسخة مفعّلة على هذا الجهاز. البيانات محفوظة على المتصفح، والصلاحيات والقفل للعرض.'
-    : 'بياناتك محفوظة على السيرفر، والصلاحيات مطبّقة هناك، وكل تعديل بيتسجل في سجل الحركة.';
+  if (foot) foot.textContent = active ? t('splash.footActive') : t('splash.footServer');
   document.querySelectorAll('.badge.demo').forEach(b => { if (b.textContent.trim() === 'تجريبي') b.style.display = active ? 'none' : ''; });
 }
 
@@ -6107,46 +6014,46 @@ function dwI(name) {
   return '<svg viewBox="0 0 24 24">' + p + '</svg>';
 }
 const DW_GROUPS = [
-  { items: [{ label: 'لوحة المؤشرات', ic: 'dash', page: 'dashboard' }] },
-  { key: 'sales', label: 'المبيعات', ic: 'activity', items: [
-    { label: 'الكاشير', ic: 'till', pos: true },
-    { label: 'المبيعات', ic: 'activity', page: 'sales' },
-    { label: 'استيراد مبيعات', ic: 'trans', page: 'import' },
-    { label: 'تقارير المبيعات', ic: 'reports', page: 'salesrep' },
+  { items: [{ label: 'drawer.dashboard', ic: 'dash', page: 'dashboard' }] },
+  { key: 'sales', label: 'drawer.sales', ic: 'activity', items: [
+    { label: 'drawer.till', ic: 'till', pos: true },
+    { label: 'drawer.sales', ic: 'activity', page: 'sales' },
+    { label: 'drawer.salesImport', ic: 'trans', page: 'import' },
+    { label: 'drawer.salesReports', ic: 'reports', page: 'salesrep' },
   ] },
-  { key: 'inv', label: 'المخزون', ic: 'inventory', items: [
-    { label: 'المخزون', ic: 'inventory', page: 'stock' },
-    { label: 'حركات المخزون', ic: 'trans', page: 'inventory' },
-    { label: 'المشتريات', ic: 'cash', page: 'purchases' },
-    { label: 'المخازن', ic: 'inventory', page: 'warehouses' },
+  { key: 'inv', label: 'drawer.stock', ic: 'inventory', items: [
+    { label: 'drawer.stock', ic: 'inventory', page: 'stock' },
+    { label: 'drawer.stockMoves', ic: 'trans', page: 'inventory' },
+    { label: 'drawer.purchases', ic: 'cash', page: 'purchases' },
+    { label: 'drawer.warehouses', ic: 'inventory', page: 'warehouses' },
   ] },
-  { key: 'cost', label: 'التكاليف', ic: 'items', items: [
-    { label: 'الأصناف والوصفات', ic: 'items', page: 'items' },
-    { label: 'المواد الخام', ic: 'inventory', page: 'materials' },
-    { label: 'التصنيع', ic: 'tools', page: 'production' },
-    { label: 'الانحرافات', ic: 'reports', page: 'variance' },
-    { label: 'إجراءات التشغيل', ic: 'trans', page: 'var' },
+  { key: 'cost', label: 'drawer.costing', ic: 'items', items: [
+    { label: 'drawer.items', ic: 'items', page: 'items' },
+    { label: 'drawer.materials', ic: 'inventory', page: 'materials' },
+    { label: 'drawer.production', ic: 'tools', page: 'production' },
+    { label: 'drawer.variance', ic: 'reports', page: 'variance' },
+    { label: 'drawer.checklists', ic: 'trans', page: 'var' },
   ] },
-  { key: 'money', label: 'المالية', ic: 'cash', items: [
-    { label: 'الحسابات', ic: 'cash', page: 'accounts' },
-    { label: 'الضرائب', ic: 'cash', page: 'taxes' },
-    { label: 'تقفيل الفترة', ic: 'settings', page: 'close' },
-    { label: 'التقارير', ic: 'reports', page: 'reports' },
+  { key: 'money', label: 'drawer.money', ic: 'cash', items: [
+    { label: 'drawer.accounts', ic: 'cash', page: 'accounts' },
+    { label: 'drawer.taxes', ic: 'cash', page: 'taxes' },
+    { label: 'drawer.close', ic: 'settings', page: 'close' },
+    { label: 'drawer.reports', ic: 'reports', page: 'reports' },
   ] },
-  { key: 'setup', label: 'الإعدادات', ic: 'settings', items: [
-    { label: 'الإعدادات', ic: 'settings', page: 'settings' },
-    { label: 'المستخدمون', ic: 'staff', page: 'users' },
-    { label: 'الأدوار والصلاحيات', ic: 'staff', page: 'roles' },
-    { label: 'العملاء', ic: 'customers', page: 'customers' },
-    { label: 'الموظفون', ic: 'staff', page: 'staff' },
-    { label: 'الحضور', ic: 'staff', page: 'attendance' },
-    { label: 'لوحة المؤسس', ic: 'reports', page: 'founder' },
+  { key: 'setup', label: 'drawer.settings', ic: 'settings', items: [
+    { label: 'drawer.settings', ic: 'settings', page: 'settings' },
+    { label: 'drawer.users', ic: 'staff', page: 'users' },
+    { label: 'drawer.roles', ic: 'staff', page: 'roles' },
+    { label: 'drawer.customers', ic: 'customers', page: 'customers' },
+    { label: 'drawer.staff', ic: 'staff', page: 'staff' },
+    { label: 'drawer.attendance', ic: 'staff', page: 'attendance' },
+    { label: 'drawer.founder', ic: 'reports', page: 'founder' },
   ] },
-  { key: 'me', label: 'حسابي', ic: 'staff', items: [
-    { label: 'ملفي', ic: 'staff', page: 'profile' },
-    { label: 'الإشعارات', ic: 'activity', page: 'notifications' },
-    { label: 'الأدوات', ic: 'tools', page: 'tools' },
-    { label: 'تسجيل خروج', ic: 'logout', out: true },
+  { key: 'me', label: 'drawer.me', ic: 'staff', items: [
+    { label: 'drawer.profile', ic: 'staff', page: 'profile' },
+    { label: 'drawer.notifications', ic: 'activity', page: 'notifications' },
+    { label: 'drawer.tools', ic: 'tools', page: 'tools' },
+    { label: 'drawer.signOut', ic: 'logout', out: true },
   ] },
 ];
 
@@ -6166,13 +6073,13 @@ function renderDrawer() {
   const here = UI.page || 'dashboard';
   list.innerHTML = groups.map((g) => {
     if (!g.key) {
-      return g.items.map((it) => `<button class="dw-item" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}">${dwI(it.ic)}<span>${it.label}</span></button>`).join('');
+      return g.items.map((it) => `<button class="dw-item" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}">${dwI(it.ic)}<span>${t(it.label)}</span></button>`).join('');
     }
     const open = DW_OPEN === g.key;
     const active = g.items.some((it) => it.page === here);
-    const head = `<button class="dw-grp${open ? ' open' : ''}${active ? ' active' : ''}" data-grp="${g.key}">${dwI(g.ic)}<span>${g.label}</span><i class="chev"></i></button>`;
+    const head = `<button class="dw-grp${open ? ' open' : ''}${active ? ' active' : ''}" data-grp="${g.key}">${dwI(g.ic)}<span>${t(g.label)}</span><i class="chev"></i></button>`;
     const kids = open
-      ? `<div class="dw-kids">${g.items.map((it) => `<button class="dw-item dw-kid${it.page === here ? ' on' : ''}" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}"><span>${it.label}</span></button>`).join('')}</div>`
+      ? `<div class="dw-kids">${g.items.map((it) => `<button class="dw-item dw-kid${it.page === here ? ' on' : ''}" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}"><span>${t(it.label)}</span></button>`).join('')}</div>`
       : '';
     return head + kids;
   }).join('');
@@ -6194,9 +6101,19 @@ function renderDrawer() {
       setPage(pg);
     };
   });
+  const langRow = document.getElementById('dwLang');
+  if (langRow) {
+    langRow.className = 'dw-lang';
+    langRow.innerHTML = `<span>${t('shell.language')}</span>`
+      + `<button class="dw-lang-b${I18N.lang() === 'ar' ? ' on' : ''}" data-lang="ar">${t('shell.arabic')}</button>`
+      + `<button class="dw-lang-b${I18N.lang() === 'en' ? ' on' : ''}" data-lang="en">${t('shell.english')}</button>`;
+    langRow.querySelectorAll('[data-lang]').forEach((b) => {
+      b.onclick = () => { setLang(b.dataset.lang); closeDrawer(); };
+    });
+  }
   markDrawer();
   const who = document.getElementById('dwWho');
-  if (who) { const u = currentUser(); who.textContent = u ? (u.name + ' · ' + (ROLES[u.role] || '')) : 'نظام تكاليف المطاعم'; }
+  if (who) { const u = currentUser(); who.textContent = u ? (u.name + ' · ' + roleName(u.role)) : t('app.costing'); }
   const dc = document.getElementById('dwCompany'), db = document.getElementById('dwBranch');
   const sc = document.getElementById('fCompany'), sb = document.getElementById('fBranch');
   if (dc && sc) { dc.innerHTML = sc.innerHTML; dc.value = UI.company; }

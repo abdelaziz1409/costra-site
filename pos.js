@@ -8,13 +8,10 @@
   const call = (path, opts) => API().api(path, opts || {});
   const esc = (s) => String(s === null || s === undefined ? '' : s)
     .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const money = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const clock = (iso) => {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-  };
-  const TYPE = { dine_in: 'صالة', takeaway: 'تيك أواي', delivery: 'دليفري' };
+  const money = (n) => Lmoney(n);
+  const clock = (iso) => Ltime(iso);
+  const TYPE = { dine_in: 'till.type.dine_in', takeaway: 'till.type.takeaway', delivery: 'till.type.delivery' };
+  const typeLabel = (k) => (TYPE[k] ? t(TYPE[k]) : (k || ''));
 
   let UNLOCKED = false;   // the PIN was accepted in this page life
 
@@ -152,7 +149,7 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(() => { S.toast = ''; render(); }, 2600);
   }
-  function fail(e) { toast(e && e.message ? e.message : 'حصل خطأ'); }
+  function fail(e) { toast(e && e.message ? e.message : t('till.error')); }
 
   // ---------------------------------------------------------------- data
   async function loadMenu() {
@@ -201,15 +198,16 @@
       : S.view === 'shift' ? viewShift()
       : viewBoard()
     }${sheetHtml()}${S.toast ? `<div class="toast">${esc(S.toast)}</div>` : ''}</div>`;
+    if (window.I18N) I18N.apply(root);
   }
 
   function nav(active) {
     return `<div class="nav">
-      <button data-act="go" data-view="home" class="${active === 'home' ? 'on' : ''}">الرئيسية</button>
-      <button data-act="go" data-view="orders" class="${active === 'orders' ? 'on' : ''}">الطلبات</button>
-      <button data-act="go" data-view="board" class="${active === 'board' ? 'on' : ''}">الصالة</button>
-      <button data-act="go" data-view="kitchen" class="${active === 'kitchen' ? 'on' : ''}">المطبخ</button>
-      <button data-act="go" data-view="shift" class="${active === 'shift' ? 'on' : ''}">الوردية</button>
+      <button data-act="go" data-view="home" class="${active === 'home' ? 'on' : ''}">${t('till.home')}</button>
+      <button data-act="go" data-view="orders" class="${active === 'orders' ? 'on' : ''}">${t('till.orders')}</button>
+      <button data-act="go" data-view="board" class="${active === 'board' ? 'on' : ''}">${t('till.floor')}</button>
+      <button data-act="go" data-view="kitchen" class="${active === 'kitchen' ? 'on' : ''}">${t('till.kitchen')}</button>
+      <button data-act="go" data-view="shift" class="${active === 'shift' ? 'on' : ''}">${t('till.shift')}</button>
     </div>`;
   }
 
@@ -231,23 +229,23 @@
       <img class="home-logo" src="assets/costra-lockup.png" alt="Costra" width="56" height="44" style="width:auto;height:44px;max-width:56%;object-fit:contain">
       <div class="home-ctx">
         <div class="home-l1">${esc(S.companyName)}</div>
-        <div class="home-l2">${esc(S.branchName)} · كاشير</div>
+        <div class="home-l2">${esc(S.branchName)} ${t('till.cashierSuffix')}</div>
         <div class="home-l3">${esc(S.userName)}</div>
       </div>
       <div class="home-list">
-        ${row('go', 'orders', 'الطلبات المفتوحة', ICON.orders)}
-        ${row('go', 'kitchen', 'المطبخ', ICON.kitchen)}
-        ${row('go', 'shift', 'درج النقدية', ICON.cash)}
+        ${row('go', 'orders', t('till.openOrders'), ICON.orders)}
+        ${row('go', 'kitchen', t('till.kitchen'), ICON.kitchen)}
+        ${row('go', 'shift', t('till.cashDrawer'), ICON.cash)}
       </div>
       <div class="home-shift">
         <div class="home-shift2">
-          <button class="hbtn" data-act="clockIn">${open ? 'الوردية مفتوحة' : 'تسجيل حضور'}</button>
-          <button class="hbtn ghost" data-act="homeBreak">استراحة</button>
+          <button class="hbtn" data-act="clockIn">${open ? t('till.shiftOpen') : t('till.clockIn')}</button>
+          <button class="hbtn ghost" data-act="homeBreak">${t('till.break')}</button>
         </div>
-        <button class="hbtn ghost" data-act="endShift">إغلاق الوردية</button>
-        <button class="hbtn ghost" data-act="logoutTill">خروج</button>
+        <button class="hbtn ghost" data-act="endShift">${t('till.endShift')}</button>
+        <button class="hbtn ghost" data-act="logoutTill">${t('till.signOut')}</button>
       </div>
-      <div class="home-ver">إصدار <span dir="ltr">${esc(window.COSTRA_BUILD || '')}</span></div>
+      <div class="home-ver">${t('login.version')} <span dir="ltr">${esc(window.COSTRA_BUILD || '')}</span></div>
     </div>`;
   }
 
@@ -258,47 +256,47 @@
       .map((k) => `<button data-act="pinKey" data-key="${k}">${k}</button>`).join('');
     if (!p.has) {
       return `<div class="card" style="max-width:420px;margin:24px auto">
-        <h3>أول مرة: اعمل رمز للكاشير</h3>
-        <p class="muted">الرمز من 4 لـ 8 أرقام. هتستخدمه كل مرة تفتح الكاشير، والمشرف بيستخدم رمزه للموافقة على الخصم والحذف.</p>
-        <label class="fld" for="pinNew">الرمز</label>
+        <h3>${t('till.pinFirstTitle')}</h3>
+        <p class="muted">${t('till.pinFirstBody')}</p>
+        <label class="fld" for="pinNew">${t('till.pin')}</label>
         <input id="pinNew" class="pinfield" inputmode="numeric" maxlength="8" autocomplete="new-password" value="${esc(p.entry)}">
-        <label class="fld" for="pinNew2">تأكيد الرمز</label>
+        <label class="fld" for="pinNew2">${t('till.pinConfirm')}</label>
         <input id="pinNew2" class="pinfield" inputmode="numeric" maxlength="8" autocomplete="new-password" value="${esc(p.confirm)}">
         ${p.error ? `<p style="color:#9b1c1c;font-size:13px">${esc(p.error)}</p>` : ''}
-        <button class="btn primary" style="width:100%" data-act="pinCreate" ${p.busy ? 'disabled' : ''}>حفظ وفتح الكاشير</button>
-        <p class="muted" style="margin-top:8px">الرمز إلزامي: هو اللي بيحمي الدرج، وبيه الموافقة بتتطلب للخصم والحذف.</p>
+        <button class="btn primary" style="width:100%" data-act="pinCreate" ${p.busy ? 'disabled' : ''}>${t('till.pinSaveOpen')}</button>
+        <p class="muted" style="margin-top:8px">${t('till.pinWhy')}</p>
       </div>`;
     }
     return `<div class="card" style="max-width:420px;margin:18px auto;text-align:center">
-      <h3>رمز الكاشير</h3>
-      <p class="muted">اكتب رمزك لفتح الشاشة</p>
+      <h3>${t('till.pinTitle')}</h3>
+      <p class="muted">${t('till.pinBody')}</p>
       <div class="pindots">${dots}</div>
       ${p.error ? `<p style="color:#9b1c1c;font-size:13px">${esc(p.error)}</p>` : ''}
-      <div class="keys">${keys}</div>
+      <div class="keys" dir="ltr">${keys}</div>
     </div>`;
   }
 
 
-  const OSTATUS = { new: 'جديد', preparing: 'قيد التحضير', ready: 'جاهز', served: 'مسلّم' };
-  const OPAY = { none: 'غير محدد', cash: 'كاش', card: 'كارت', wallet: 'محفظة', other: 'أخرى', mixed: 'مختلط' };
+  const OSTATUS = { new: t('till.status.new'), preparing: t('till.status.preparing'), ready: t('till.status.ready'), served: t('till.status.served') };
+  const OPAY = { none: t('till.pay.none'), cash: t('till.pay.cash'), card: t('till.pay.card'), wallet: t('till.pay.wallet'), other: t('till.pay.other'), mixed: t('till.pay.mixed') };
 
   function viewOrders() {
     const L = S.orders;
     const rows = L.rows.filter((o) => L.filter === 'all' || (L.filter === 'done' ? o.status_key === 'served' : o.status_key === L.filter));
-    const day = (iso) => { const d = new Date(iso); return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' }) + ' · ' + clock(iso); };
+    const day = (iso) => LdateShort(iso) + ' · ' + clock(iso);
     return `<div class="ostrip">
       <div class="ouser">${esc(S.userName)}</div>
-      <input id="ordQ" class="osearch" type="search" placeholder="ابحث برقم الطلب أو العميل" value="${esc(L.q)}">
-      <button class="ofilter ${L.filter !== 'all' && L.filter !== 'done' ? 'on' : ''}" data-act="ordFilter" title="فلتر">${'<svg viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg>'}</button>
+      <input id="ordQ" class="osearch" type="search" placeholder="${t('till.search')}" value="${esc(L.q)}">
+      <button class="ofilter ${L.filter !== 'all' && L.filter !== 'done' ? 'on' : ''}" data-act="ordFilter" title="${t('till.filter')}">${'<svg viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg>'}</button>
     </div>
     ${L.filter !== 'all' || L.q ? `<div class="ochips">
-      ${['all', 'new', 'preparing', 'ready', 'served'].map((k) => `<button class="ochip ${L.filter === k ? 'on' : ''}" data-act="ordPick" data-f="${k}">${k === 'all' ? 'الكل' : OSTATUS[k]}</button>`).join('')}
+      ${['all', 'new', 'preparing', 'ready', 'served'].map((k) => `<button class="ochip ${L.filter === k ? 'on' : ''}" data-act="ordPick" data-f="${k}">${k === 'all' ? t('till.all') : OSTATUS[k]}</button>`).join('')}
     </div>` : ''}
     <div class="olist">
       ${rows.length ? rows.map((o) => `
         <div class="orow">
           <button class="oline" data-act="ordToggle" data-id="${o.id}">
-            <span class="onum">#${o.order_no}${o.rush ? '<i class="orush">فوري</i>' : ''}</span>
+            <span class="onum">#${o.order_no}${o.rush ? '<i class="orush">' + t('till.rush') + '</i>' : ''}</span>
             <span class="otype">${TYPE[o.order_type] || o.order_type}</span>
             <span class="obr">${esc(o.branch_name || '')}</span>
             <span class="otime">${clock(o.opened_at)}</span>
@@ -308,30 +306,30 @@
             <svg class="ochev ${L.open === o.id ? 'up' : ''}" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
           </button>
           ${L.open === o.id ? `<div class="odet">
-            <div><span>الفرع</span><b>${esc(o.branch_name || '')}</b></div>
-            <div><span>التاريخ والوقت</span><b>${day(o.opened_at)}</b></div>
-            <div><span>العميل</span><b>${esc(o.customer_name || '—')}</b></div>
-            <div><span>الدفع</span><b>${OPAY[o.payment] || o.payment}</b></div>
-            <div><span>الكاشير</span><b>${esc(o.opened_by || '')}</b></div>
-            <button class="btn sm" data-act="openOrder" data-id="${o.id}">افتح الطلب</button>
+            <div><span>${t('shell.branch')}</span><b>${esc(o.branch_name || '')}</b></div>
+            <div><span>${t('till.dateTime')}</span><b>${day(o.opened_at)}</b></div>
+            <div><span>${t('till.customer')}</span><b>${esc(o.customer_name || '—')}</b></div>
+            <div><span>${t('till.payment')}</span><b>${OPAY[o.payment] || o.payment}</b></div>
+            <div><span>${t('till.cashier')}</span><b>${esc(o.opened_by || '')}</b></div>
+            <button class="btn sm" data-act="openOrder" data-id="${o.id}">${t('till.openOrder')}</button>
           </div>` : ''}
-        </div>`).join('') : `<div class="oempty">${L.loaded ? 'مفيش طلبات في الفلتر ده' : 'بنحمّل الطلبات…'}</div>`}
+        </div>`).join('') : `<div class="oempty">${L.loaded ? t('till.noOrdersFilter') : t('till.loadingOrders')}</div>`}
     </div>
-    <div class="onewbar"><button class="onew" data-act="newOrder" data-type="dine_in">طلب جديد</button></div>`;
+    <div class="onewbar"><button class="onew" data-act="newOrder" data-type="dine_in">${t('till.newOrder')}</button></div>`;
   }
 
   function viewBoard() {
     if (S.loading) {
       return `<div class="card" style="margin-top:16px;text-align:center;padding:26px 16px">
-        <h3 style="margin:0 0 6px">بنجهز الكاشير…</h3>
-        <div class="muted">بنفتح الوردية والأصناف. ثانية واحدة.</div>
+        <h3 style="margin:0 0 6px">${t('till.preparing')}</h3>
+        <div class="muted">${t('till.preparingSub')}</div>
       </div>`;
     }
     if (S.loadError) {
       return `<div class="card" style="margin-top:16px">
-        <h3>الكاشير مش فاتح</h3>
+        <h3>${t('till.notOpen')}</h3>
         <div class="muted">${esc(S.loadError)}</div>
-        <button class="btn primary" style="width:100%;margin-top:10px" data-act="retryLoad">إعادة المحاولة</button>
+        <button class="btn primary" style="width:100%;margin-top:10px" data-act="retryLoad">${t('till.retry')}</button>
       </div>`;
     }
     const b = S.board;
@@ -339,27 +337,27 @@
     const open = b.orders || [];
     const busy = tables.filter((t) => t.order_id).length;
     return `<div class="bar">
-        <div class="grow"><h3 style="margin:0">الصالة</h3>
-          <div class="muted">${busy} مشغولة من ${tables.length} · ${open.length} طلب مفتوح · ${S.shift ? 'وردية مفتوحة' : 'مفيش وردية'}</div></div>
-        <button class="btn sm ghost" data-act="refresh">تحديث</button>
+        <div class="grow"><h3 style="margin:0">${t('till.floor')}</h3>
+          <div class="muted">${busy} ${t('till.busy')} ${tables.length} · ${open.length} ${t('till.openOrdersCount')} · ${S.shift ? t('till.shiftOpen') : t('till.noShift')}</div></div>
+        <button class="btn sm ghost" data-act="refresh">${t('till.refresh')}</button>
       </div>
       <div class="chips">
-        <button data-act="newOrder" data-type="takeaway">+ تيك أواي</button>
-        <button data-act="newOrder" data-type="delivery">+ دليفري</button>
-        ${S.shift ? '' : '<button data-act="openShift">فتح وردية</button>'}
+        <button data-act="newOrder" data-type="takeaway">${t('till.takeaway')}</button>
+        <button data-act="newOrder" data-type="delivery">${t('till.delivery')}</button>
+        ${S.shift ? '' : `<button data-act="openShift">${t('till.openShift')}</button>`}
       </div>
       <div class="grid">
         ${tables.map((t) => `<button class="tile ${t.order_id ? 'busy' : ''}" data-act="${t.order_id ? 'openOrder' : 'newOrder'}"
             data-id="${esc(t.order_id || '')}" data-table="${esc(t.table_id)}" data-type="dine_in">
             <b>${esc(t.code)}</b>
-            <span>${esc(t.area || '')} · ${t.seats} كراسي</span>
-            ${t.order_id ? `<span class="amt">#${esc(t.order_no)} · ${money(t.total)}</span>` : '<span>متاحة</span>'}
-          </button>`).join('') || '<div class="muted">مفيش طاولات على الفرع ده</div>'}
+            <span>${esc(t.area || '')} · ${t.seats} ${t('till.seats')}</span>
+            ${t.order_id ? `<span class="amt">#${esc(t.order_no)} · ${money(t.total)}</span>` : `<span>${t('till.free')}</span>`}
+          </button>`).join('') || `<div class="muted">${t('till.noTables')}</div>`}
       </div>
-      ${open.length ? `<div class="card" style="margin-top:12px"><h3>طلبات مفتوحة</h3><div class="lines">
+      ${open.length ? `<div class="card" style="margin-top:12px"><h3>${t('till.openOrders')}</h3><div class="lines">
         ${open.map((o) => `<div class="line" data-act="openOrder" data-id="${esc(o.id)}" style="cursor:pointer">
           <div class="grow"><div class="nm">#${esc(o.order_no)} · ${esc(TYPE[o.order_type] || o.order_type)}${o.table_code ? ' · ' + esc(o.table_code) : ''}</div>
-            <div class="muted">${o.line_count} سطر · فتحها ${clock(o.opened_at)}</div></div>
+            <div class="muted">${o.line_count} ${t('till.lines')} · ${t('till.openedAt')} ${clock(o.opened_at)}</div></div>
           <div style="text-align:end"><b>${money(o.total)}</b></div>
         </div>`).join('')}
       </div></div>` : ''}
@@ -368,7 +366,7 @@
 
   function viewOrder() {
     const o = S.order;
-    if (!o) return `<div class="card">مفيش طلب</div>${nav('board')}`;
+    if (!o) return `<div class="card">${t('till.noOrder')}</div>${nav('board')}`;
     // only the items this order's type is allowed to sell
     const sellable = (S.menu.items || []).filter((i) =>
       !Array.isArray(i.order_types) || i.order_types.length === 0 || i.order_types.includes(o.order_type));
@@ -376,15 +374,15 @@
     const cats = Array.from(new Set(sellable.map((i) => i.category || 'أخرى')));
     const live = (o.lines || []).filter((l) => l.status !== 'void');
     return `<div class="bar">
-        <button class="btn sm ghost" data-act="back">→ الصالة</button>
+        <button class="btn sm ghost" data-act="back">${I18N.lang() === 'ar' ? '→' : '←'} ${t('till.floor')}</button>
         <div class="grow" style="text-align:center">
           <b>#${esc(o.order_no)} · ${esc(TYPE[o.order_type] || o.order_type)}${o.table_code ? ' · ' + esc(o.table_code) : ''}</b>
-          <div class="muted">${o.guests} أفراد · ${live.length} سطر</div>
+          <div class="muted">${o.guests} ${t('till.guests')} · ${live.length} ${t('till.lines')}</div>
         </div>
-        <button class="btn sm ghost" data-act="refreshOrder">تحديث</button>
+        <button class="btn sm ghost" data-act="refreshOrder">${t('till.refresh')}</button>
       </div>
       <div class="chips">
-        <button class="${S.cat === 'all' ? 'on' : ''}" data-act="cat" data-cat="all">الكل</button>
+        <button class="${S.cat === 'all' ? 'on' : ''}" data-act="cat" data-cat="all">${t('till.all')}</button>
         ${cats.map((c) => `<button class="${S.cat === c ? 'on' : ''}" data-act="cat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}
       </div>
       ${items.length ? `<div class="grid">
@@ -392,15 +390,15 @@
           ${i.photo_url
             ? `<img class="ph" src="${esc(i.photo_url)}" alt="" loading="lazy">`
             : `<span class="ph empty" aria-hidden="true">${esc((i.name || '؟').trim().charAt(0))}</span>`}
-          <b>${esc(i.name)}</b><span>${money(i.price)}</span>${i.groups && i.groups.length ? '<span>+ إضافات</span>' : ''}${i.variants && i.variants.length > 1 ? `<span>${i.variants.length} أحجام</span>` : ''}
+          <b>${esc(i.name)}</b><span>${money(i.price)}</span>${i.groups && i.groups.length ? `<span>${t('till.addons')}</span>` : ''}${i.variants && i.variants.length > 1 ? `<span>${i.variants.length} ${t('till.sizes')}</span>` : ''}
         </button>`).join('')}
-      </div>` : `<div class="card muted">مفيش أصناف. ضيف أصناف من شاشة الأصناف الأول.</div>`}
+      </div>` : `<div class="card muted">${t('till.noItems')}</div>`}
       <div class="card" style="margin-top:12px">
-        <h3>الطلب</h3>
+        <h3>${t('till.order')}</h3>
         <div class="lines">
           ${(o.lines || []).map((l) => `<div class="line">
             <div class="grow">
-              <div class="nm ${l.status === 'void' ? 'void' : ''}">${esc(l.name)}${l.status === 'sent' ? ' <span class="muted">· أُرسل</span>' : ''}${l.status === 'void' ? ' <span class="muted">· محذوف</span>' : ''}</div>
+              <div class="nm ${l.status === 'void' ? 'void' : ''}">${esc(l.name)}${l.status === 'sent' ? ` <span class="muted">${t('till.sent')}</span>` : ''}${l.status === 'void' ? ` <span class="muted">${t('till.voided')}</span>` : ''}</div>
               ${(l.modifiers || []).length ? `<div class="mods">+ ${l.modifiers.map((m) => esc(m.name)).join(' · ')}</div>` : ''}
               ${l.note ? `<div class="nt">📝 ${esc(l.note)}</div>` : ''}
               <div class="muted">${money(l.unit_price)} × ${l.qty}</div>
@@ -412,25 +410,25 @@
                 <b>${l.qty}</b>
                 <button data-act="qtyPlus" data-id="${esc(l.id)}">+</button>
               </div>
-              <button class="btn sm ghost" style="margin-top:6px" data-act="lineSheet" data-id="${esc(l.id)}">تعديل</button>` : ''}
+              <button class="btn sm ghost" style="margin-top:6px" data-act="lineSheet" data-id="${esc(l.id)}">${t('till.edit')}</button>` : ''}
             </div>
-          </div>`).join('') || '<div class="muted">الطلب فاضي. اضغط على صنف.</div>'}
+          </div>`).join('') || `<div class="muted">${t('till.orderEmpty')}</div>`}
         </div>
         <div class="totals">
-          <div><span>المجموع</span><b>${money(o.subtotal)}</b></div>
-          ${Number(o.discount_total) ? `<div><span>خصم</span><b>− ${money(o.discount_total)}</b></div>` : ''}
-          ${Number(o.tax_total) ? `<div><span>ضريبة</span><b>${money(o.tax_total)}</b></div>` : ''}
-          <div class="grand"><span>الإجمالي</span><b>${money(o.total)}</b></div>
+          <div><span>${t('till.subtotal')}</span><b>${money(o.subtotal)}</b></div>
+          ${Number(o.discount_total) ? `<div><span>${t('till.discount')}</span><b>− ${money(o.discount_total)}</b></div>` : ''}
+          ${Number(o.tax_total) ? `<div><span>${t('till.tax')}</span><b>${money(o.tax_total)}</b></div>` : ''}
+          <div class="grand"><span>${t('till.total')}</span><b>${money(o.total)}</b></div>
         </div>
         <div class="row2" style="margin-top:10px">
-          ${o.status === 'closed' ? '' : `<button class="btn warn" data-act="discount">خصم</button>
-          <button class="btn ghost" data-act="moveSheet">نقل / دمج</button>`}
+          ${o.status === 'closed' ? '' : `<button class="btn warn" data-act="discount">${t('till.discount')}</button>
+          <button class="btn ghost" data-act="moveSheet">${t('till.moveMerge')}</button>`}
         </div>
         ${o.status === 'closed' ? '' : `<div class="row2" style="margin-top:8px">
-          <button class="btn" data-act="send" ${live.some((l) => l.status === 'new') ? '' : 'disabled'}>إرسال للمطبخ</button>
-          <button class="btn primary" data-act="paySheet" ${live.length ? '' : 'disabled'}>دفع ${money(o.total)}</button>
+          <button class="btn" data-act="send" ${live.some((l) => l.status === 'new') ? '' : 'disabled'}>${t('till.send')}</button>
+          <button class="btn primary" data-act="paySheet" ${live.length ? '' : 'disabled'}>${t('till.pay')} ${money(o.total)}</button>
         </div>`}
-        <button class="btn danger" style="width:100%;margin-top:8px" data-act="voidOrder">${o.status === 'closed' ? 'مرتجع — إلغاء بعد التحصيل' : 'إلغاء الطلب بالكامل'}</button>
+        <button class="btn danger" style="width:100%;margin-top:8px" data-act="voidOrder">${o.status === 'closed' ? t('till.refund') : t('till.voidOrder')}</button>
       </div>
       ${nav('board')}`;
   }
@@ -438,76 +436,75 @@
   function viewKitchen() {
     const stations = S.menu.stations || [];
     return `<div class="bar">
-        <div class="grow"><h3 style="margin:0">المطبخ</h3><div class="muted">${S.tickets.length} تذكرة في الانتظار</div></div>
-        <button class="btn sm ghost" data-act="refreshTickets">تحديث</button>
+        <div class="grow"><h3 style="margin:0">${t('till.kitchen')}</h3><div class="muted">${S.tickets.length} ${t('till.ticketsWaiting')}</div></div>
+        <button class="btn sm ghost" data-act="refreshTickets">${t('till.refresh')}</button>
       </div>
       <div class="chips">
-        <button class="${S.station ? '' : 'on'}" data-act="station" data-id="">كل الأقسام</button>
+        <button class="${S.station ? '' : 'on'}" data-act="station" data-id="">${t('till.allStations')}</button>
         ${stations.map((s) => `<button class="${S.station === s.id ? 'on' : ''}" data-act="station" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('')}
       </div>
       ${S.tickets.length ? S.tickets.map((t) => `<div class="tk">
-        <div class="hd"><span>تذكرة #${esc(t.ticket_no)}</span><span>${clock(t.created_at)}${t.reprints ? ' · إعادة ' + t.reprints : ''}</span></div>
-        <div class="muted" style="margin-bottom:6px">طلب #${esc(t.payload.order_no)}${t.payload.table ? ' · طاولة ' + esc(t.payload.table) : ''} · ${esc(TYPE[t.payload.order_type] || '')}${t.payload.guests ? ' · ' + t.payload.guests + ' أفراد' : ''}</div>
-        <ul>${(t.payload.lines || []).map((l) => `<li>${l.qty} × ${esc(l.name)}${(l.modifiers || []).length ? ' — ' + l.modifiers.map(esc).join('، ') : ''}${l.note ? ' <b>(ملاحظة: ' + esc(l.note) + ')</b>' : ''}</li>`).join('')}</ul>
+        <div class="hd"><span>${t('till.ticket')} #${esc(t.ticket_no)}</span><span>${clock(t.created_at)}${t.reprints ? ' ' + t('till.reprintShort') + ' ' + t.reprints : ''}</span></div>
+        <div class="muted" style="margin-bottom:6px">${t('till.orderNo')}${esc(t.payload.order_no)}${t.payload.table ? ' · ' + t('till.table') + ' ' + esc(t.payload.table) : ''} · ${esc(typeLabel(t.payload.order_type))}${t.payload.guests ? ' · ' + t.payload.guests + ' ' + t('till.guests') : ''}</div>
+        <ul>${(t.payload.lines || []).map((l) => `<li>${l.qty} × ${esc(l.name)}${(l.modifiers || []).length ? ' — ' + l.modifiers.map(esc).join('، ') : ''}${l.note ? ' <b>(' + t('till.note') + ': ' + esc(l.note) + ')</b>' : ''}</li>`).join('')}</ul>
         <div class="row2" style="margin-top:8px">
-          <button class="btn sm" data-act="printTicket" data-id="${esc(t.id)}">طُبعت</button>
-          <button class="btn sm ghost" data-act="reprintTicket" data-id="${esc(t.id)}">إعادة طباعة</button>
+          <button class="btn sm" data-act="printTicket" data-id="${esc(t.id)}">${t('till.printed')}</button>
+          <button class="btn sm ghost" data-act="reprintTicket" data-id="${esc(t.id)}">${t('till.reprint')}</button>
         </div>
-      </div>`).join('') : '<div class="card muted">مفيش تذاكر في الانتظار. أول ما ترسل طلب للمطبخ هتظهر هنا.</div>'}
-      <div class="card muted">التذاكر بتطبع على طابعة الشبكة عن طريق بريدج الجهاز. لو مفيش بريدج، التذكرة هنا تعتبر نسخة الشيف.</div>
+      </div>`).join('') : `<div class="card muted">${t('till.noTickets')}</div>`}
+      <div class="card muted">${t('till.printNote')}</div>
       ${nav('kitchen')}`;
   }
 
   function viewShift() {
     const si = S.shiftInfo || {};
     const sh = si.shift;
-    return `<div class="bar"><div class="grow"><h3 style="margin:0">الوردية</h3>
-      <div class="muted">${sh ? 'مفتوحة من ' + clock(sh.opened_at) : 'مفيش وردية مفتوحة'}</div></div>
-      <button class="btn sm ghost" data-act="refreshShift">تحديث</button></div>
+    return `<div class="bar"><div class="grow"><h3 style="margin:0">${t('till.shift')}</h3>
+      <div class="muted">${sh ? t('till.openSince') + ' ' + clock(sh.opened_at) : t('till.noOpenShift')}</div></div>
+      <button class="btn sm ghost" data-act="refreshShift">${t('till.refresh')}</button></div>
       ${sh ? `<div class="card">
         <div class="totals">
-          <div><span>نقدية افتتاحية</span><b>${money(sh.opening_float)}</b></div>
-          <div><span>مبيعات الوردية</span><b>${money(si.sales)}</b></div>
-          <div><span>عدد الفواتير</span><b>${si.orders || 0}</b></div>
-          <div><span>نقدي في الدرج</span><b>${money(si.cash)}</b></div>
-          <div><span>كارت ومحفظة</span><b>${money(si.other)}</b></div>
-          <div class="grand"><span>المتوقع في الدرج</span><b>${money(si.expected_cash)}</b></div>
-          ${si.breaks && si.breaks.breaks ? `<div><span>استراحات الوردية</span><b>${Math.round((si.breaks.break_seconds || 0) / 60)} دقيقة${si.breaks.open_break_at ? ' · في استراحة الآن' : ''}</b></div>` : ''}
+          <div><span>${t('till.openingCash')}</span><b>${money(sh.opening_float)}</b></div>
+          <div><span>${t('till.shiftSales')}</span><b>${money(si.sales)}</b></div>
+          <div><span>${t('till.receipts')}</span><b>${si.orders || 0}</b></div>
+          <div><span>${t('till.cashInDrawer')}</span><b>${money(si.cash)}</b></div>
+          <div><span>${t('till.cardWallet')}</span><b>${money(si.other)}</b></div>
+          <div class="grand"><span>${t('till.expected')}</span><b>${money(si.expected_cash)}</b></div>
+          ${si.breaks && si.breaks.breaks ? `<div><span>${t('till.breaks')}</span><b>${Math.round((si.breaks.break_seconds || 0) / 60)} ${t('till.minutes')}${si.breaks.open_break_at ? ' ' + t('till.onBreakNow') : ''}</b></div>` : ''}
         </div>
         <div class="row2" style="margin-top:10px">
-          <input id="counted" inputmode="decimal" placeholder="النقدية المعدودة" value="${esc(S.pay.counted || '')}" style="padding:12px;font:inherit;font-size:16px;border:1px solid var(--line,#d9e2dd);border-radius:11px">
-          <button class="btn primary" data-act="closeShift">تقفيل الوردية</button>
+          <input id="counted" inputmode="decimal" placeholder="${t('till.countedCash')}" value="${esc(S.pay.counted || '')}" style="padding:12px;font:inherit;font-size:16px;border:1px solid var(--line,#d9e2dd);border-radius:11px">
+          <button class="btn primary" data-act="closeShift">${t('till.closeShift')}</button>
         </div>
         ${S.shiftResult ? `<div class="card" style="margin-top:10px;background:#f6faf8">
-          <b>${S.shiftResult.over_short === 'over' ? 'زيادة' : S.shiftResult.over_short === 'short' ? 'عجز' : 'مطابق'}</b>
-          <div class="muted">متوقع ${money(S.shiftResult.expected_cash)} · معدود ${money(S.shiftResult.counted_cash)} · الفرق ${money(S.shiftResult.difference)}</div>
+          <b>${S.shiftResult.over_short === 'over' ? t('till.over') : S.shiftResult.over_short === 'short' ? t('till.short') : t('till.balanced')}</b>
+          <div class="muted">${t('till.expectedShort')} ${money(S.shiftResult.expected_cash)} · ${t('till.countedShort')} ${money(S.shiftResult.counted_cash)} · ${t('till.diff')} ${money(S.shiftResult.difference)}</div>
         </div>` : ''}
       </div>` : `<div class="card">
-        <h3>فتح وردية</h3>
-        <p class="muted">اكتب النقدية اللي في الدرج قبل البيع.</p>
-        <input id="float" inputmode="decimal" placeholder="النقدية الافتتاحية" style="padding:12px;font:inherit;font-size:16px;border:1px solid var(--line,#d9e2dd);border-radius:11px;width:100%;margin-bottom:8px">
-        <button class="btn primary" style="width:100%" data-act="openShift">فتح الوردية</button>
+        <h3>${t('till.openShift')}</h3>
+        <p class="muted">${t('till.openShiftBody')}</p>
+        <input id="float" inputmode="decimal" placeholder="${t('till.openingCash')}" style="padding:12px;font:inherit;font-size:16px;border:1px solid var(--line,#d9e2dd);border-radius:11px;width:100%;margin-bottom:8px">
+        <button class="btn primary" style="width:100%" data-act="openShift">${t('till.openShift')}</button>
       </div>`}
-      <div class="card"><h3>سجل الحركات</h3>
+      <div class="card"><h3>${t('till.activity')}</h3>
         <div class="lines">
           ${(S.log || []).map((e) => `<div class="line"><div class="grow">
             <div class="nm">${esc(logLabel(e.action))}</div>
-            <div class="muted">${esc(e.user_email || '')} · ${clock(e.at)}${e.payload && e.payload.order_no ? ' · طلب #' + esc(e.payload.order_no) : ''}${e.payload && e.payload.amount !== undefined ? ' · ' + money(e.payload.amount) : ''}${e.payload && e.payload.reason ? ' · ' + esc(e.payload.reason) : ''}</div>
-          </div></div>`).join('') || '<div class="muted">مفيش حركات بعد</div>'}
+            <div class="muted">${esc(e.user_email || '')} · ${clock(e.at)}${e.payload && e.payload.order_no ? ' · ' + t('till.orderNo') + esc(e.payload.order_no) : ''}${e.payload && e.payload.amount !== undefined ? ' · ' + money(e.payload.amount) : ''}${e.payload && e.payload.reason ? ' · ' + esc(e.payload.reason) : ''}</div>
+          </div></div>`).join('') || `<div class="muted">${t('till.noActivity')}</div>`}
         </div>
       </div>
       ${nav('shift')}`;
   }
 
-  function logLabel(a) {
-    return ({
-      'pos.order.open': 'فتح طلب', 'pos.line.add': 'إضافة صنف', 'pos.line.edit': 'تعديل سطر',
-      'pos.line.void': 'حذف سطر', 'pos.discount': 'خصم', 'pos.order.move': 'نقل طلب',
-      'pos.order.merge': 'دمج طلب', 'pos.send': 'إرسال للمطبخ', 'pos.order.close': 'تحصيل',
-      'pos.order.void': 'إلغاء طلب', 'pos.ticket.reprint': 'إعادة طباعة تذكرة',
-      'pos.shift.open': 'فتح وردية', 'pos.shift.close': 'تقفيل وردية', 'pos.pin.set': 'تغيير رمز',
-    }[a] || a);
-  }
+  const LOG_KEYS = {
+    'pos.order.open': 'till.log.open', 'pos.line.add': 'till.log.lineAdd', 'pos.line.edit': 'till.log.lineEdit',
+    'pos.line.void': 'till.log.lineVoid', 'pos.discount': 'till.log.discount', 'pos.order.move': 'till.log.move',
+    'pos.order.merge': 'till.log.merge', 'pos.send': 'till.log.send', 'pos.order.close': 'till.log.close',
+    'pos.order.void': 'till.log.void', 'pos.ticket.reprint': 'till.log.reprint',
+    'pos.shift.open': 'till.log.shiftOpen', 'pos.shift.close': 'till.log.shiftClose', 'pos.pin.set': 'till.log.pin',
+  };
+  function logLabel(a) { return LOG_KEYS[a] ? t(LOG_KEYS[a]) : a; }
 
   // ---------------------------------------------------------------- sheets
   function sheetHtml() {
@@ -517,50 +514,50 @@
       const l = (S.order.lines || []).find((x) => x.id === s.id) || {};
       return `<div class="sheet" data-act="closeSheet"><div class="box" data-stop="1">
         <h3>${esc(l.name || '')}</h3>
-        <input id="lineNote" placeholder="ملاحظة على السطر (بدون بصل...)" value="${esc(l.note || '')}">
+        <input id="lineNote" placeholder="${t('till.lineNote')}" value="${esc(l.note || '')}">
         <div class="row2">
-          <button class="btn" data-act="saveNote" data-id="${esc(l.id)}">حفظ الملاحظة</button>
-          <button class="btn danger" data-act="voidSheet" data-id="${esc(l.id)}">حذف السطر</button>
+          <button class="btn" data-act="saveNote" data-id="${esc(l.id)}">${t('till.saveNote')}</button>
+          <button class="btn danger" data-act="voidSheet" data-id="${esc(l.id)}">${t('till.voidLine')}</button>
         </div>
       </div></div>`;
     }
     if (s.kind === 'void') {
       return `<div class="sheet" data-act="closeSheet"><div class="box" data-stop="1">
-        <h3>حذف سطر — موافقة مشرف</h3>
-        <input id="voidReason" placeholder="سبب الحذف" value="${esc(s.reason || '')}">
-        <input id="voidPin" inputmode="numeric" maxlength="8" placeholder="رمز المشرف">
-        <button class="btn danger" style="width:100%" data-act="doVoid" data-id="${esc(s.id)}">تأكيد الحذف</button>
+        <h3>${t('till.voidLineTitle')}</h3>
+        <input id="voidReason" placeholder="${t('till.voidReason')}" value="${esc(s.reason || '')}">
+        <input id="voidPin" inputmode="numeric" maxlength="8" placeholder="${t('till.managerPin')}">
+        <button class="btn danger" style="width:100%" data-act="doVoid" data-id="${esc(s.id)}">${t('till.confirmVoid')}</button>
       </div></div>`;
     }
     if (s.kind === 'discount') {
       return `<div class="sheet" data-act="closeSheet"><div class="box" data-stop="1">
-        <h3>خصم — موافقة مشرف</h3>
-        <input id="discVal" inputmode="decimal" placeholder="قيمة الخصم" value="${esc(s.value || '')}">
+        <h3>${t('till.discountTitle')}</h3>
+        <input id="discVal" inputmode="decimal" placeholder="${t('till.discountValue')}" value="${esc(s.value || '')}">
         <div class="row2" style="margin-bottom:8px">
-          <button class="btn sm ${s.mode === 'percent' ? 'primary' : ''}" data-act="discMode" data-mode="percent">نسبة %</button>
-          <button class="btn sm ${s.mode === 'amount' ? 'primary' : ''}" data-act="discMode" data-mode="amount">مبلغ</button>
+          <button class="btn sm ${s.mode === 'percent' ? 'primary' : ''}" data-act="discMode" data-mode="percent">${t('till.percent')}</button>
+          <button class="btn sm ${s.mode === 'amount' ? 'primary' : ''}" data-act="discMode" data-mode="amount">${t('till.amount')}</button>
         </div>
-        <input id="discPin" inputmode="numeric" maxlength="8" placeholder="رمز المشرف">
-        <button class="btn primary" style="width:100%" data-act="doDiscount">تطبيق الخصم</button>
+        <input id="discPin" inputmode="numeric" maxlength="8" placeholder="${t('till.managerPin')}">
+        <button class="btn primary" style="width:100%" data-act="doDiscount">${t('till.applyDiscount')}</button>
       </div></div>`;
     }
     if (s.kind === 'move') {
       const busyIds = (S.board.orders || []).filter((o) => o.id !== S.order.id);
       return `<div class="sheet" data-act="closeSheet"><div class="box" data-stop="1">
-        <h3>نقل الطلب لطاولة</h3>
+        <h3>${t('till.moveTitle')}</h3>
         <div class="grid">
-          ${(S.board.tables || []).filter((t) => !t.order_id).map((t) => `<button class="tile" data-act="doMove" data-id="${esc(t.table_id)}"><b>${esc(t.code)}</b><span>${esc(t.area || '')}</span></button>`).join('') || '<div class="muted">مفيش طاولات فاضية</div>'}
+          ${(S.board.tables || []).filter((t) => !t.order_id).map((t) => `<button class="tile" data-act="doMove" data-id="${esc(t.table_id)}"><b>${esc(t.code)}</b><span>${esc(t.area || '')}</span></button>`).join('') || `<div class="muted">${t('till.noFreeTables')}</div>`}
         </div>
-        <h3 style="margin-top:12px">أو دمج في طلب مفتوح</h3>
-        ${busyIds.map((o) => `<button class="btn ghost" style="width:100%;margin-bottom:6px" data-act="doMerge" data-id="${esc(o.id)}">#${esc(o.order_no)} · ${money(o.total)}${o.table_code ? ' · ' + esc(o.table_code) : ''}</button>`).join('') || '<div class="muted">مفيش طلبات تانية</div>'}
+        <h3 style="margin-top:12px">${t('till.orMerge')}</h3>
+        ${busyIds.map((o) => `<button class="btn ghost" style="width:100%;margin-bottom:6px" data-act="doMerge" data-id="${esc(o.id)}">#${esc(o.order_no)} · ${money(o.total)}${o.table_code ? ' · ' + esc(o.table_code) : ''}</button>`).join('') || `<div class="muted">${t('till.noOtherOrders')}</div>`}
       </div></div>`;
     }
     if (s.kind === 'variant') {
       return `<div class="sheet" data-act="closeSheet"><div class="box" data-stop="1">
         <h3>${esc(s.item.name)}</h3>
-        <div class="muted" style="margin-bottom:8px">اختار الحجم</div>
+        <div class="muted" style="margin-bottom:8px">${t('till.chooseSize')}</div>
         ${(s.item.variants || []).map((v) => `<button class="btn" style="width:100%;margin-bottom:8px" data-act="pickVariant" data-id="${esc(v.id)}">${esc(v.name)}</button>`).join('')}
-        <button class="btn ghost" style="width:100%" data-act="closeSheet">إلغاء</button>
+        <button class="btn ghost" style="width:100%" data-act="closeSheet">${t('till.cancel')}</button>
       </div></div>`;
     }
     if (s.kind === 'mods') {
@@ -569,7 +566,7 @@
       return `<div class="sheet" data-act="closeSheet"><div class="box" data-stop="1">
         <h3>${esc(it.name)}</h3>
         ${(it.groups || []).map((g) => `<div style="margin-bottom:10px">
-          <div class="muted">${esc(g.name)}${g.required ? ' · مطلوب' : ''}${g.max_select > 1 ? ' · حتى ' + g.max_select : ''}</div>
+          <div class="muted">${esc(g.name)}${g.required ? ' ' + t('till.required') : ''}${g.max_select > 1 ? ' ' + t('till.upTo') + ' ' + g.max_select : ''}</div>
           <div class="chips" style="flex-wrap:wrap">
             ${(g.modifiers || []).map((m) => {
               const on = (chosen[g.id] || []).indexOf(m.id) >= 0;
@@ -577,8 +574,8 @@
             }).join('')}
           </div>
         </div>`).join('')}
-        <input id="modNote" placeholder="ملاحظة (اختياري)" value="${esc(S.mods.note || '')}">
-        <button class="btn primary" style="width:100%" data-act="doAddItem">إضافة للطلب</button>
+        <input id="modNote" placeholder="${t('till.noteOptional')}" value="${esc(S.mods.note || '')}">
+        <button class="btn primary" style="width:100%" data-act="doAddItem">${t('till.addToOrder')}</button>
       </div></div>`;
     }
     if (s.kind === 'pay') {
@@ -586,20 +583,20 @@
       const due = Number(o.total) - S.pay.split.reduce((a, p) => a + Number(p.amount || 0), 0);
       const quick = [Math.ceil(due), 100, 200, 500, 1000].filter((v, i, a) => v > 0 && a.indexOf(v) === i);
       return `<div class="sheet" data-act="closeSheet"><div class="box" data-stop="1">
-        <h3>تحصيل ${money(o.total)}</h3>
+        <h3>${t('till.charge')} ${money(o.total)}</h3>
         <div class="row2" style="margin-bottom:8px">
-          <button class="btn ${S.pay.method === 'cash' ? 'primary' : ''}" data-act="payMethod" data-method="cash">نقدي</button>
-          <button class="btn ${S.pay.method === 'card' ? 'primary' : ''}" data-act="payMethod" data-method="card">كارت</button>
-          <button class="btn ${S.pay.method === 'wallet' ? 'primary' : ''}" data-act="payMethod" data-method="wallet">محفظة</button>
+          <button class="btn ${S.pay.method === 'cash' ? 'primary' : ''}" data-act="payMethod" data-method="cash">${t('till.cash')}</button>
+          <button class="btn ${S.pay.method === 'card' ? 'primary' : ''}" data-act="payMethod" data-method="card">${t('till.card')}</button>
+          <button class="btn ${S.pay.method === 'wallet' ? 'primary' : ''}" data-act="payMethod" data-method="wallet">${t('till.wallet')}</button>
         </div>
-        <input id="payAmount" inputmode="decimal" placeholder="المبلغ" value="${esc(S.pay.amount || due.toFixed(2))}">
+        <input id="payAmount" inputmode="decimal" placeholder="${t('till.amountField')}" value="${esc(S.pay.amount || due.toFixed(2))}">
         ${S.pay.method === 'cash' ? `<div class="chips">${quick.map((v) => `<button data-act="payQuick" data-v="${v}">${money(v)}</button>`).join('')}</div>` : ''}
-        ${S.pay.split.length ? `<div class="muted">مسجل: ${S.pay.split.map((p) => p.method + ' ' + money(p.amount)).join(' + ')}</div>` : ''}
+        ${S.pay.split.length ? `<div class="muted">${t('till.recorded')} ${S.pay.split.map((p) => p.method + ' ' + money(p.amount)).join(' + ')}</div>` : ''}
         <div class="row2" style="margin-top:8px">
-          <button class="btn ghost" data-act="payAdd" ${due <= 0.009 ? 'disabled' : ''}>إضافة دفعة</button>
-          <button class="btn primary" data-act="payFinish" ${due <= 0.009 ? '' : 'disabled'}>تم التحصيل</button>
+          <button class="btn ghost" data-act="payAdd" ${due <= 0.009 ? 'disabled' : ''}>${t('till.addPayment')}</button>
+          <button class="btn primary" data-act="payFinish" ${due <= 0.009 ? '' : 'disabled'}>${t('till.paid')}</button>
         </div>
-        ${S.pay.method === 'cash' && Number(S.pay.amount) > due ? `<div class="muted" style="margin-top:8px">الباقي للعميل: <b>${money(Number(S.pay.amount) - due)}</b></div>` : ''}
+        ${S.pay.method === 'cash' && Number(S.pay.amount) > due ? `<div class="muted" style="margin-top:8px">${t('till.change')} <b>${money(Number(S.pay.amount) - due)}</b></div>` : ''}
       </div></div>`;
     }
     return '';
@@ -715,7 +712,7 @@
       await guard(async () => {
         S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/lines/${el.dataset.id}/void`,
           { method: 'POST', body: JSON.stringify({ reason, manager_pin }) });
-        S.sheet = null; toast('تم حذف السطر'); render();
+        S.sheet = null; toast(t('till.lineVoided')); render();
       });
     },
     discount() { S.sheet = { kind: 'discount', mode: 'percent', value: '' }; render(); },
@@ -726,38 +723,38 @@
       const body = S.sheet.mode === 'percent' ? { percent: Number(value), manager_pin } : { amount: Number(value), manager_pin };
       await guard(async () => {
         S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/discount`, { method: 'POST', body: JSON.stringify(body) });
-        S.sheet = null; toast('تم تطبيق الخصم'); render();
+        S.sheet = null; toast(t('till.discountApplied')); render();
       });
     },
     moveSheet() { S.sheet = { kind: 'move' }; render(); },
     async doMove(el) {
       await guard(async () => {
         S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/move`, { method: 'POST', body: JSON.stringify({ table_id: el.dataset.id }) });
-        S.sheet = null; toast('تم نقل الطلب'); render();
+        S.sheet = null; toast(t('till.orderMoved')); render();
       });
     },
     async doMerge(el) {
       await guard(async () => {
         S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/merge`, { method: 'POST', body: JSON.stringify({ into_order_id: el.dataset.id }) });
-        S.sheet = null; toast('تم الدمج'); render();
+        S.sheet = null; toast(t('till.merged')); render();
       });
     },
     async send() {
       await guard(async () => {
         const out = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/send`, { method: 'POST' });
         S.order = out.order;
-        toast(`تم إرسال ${out.tickets.length} تذكرة للمطبخ`);
+        toast(t('till.sentTickets', { n: out.tickets.length }));
         render();
       });
     },
     async voidOrder() {
       const closed = S.order && S.order.status === 'closed';
-      const reason = prompt(closed ? 'سبب المرتجع؟' : 'سبب إلغاء الطلب؟') || '';
+      const reason = prompt(closed ? t('till.refundReason') : t('till.voidReasonQ')) || '';
       if (!reason) return;
-      const manager_pin = prompt('رمز المشرف؟') || '';
+      const manager_pin = prompt(t('till.managerPinQ')) || '';
       await guard(async () => {
         await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/void`, { method: 'POST', body: JSON.stringify({ reason, manager_pin }) });
-        S.order = null; S.view = 'board'; await loadBoard(); toast(closed ? 'تم المرتجع ورجعت الكميات للمخزن' : 'تم إلغاء الطلب'); render();
+        S.order = null; S.view = 'board'; await loadBoard(); toast(closed ? t('till.refunded') : t('till.orderVoided')); render();
       });
     },
     paySheet() { S.sheet = { kind: 'pay' }; S.pay = { method: 'cash', amount: '', tendered: '', split: [] }; render(); },
@@ -779,7 +776,7 @@
         const out = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/close`, { method: 'POST', body: JSON.stringify({ payments }) });
         S.sheet = null;
         S.order = out;
-        toast(out.change > 0 ? `تم التحصيل · الباقي ${money(out.change)}` : 'تم التحصيل');
+        toast(out.change > 0 ? t('till.paidWithChange', { x: money(out.change) }) : t('till.paid'));
         S.view = 'board'; S.order = null;
         await loadBoard(); render();
       });
@@ -788,15 +785,15 @@
       const v = (document.getElementById('float') || {}).value || '0';
       guard(async () => {
         await call(`/v1/c/${S.companyId}/pos/shift/open`, { method: 'POST', body: JSON.stringify({ branch_id: S.branchId, opening_float: Number(v) || 0 }) });
-        await loadShift(); await loadBoard(); toast('تم فتح الوردية'); render();
+        await loadShift(); await loadBoard(); toast(t('till.shiftOpened')); render();
       });
     },
     async closeShift() {
       const counted = (document.getElementById('counted') || {}).value || '';
-      if (counted === '') return toast('اكتب النقدية المعدودة');
+      if (counted === '') return toast(t('till.enterCounted'));
       await guard(async () => {
         S.shiftResult = await call(`/v1/c/${S.companyId}/pos/shift/close`, { method: 'POST', body: JSON.stringify({ branch_id: S.branchId, counted_cash: Number(counted) || 0 }) });
-        await loadShift(); await loadLog(); toast('تم تقفيل الوردية'); render();
+        await loadShift(); await loadLog(); toast(t('till.shiftClosed')); render();
       });
     },
     async printTicket(el) {
@@ -808,7 +805,7 @@
     async reprintTicket(el) {
       await guard(async () => {
         await call(`/v1/c/${S.companyId}/pos/tickets/${el.dataset.id}/reprint`, { method: 'POST' });
-        await loadTickets(); toast('التذكرة رجعت للطابور'); render();
+        await loadTickets(); toast(t('till.ticketBack')); render();
       });
     },
     closeSheet() { S.sheet = null; render(); },
@@ -823,8 +820,8 @@
     async pinCreate() {
       const a = (document.getElementById('pinNew') || {}).value || '';
       const b = (document.getElementById('pinNew2') || {}).value || '';
-      if (!/^\d{4,8}$/.test(a)) { S.pin.error = 'الرمز لازم يكون من 4 لـ 8 أرقام'; return render(); }
-      if (a !== b) { S.pin.error = 'الرمزين مش متطابقين'; return render(); }
+      if (!/^\d{4,8}$/.test(a)) { S.pin.error = t('till.pinLength'); return render(); }
+      if (a !== b) { S.pin.error = t('till.pinMismatch'); return render(); }
       await guard(async () => {
         await call(`/v1/c/${S.companyId}/pos/pin`, { method: 'POST', body: JSON.stringify({ pin: a }) });
         S.pin = { has: true, manager: true, ok: true, entry: '', confirm: '', stage: 'verify', error: '', busy: false };
@@ -845,7 +842,7 @@
         S.view = 'board';
         await loadBoard(); render();
       } catch (e) {
-        S.pin.entry = ''; S.pin.error = 'الرمز غلط'; render();
+        S.pin.entry = ''; S.pin.error = t('till.pinWrong'); render();
       }
     });
   }
@@ -889,7 +886,7 @@
     } catch (e) {
       // one automatic retry: the first call after a quiet spell wakes the API
       await new Promise((r) => setTimeout(r, 1200));
-      try { await attempt(); } catch (e2) { S.loading = false; S.loadError = (e2 && e2.message) || 'تعذر الوصول للسيرفر'; render(); return; }
+      try { await attempt(); } catch (e2) { S.loading = false; S.loadError = (e2 && e2.message) || t('till.serverDown'); render(); return; }
     }
     S.loading = false;
     // a re-mount after the PIN was accepted lands on the cashier home
