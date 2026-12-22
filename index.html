@@ -420,13 +420,14 @@ body.setup-on{overflow:hidden}
 #pinEye svg{width:21px;height:21px;stroke:#7d8b99;fill:none;stroke-width:1.7}
 #pinEye.on svg{stroke:var(--gold-lt)}
 .pin-msg{min-height:20px;font-size:12.5px;color:#ffb4a8;margin-bottom:8px}
-.pin-body{display:flex;flex-direction:row;gap:10px;align-items:stretch;direction:ltr}
+.pin-body{display:flex;flex-direction:column;gap:10px;direction:ltr}
 .pin-pad{flex:1 1 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .pin-key-btn{padding:16px 0;font:inherit;font-size:19px;font-weight:700;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;cursor:pointer}
 .pin-key-btn:active{background:rgba(255,255,255,.14)}
 .pin-key-btn.del{font-size:17px}
 .pin-key-btn.go{font-size:13px;font-weight:700;background:rgba(200,162,74,.22);border-color:rgba(200,162,74,.5);color:#f0d9a8}
-.pin-break{width:84px;align-self:flex-end;min-height:116px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:14px;color:rgba(255,255,255,.82);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pin-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pin-break{width:auto;min-height:50px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:14px;color:rgba(255,255,255,.82);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .pin-break:active{background:rgba(255,255,255,.14)}
 
 /* cashier home: who is signed in, the way in, then the shift */
@@ -555,9 +556,9 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="i18n.js?v=1797928698486"></script>
-<script src="api.js?v=1797928698486"></script>
-<script src="pos.js?v=1797928698486"></script>
+<script src="i18n.js?v=1797928842287"></script>
+<script src="api.js?v=1797928842287"></script>
+<script src="pos.js?v=1797928842287"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -746,8 +747,10 @@ function tillPinPad(msg) {
       <div class="pin-body">
         <div id="pinPad" class="pin-pad">${PIN_KEYS.map((k) =>
           `<button data-k="${k}" class="pin-key-btn${k === '⌫' ? ' del' : ''}${k === '↵' ? ' go' : ''}">${k === '↵' ? 'دخول' : k}</button>`).join('')}</div>
-        <button id="pinBreak" class="pin-break" type="button">استراحة</button>
-        <button id="pinPw" class="pin-break" type="button" style="margin-top:10px" data-i18n="till.usePassword">الدخول بكلمة المرور</button>
+        <div class="pin-actions">
+          <button id="pinBreak" class="pin-break" type="button">استراحة</button>
+          <button id="pinPw" class="pin-break" type="button" data-i18n="till.usePassword">الدخول بكلمة المرور</button>
+        </div>
       </div>
     </div>`;
     document.body.appendChild(el);
