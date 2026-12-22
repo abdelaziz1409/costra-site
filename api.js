@@ -42,6 +42,10 @@
         res = await fetch((cfg.api || '') + path, opts);
       }
     } catch (netErr) {
+      // an expired session is not a network problem: hand it up as itself, so the app
+      // stops retrying and shows the sign-in card while the local database and the
+      // queue stay where they are
+      if (netErr && (netErr.code === 'session_expired' || netErr.status === 401)) throw netErr;
       // a dropped connection or a sleeping instance is not something to show in English
       console.warn('[costra] network', netErr && netErr.message);
       const e = new Error('مش قادر أجيب البيانات، حاول تاني');
