@@ -392,7 +392,7 @@
           ${i.photo_url
             ? `<img class="ph" src="${esc(i.photo_url)}" alt="" loading="lazy">`
             : `<span class="ph empty" aria-hidden="true">${esc((i.name || '؟').trim().charAt(0))}</span>`}
-          <b>${esc(i.name)}</b><span>${money(i.price)}</span>${i.groups && i.groups.length ? '<span>+ إضافات</span>' : ''}
+          <b>${esc(i.name)}</b><span>${money(i.price)}</span>${i.groups && i.groups.length ? '<span>+ إضافات</span>' : ''}${i.variants && i.variants.length > 1 ? `<span>${i.variants.length} أحجام</span>` : ''}
         </button>`).join('')}
       </div>` : `<div class="card muted">مفيش أصناف. ضيف أصناف من شاشة الأصناف الأول.</div>`}
       <div class="card" style="margin-top:12px">
@@ -423,14 +423,14 @@
           <div class="grand"><span>الإجمالي</span><b>${money(o.total)}</b></div>
         </div>
         <div class="row2" style="margin-top:10px">
-          <button class="btn warn" data-act="discount">خصم</button>
-          <button class="btn ghost" data-act="moveSheet">نقل / دمج</button>
+          ${o.status === 'closed' ? '' : `<button class="btn warn" data-act="discount">خصم</button>
+          <button class="btn ghost" data-act="moveSheet">نقل / دمج</button>`}
         </div>
-        <div class="row2" style="margin-top:8px">
+        ${o.status === 'closed' ? '' : `<div class="row2" style="margin-top:8px">
           <button class="btn" data-act="send" ${live.some((l) => l.status === 'new') ? '' : 'disabled'}>إرسال للمطبخ</button>
           <button class="btn primary" data-act="paySheet" ${live.length ? '' : 'disabled'}>دفع ${money(o.total)}</button>
-        </div>
-        <button class="btn danger" style="width:100%;margin-top:8px" data-act="voidOrder">إلغاء الطلب بالكامل</button>
+        </div>`}
+        <button class="btn danger" style="width:100%;margin-top:8px" data-act="voidOrder">${o.status === 'closed' ? 'مرتجع — إلغاء بعد التحصيل' : 'إلغاء الطلب بالكامل'}</button>
       </div>
       ${nav('board')}`;
   }
@@ -555,6 +555,14 @@
         ${busyIds.map((o) => `<button class="btn ghost" style="width:100%;margin-bottom:6px" data-act="doMerge" data-id="${esc(o.id)}">#${esc(o.order_no)} · ${money(o.total)}${o.table_code ? ' · ' + esc(o.table_code) : ''}</button>`).join('') || '<div class="muted">مفيش طلبات تانية</div>'}
       </div></div>`;
     }
+    if (s.kind === 'variant') {
+      return `<div class="sheet" data-act="closeSheet"><div class="box" data-stop="1">
+        <h3>${esc(s.item.name)}</h3>
+        <div class="muted" style="margin-bottom:8px">اختار الحجم</div>
+        ${(s.item.variants || []).map((v) => `<button class="btn" style="width:100%;margin-bottom:8px" data-act="pickVariant" data-id="${esc(v.id)}">${esc(v.name)}</button>`).join('')}
+        <button class="btn ghost" style="width:100%" data-act="closeSheet">إلغاء</button>
+      </div></div>`;
+    }
     if (s.kind === 'mods') {
       const it = S.mods.item;
       const chosen = S.mods.chosen;
@@ -646,11 +654,25 @@
     async addItem(el) {
       const item = (S.menu.items || []).find((i) => i.id === el.dataset.id);
       if (!item) return;
-      if ((item.groups || []).length) { S.mods = { item, chosen: {}, note: '' }; S.sheet = { kind: 'mods' }; render(); return; }
+      const vars = item.variants || [];
+      // the variant carries the recipe, so a item with sizes asks which one first
+      if (vars.length > 1) { S.sheet = { kind: 'variant', item }; render(); return; }
+      const variantId = vars.length ? vars[0].id : (item.base_variant_id || null);
+      if ((item.groups || []).length) { S.mods = { item, variantId, chosen: {}, note: '' }; S.sheet = { kind: 'mods' }; render(); return; }
       await guard(async () => {
         S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/lines`,
-          { method: 'POST', body: JSON.stringify({ item_id: item.id, qty: 1 }) });
+          { method: 'POST', body: JSON.stringify({ item_id: item.id, qty: 1, variant_id: variantId || undefined }) });
         render();
+      });
+    },
+    async pickVariant(el) {
+      const item = S.sheet.item;
+      const variantId = el.dataset.id;
+      if ((item.groups || []).length) { S.mods = { item, variantId, chosen: {}, note: '' }; S.sheet = { kind: 'mods' }; render(); return; }
+      await guard(async () => {
+        S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/lines`,
+          { method: 'POST', body: JSON.stringify({ item_id: item.id, qty: 1, variant_id: variantId }) });
+        S.sheet = null; render();
       });
     },
     modToggle(el) {
@@ -671,7 +693,7 @@
       for (const g of Object.keys(S.mods.chosen)) for (const id of S.mods.chosen[g]) mods.push({ id });
       await guard(async () => {
         S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/lines`,
-          { method: 'POST', body: JSON.stringify({ item_id: S.mods.item.id, qty: 1, note: S.mods.note || undefined, modifiers: mods }) });
+          { method: 'POST', body: JSON.stringify({ item_id: S.mods.item.id, qty: 1, variant_id: S.mods.variantId || undefined, note: S.mods.note || undefined, modifiers: mods }) });
         S.sheet = null; S.mods = null; render();
       });
     },
@@ -729,12 +751,13 @@
       });
     },
     async voidOrder() {
-      const reason = prompt('سبب إلغاء الطلب؟') || '';
+      const closed = S.order && S.order.status === 'closed';
+      const reason = prompt(closed ? 'سبب المرتجع؟' : 'سبب إلغاء الطلب؟') || '';
       if (!reason) return;
       const manager_pin = prompt('رمز المشرف؟') || '';
       await guard(async () => {
         await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}/void`, { method: 'POST', body: JSON.stringify({ reason, manager_pin }) });
-        S.order = null; S.view = 'board'; await loadBoard(); toast('تم إلغاء الطلب'); render();
+        S.order = null; S.view = 'board'; await loadBoard(); toast(closed ? 'تم المرتجع ورجعت الكميات للمخزن' : 'تم إلغاء الطلب'); render();
       });
     },
     paySheet() { S.sheet = { kind: 'pay' }; S.pay = { method: 'cash', amount: '', tendered: '', split: [] }; render(); },
