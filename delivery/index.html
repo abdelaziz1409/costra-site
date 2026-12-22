@@ -161,7 +161,7 @@ h1{font-size:17px;margin:0 0 4px}
     if (!S.sheet) return '';
     const o = S.sheet;
     return `<div style="position:fixed;inset:0;background:rgba(4,10,18,.72);display:flex;align-items:flex-end;z-index:20" data-close="1">
-      <div style="width:100%;max-width:520px;margin:0 auto;background:var(--navy2);border-radius:18px 18px 0 0;padding:18px" onclick="event.stopPropagation()">
+      <div data-stop="1" style="width:100%;max-width:520px;margin:0 auto;background:var(--navy2);border-radius:18px 18px 0 0;padding:18px">
         <h2 style="margin:0 0 6px">تسليم طلب #${esc(o.order_no)}</h2>
         <div class="muted">المطلوب تحصيله ${money(o.total)}</div>
         <input id="collected" inputmode="decimal" value="${money(o.total)}" style="width:100%;margin-top:10px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#0b1b2b;font:inherit;font-size:17px;text-align:center">
@@ -178,8 +178,9 @@ h1{font-size:17px;margin:0 0 4px}
   }
 
   document.addEventListener('click', async (e) => {
-    const t = e.target.closest('button, [data-close]');
+    const t = e.target.closest('button, [data-close], [data-stop]');
     if (!t) return;
+    if (t.dataset.stop !== undefined) return;   // a click inside the sheet is not a close
     if (t.dataset.d !== undefined) { if (S.pin.length < 8) S.pin += t.dataset.d; S.err = ''; render(); return; }
     if (t.dataset.del !== undefined) { S.pin = S.pin.slice(0, -1); render(); return; }
     if (t.dataset.go !== undefined) { await login(); return; }
