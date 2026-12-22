@@ -132,6 +132,7 @@
     'drawer.money': ['المالية', 'Finance'],
     'drawer.sales': ['المبيعات', 'Sales'],
     'drawer.till': ['الكاشير', 'Cashier'],
+    'drawer.delivery': ['التوصيل', 'Delivery'],
     'drawer.salesImport': ['استيراد مبيعات', 'Sales import'],
     'drawer.salesReports': ['تقارير المبيعات', 'Sales reports'],
     'drawer.stock': ['المخزون', 'Stock'],

@@ -80,8 +80,27 @@ td.num,th.num{font-variant-numeric:tabular-nums}
     catch (e) { $('#err').textContent = e.message || String(e); throw e; }
   }
 
+  // This screen hands cash to drivers, so it opens for a manager only. The rule is
+  // the app's own: the settings section, edit. It fails closed - if the role cannot
+  // be read, the page refuses instead of falling through to rendering.
+  async function canManage() {
+    try {
+      const sess = await A().session();
+      const ms = (sess && sess.memberships) || [];
+      return ms.some((m) => m && m.sections && m.sections.settings === 'edit');
+    } catch (e) { return false; }
+  }
+
   async function boot() {
     if (!A() || !A().isLoggedIn()) { location.replace('index.html'); return; }
+    if (!(await canManage())) {
+      $('#company').outerHTML = '';
+      $('#branch').outerHTML = '';
+      $('.wrap').innerHTML = '<div class="card"><h2>الشاشة دي للمدير بس</h2>'
+        + '<div class="muted">تسليم النقد للسائقين وتقرير اليوم بيتفتحوا لصاحب صلاحية الإعدادات (تعديل). '
+        + 'لو محتاجها، اطلب من مدير النظام يوسّع صلاحيتك.</div></div>';
+      return;
+    }
     const snap = await A().bootstrap();
     const companies = snap.companies || [];
     const allBranches = snap.branches || [];

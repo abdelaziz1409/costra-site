@@ -555,9 +555,9 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="i18n.js?v=1797928408492"></script>
-<script src="api.js?v=1797928408492"></script>
-<script src="pos.js?v=1797928408492"></script>
+<script src="i18n.js?v=1797928698486"></script>
+<script src="api.js?v=1797928698486"></script>
+<script src="pos.js?v=1797928698486"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -6150,6 +6150,7 @@ const DW_GROUPS = [
   { items: [{ label: 'drawer.dashboard', ic: 'dash', page: 'dashboard' }] },
   { key: 'sales', label: 'drawer.sales', ic: 'activity', items: [
     { label: 'drawer.till', ic: 'till', pos: true },
+    { label: 'drawer.delivery', ic: 'trans', href: 'delivery-admin.html', manage: true },
     { label: 'drawer.sales', ic: 'activity', page: 'sales' },
     { label: 'drawer.salesImport', ic: 'trans', page: 'import' },
     { label: 'drawer.salesReports', ic: 'reports', page: 'salesrep' },
@@ -6195,7 +6196,7 @@ let DW_OPEN = null;
 function dwGroups() {
   // keep only what this user may actually open; a group with nothing left disappears
   return DW_GROUPS.map((g) => {
-    const items = g.items.filter((it) => it.out || it.pos || pageAllowed(it.page));
+    const items = g.items.filter((it) => it.out || it.pos || (it.manage ? canManage() : pageAllowed(it.page)));
     return { ...g, items };
   }).filter((g) => g.items.length);
 }
@@ -6206,13 +6207,13 @@ function renderDrawer() {
   const here = UI.page || 'dashboard';
   list.innerHTML = groups.map((g) => {
     if (!g.key) {
-      return g.items.map((it) => `<button class="dw-item" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}">${dwI(it.ic)}<span>${t(it.label)}</span></button>`).join('');
+      return g.items.map((it) => `<button class="dw-item" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}" data-href="${it.href || ''}">${dwI(it.ic)}<span>${t(it.label)}</span></button>`).join('');
     }
     const open = DW_OPEN === g.key;
     const active = g.items.some((it) => it.page === here);
     const head = `<button class="dw-grp${open ? ' open' : ''}${active ? ' active' : ''}" data-grp="${g.key}">${dwI(g.ic)}<span>${t(g.label)}</span><i class="chev"></i></button>`;
     const kids = open
-      ? `<div class="dw-kids">${g.items.map((it) => `<button class="dw-item dw-kid${it.page === here ? ' on' : ''}" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}"><span>${t(it.label)}</span></button>`).join('')}</div>`
+      ? `<div class="dw-kids">${g.items.map((it) => `<button class="dw-item dw-kid${it.page === here ? ' on' : ''}" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}" data-href="${it.href || ''}"><span>${t(it.label)}</span></button>`).join('')}</div>`
       : '';
     return head + kids;
   }).join('');
@@ -6225,6 +6226,7 @@ function renderDrawer() {
       if (b.dataset.dw === '__modules') { closeDrawer(); showModules(); return; }
       if (b.dataset.out === '1') { closeDrawer(); lockApp(); return; }
       if (b.dataset.pos === '1') { closeDrawer(); openModule('pos'); return; }
+      if (b.dataset.href) { closeDrawer(); location.href = b.dataset.href; return; }
       const pg = b.dataset.dw;
       closeDrawer();
       if (pg === 'sales' || pg === 'items' || pg === 'materials' || pg === 'dashboard') UI.module = 'costing';
