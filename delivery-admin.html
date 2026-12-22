@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b2b">
+<title>كوسترا — الدليفري</title>
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32">
+<style>
+:root{--navy:#0b1b2b;--navy2:#122a40;--line:rgba(255,255,255,.12);--gold:#e0b34a;--ink:#eaf0f6;--muted:rgba(234,240,246,.62);--bad:#ff9b8a;--good:#5fd39a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:radial-gradient(120% 90% at 50% 0%,#16324c 0%,#0b1b2b 58%,#081420 100%);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;min-height:100vh}
+.top{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top img{height:34px}
+.top .grow{flex:1}
+select,input,button{font:inherit}
+select,input{padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}
+select option{background:#122a40;color:#fff}
+input::placeholder{color:rgba(234,240,246,.4)}
+.wrap{max-width:1100px;margin:0 auto;padding:18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer}
+.tabs button.on{background:var(--gold);border-color:var(--gold);color:#0b1b2b;font-weight:700}
+.card{background:var(--navy2);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:15px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:13px}
+.btn{font:inherit;font-weight:700;border-radius:11px;padding:10px 14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#0b1b2b}
+.btn.sm{padding:7px 11px;font-size:13px}
+.btn:disabled{opacity:.5}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12.5px}
+td.num,th.num{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.assigned{color:#ffd88a;border-color:rgba(224,179,74,.5)}
+.tag.out{color:#8fc7ff;border-color:rgba(143,199,255,.5)}
+.tag.delivered{color:var(--good);border-color:rgba(95,211,154,.45)}
+.tag.own{color:var(--good);border-color:rgba(95,211,154,.45)}
+.err{color:var(--bad);margin:8px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}.wrap{padding:12px}}
+.scroll{overflow:auto}
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="assets/costra-lockup.png" alt="Costra">
+  <div class="grow"></div>
+  <select id="company"></select>
+  <select id="branch"></select>
+  <a class="btn sm" href="index.html">التطبيق</a>
+  <a class="btn sm" href="delivery/">شاشة السائق</a>
+</div>
+<div class="wrap">
+  <div class="tabs">
+    <button data-tab="orders" class="on">الطلبات</button>
+    <button data-tab="drivers">السائقون</button>
+    <button data-tab="channels">القنوات</button>
+    <button data-tab="report">التقرير</button>
+  </div>
+  <div id="err" class="err"></div>
+  <div id="view"></div>
+</div>
+<script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"","anon":""};</script>
+<script src="api.js"></script>
+<script>
+(function () {
+  const A = () => window.CostraAPI;
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const when = (iso) => iso ? new Date(iso).toLocaleString('ar-EG', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const S = { tab: 'orders', company: '', branch: '', branches: [], drivers: [], channels: [], orders: [], report: null, from: '', to: '' };
+
+  async function api(path, opts) {
+    try { return await A().api(path, opts || {}); }
+    catch (e) { $('#err').textContent = e.message || String(e); throw e; }
+  }
+
+  async function boot() {
+    if (!A() || !A().isLoggedIn()) { location.replace('index.html'); return; }
+    const snap = await A().bootstrap();
+    const companies = snap.companies || [];
+    const allBranches = snap.branches || [];
+    const cSel = $('#company');
+    cSel.innerHTML = companies.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    S.company = companies[0] ? companies[0].id : '';
+    S.branches = allBranches;
+    const bSel = $('#branch');
+    bSel.innerHTML = `<option value="all">كل الفروع</option>` +
+      allBranches.filter((b) => b.company_id === S.company).map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+    S.branch = allBranches.find((b) => b.company_id === S.company) ? allBranches.find((b) => b.company_id === S.company).id : 'all';
+    bSel.value = S.branch;
+    cSel.onchange = () => {
+      S.company = cSel.value;
+      bSel.innerHTML = `<option value="all">كل الفروع</option>` +
+        S.branches.filter((b) => b.company_id === S.company).map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+      S.branch = S.branches.find((b) => b.company_id === S.company).id;
+      bSel.value = S.branch;
+      load();
+    };
+    bSel.onchange = () => { S.branch = bSel.value; load(); };
+    await load();
+  }
+
+  const qs = () => 'branch_id=' + encodeURIComponent(S.branch) + '&company=' + S.company;
+
+  async function load() {
+    $('#err').textContent = '';
+    if (S.tab === 'orders') {
+      const [o, d] = await Promise.all([
+        api(`/v1/c/${S.company}/delivery/orders?${qs()}`),
+        api(`/v1/c/${S.company}/drivers?${qs()}`),
+      ]);
+      S.orders = o.orders || []; S.drivers = d.drivers || [];
+      renderOrders();
+    } else if (S.tab === 'drivers') {
+      const d = await api(`/v1/c/${S.company}/drivers?${qs()}`);
+      S.drivers = d.drivers || [];
+      renderDrivers();
+    } else if (S.tab === 'channels') {
+      const c = await api(`/v1/c/${S.company}/channels`);
+      S.channels = c.channels || [];
+      renderChannels();
+    } else {
+      const today = new Date().toISOString().slice(0, 10);
+      if (!S.from) S.from = today.slice(0, 8) + '01';
+      if (!S.to) S.to = today;
+      const r = await api(`/v1/c/${S.company}/delivery/report?from=${S.from}&to=${S.to}&${qs()}`);
+      S.report = r;
+      renderReport();
+    }
+  }
+
+  function statusTag(o) {
+    const map = { none: 'من غير سائق', assigned: 'مسند', out: 'خرج', delivered: 'سلّم' };
+    return `<span class="tag ${esc(o.delivery_status)}">${esc(map[o.delivery_status] || o.delivery_status)}</span>`;
+  }
+
+  function renderOrders() {
+    const rows = S.orders.map((o) => `<tr>
+      <td>#${esc(o.order_no)}</td>
+      <td>${esc(o.customer_name || '—')}<div class="muted">${esc(o.customer_phone || '')}</div></td>
+      <td>${esc(o.delivery_address || '—')}</td>
+      <td class="num">${money(o.delivery_fee)}</td>
+      <td class="num">${money(o.total)}</td>
+      <td class="num">${money(o.commission_amount || 0)}</td>
+      <td>${o.driver_name ? esc(o.driver_name) : `<select data-assign="${esc(o.id)}">
+            <option value="">اختار سائق</option>
+            ${S.drivers.filter((d) => d.active).map((d) => `<option value="${esc(d.id)}" ${d.id === o.driver_id ? 'selected' : ''}>${esc(d.name)}${d.on_shift ? '' : ' (خارج الوردية)'}</option>`).join('')}
+          </select>`}</td>
+      <td>${statusTag(o)}</td>
+      <td class="num">${o.out_at ? when(o.out_at) : '—'}</td>
+      <td class="num">${o.delivered_at ? when(o.delivered_at) : '—'}</td>
+    </tr>`).join('');
+    $('#view').innerHTML = `<div class="card">
+      <div class="row"><h2 style="margin:0">طلبات الدليفري المفتوحة</h2><div class="muted">${S.orders.length} طلب</div></div>
+      <div class="scroll" style="margin-top:10px"><table>
+        <thead><tr><th>الطلب</th><th>العميل</th><th>العنوان</th><th class="num">التوصيل</th><th class="num">الإجمالي</th><th class="num">عمولة</th><th>السائق</th><th>الحالة</th><th class="num">خرج</th><th class="num">سلّم</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="10" class="muted">مفيش طلبات دليفري مفتوحة</td></tr>`}</tbody>
+      </table></div>
+    </div>`;
+  }
+
+  function renderDrivers() {
+    const rows = S.drivers.map((d) => `<tr>
+      <td>${esc(d.name)}<div class="muted">${esc(d.branch_name || '')}</div></td>
+      <td class="num" style="direction:ltr;text-align:end">${esc(d.phone || '—')}</td>
+      <td>${d.on_shift ? '<span class="tag own">في الشيفت</span>' : '<span class="tag">خارج الشيفت</span>'}</td>
+      <td class="num">${d.open_deliveries}</td>
+      <td class="num">${money(d.cash_with_driver)}</td>
+      <td>${d.has_pin ? 'مضبوط' : '<span class="muted">مفيش</span>'}</td>
+      <td>
+        <button class="btn sm" data-shift="${esc(d.id)}" data-on="${d.on_shift ? '0' : '1'}">${d.on_shift ? 'إخراج من الشيفت' : 'تشغيل'}</button>
+        <button class="btn sm" data-handover="${esc(d.id)}" ${Number(d.cash_with_driver) > 0 ? '' : 'disabled'}>تسليم نقدية</button>
+        <button class="btn sm" data-pin="${esc(d.id)}">رمز</button>
+      </td>
+    </tr>`).join('');
+    $('#view').innerHTML = `<div class="grid2">
+      <div class="card">
+        <h2>السائقون</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>الاسم</th><th class="num">الهاتف</th><th>الشيفت</th><th class="num">طلبات مفتوحة</th><th class="num">معاه نقدية</th><th>الرمز</th><th></th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="7" class="muted">مفيش سائقين</td></tr>`}</tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>سائق جديد</h2>
+        <div class="grid2" style="grid-template-columns:1fr">
+          <input id="dname" placeholder="الاسم">
+          <input id="dphone" placeholder="الهاتف" inputmode="tel">
+          <input id="dpin" placeholder="رمز من 4 إلى 8 أرقام" inputmode="numeric" maxlength="8">
+          <button class="btn primary" data-add-driver="1">إضافة</button>
+        </div>
+        <div class="muted" style="margin-top:10px">السائق يفتح شاشة السائق برقمه السري. الرمز اللي بتكتبه هنا هو اللي بيفتحها.</div>
+      </div>
+    </div>`;
+  }
+
+  function renderChannels() {
+    const rows = S.channels.map((c) => `<tr>
+      <td>${esc(c.name_ar)}${c.is_own ? ' <span class="tag own">سائقك</span>' : ''}</td>
+      <td>
+        <select data-ctype="${esc(c.id)}">
+          <option value="percent" ${c.commission_type === 'percent' ? 'selected' : ''}>نسبة %</option>
+          <option value="fixed" ${c.commission_type === 'fixed' ? 'selected' : ''}>مبلغ ثابت</option>
+        </select>
+      </td>
+      <td class="num"><input data-cval="${esc(c.id)}" value="${Number(c.commission_value)}" inputmode="decimal" style="width:100px;text-align:center"></td>
+      <td><button class="btn sm primary" data-csave="${esc(c.id)}">حفظ</button></td>
+    </tr>`).join('');
+    $('#view').innerHTML = `<div class="grid2">
+      <div class="card">
+        <h2>قنوات التوصيل وعمولاتها</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>القناة</th><th>نوع العمولة</th><th class="num">القيمة</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>
+        <div class="muted" style="margin-top:10px">العمولة بتتحسب على إجمالي الطلب وقت التقفيل، والطلب بيحفظ الإجمالي والعمولة والصافي كل واحد لوحده.</div>
+      </div>
+      <div class="card">
+        <h2>قناة جديدة</h2>
+        <div class="grid2" style="grid-template-columns:1fr">
+          <input id="cname" placeholder="اسم القناة">
+          <select id="ctype"><option value="percent">نسبة %</option><option value="fixed">مبلغ ثابت</option></select>
+          <input id="cval" placeholder="العمولة" inputmode="decimal">
+          <button class="btn primary" data-add-channel="1">إضافة</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderReport() {
+    const r = S.report || { per_day: [], per_driver: [], per_source: [], cash: [] };
+    const day = r.per_day.map((d) => `<tr><td>${esc(String(d.day).slice(0, 10))}</td><td class="num">${d.deliveries}</td><td class="num">${money(d.gross)}</td><td class="num">${money(d.commission)}</td><td class="num">${money(d.net)}</td><td class="num">${money(d.fees)}</td><td class="num">${d.avg_minutes}</td></tr>`).join('');
+    const drv = r.per_driver.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.deliveries}</td><td class="num">${money(d.gross)}</td><td class="num">${money(d.net)}</td><td class="num">${money(d.collected)}</td><td class="num">${d.avg_minutes}</td></tr>`).join('');
+    const src = r.per_source.map((s) => `<tr><td>${esc(s.name_ar)}${s.is_own ? ' <span class="tag own">سائقك</span>' : ''}</td><td class="num">${s.deliveries}</td><td class="num">${money(s.gross)}</td><td class="num">${money(s.commission)}</td><td class="num">${money(s.net)}</td><td class="num">${money(s.avg_ticket)}</td></tr>`).join('');
+    const cash = r.cash.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${money(c.collected)}</td><td class="num">${money(c.handed_over)}</td><td class="num"><b>${money(c.cash_with_driver)}</b></td></tr>`).join('');
+    $('#view').innerHTML = `<div class="card">
+      <div class="row">
+        <h2 style="margin:0">تقرير الدليفري</h2>
+        <div class="row" style="gap:8px">
+          <input type="date" id="from" value="${esc(S.from)}">
+          <input type="date" id="to" value="${esc(S.to)}">
+          <button class="btn primary sm" data-run="1">اعرض</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>باليوم</h2><div class="scroll"><table><thead><tr><th>اليوم</th><th class="num">طلبات</th><th class="num">إجمالي</th><th class="num">عمولة</th><th class="num">صافي</th><th class="num">رسوم توصيل</th><th class="num">متوسط الدقائق</th></tr></thead><tbody>${day || '<tr><td colspan="7" class="muted">مفيش بيانات</td></tr>'}</tbody></table></div></div>
+      <div class="card"><h2>بالسائق</h2><div class="scroll"><table><thead><tr><th>السائق</th><th class="num">طلبات</th><th class="num">إجمالي</th><th class="num">صافي</th><th class="num">محصّل</th><th class="num">متوسط الدقائق</th></tr></thead><tbody>${drv || '<tr><td colspan="6" class="muted">مفيش بيانات</td></tr>'}</tbody></table></div></div>
+      <div class="card"><h2>بالقناة</h2><div class="scroll"><table><thead><tr><th>القناة</th><th class="num">طلبات</th><th class="num">إجمالي</th><th class="num">عمولة</th><th class="num">صافي</th><th class="num">متوسط الطلب</th></tr></thead><tbody>${src || '<tr><td colspan="6" class="muted">مفيش بيانات</td></tr>'}</tbody></table></div></div>
+      <div class="card"><h2>نقدية مع السائقين</h2><div class="scroll"><table><thead><tr><th>السائق</th><th class="num">محصّل</th><th class="num">سلّم</th><th class="num">معاه</th></tr></thead><tbody>${cash || '<tr><td colspan="4" class="muted">مفيش بيانات</td></tr>'}</tbody></table></div></div>
+    </div>`;
+  }
+
+  document.addEventListener('change', async (e) => {
+    const a = e.target.dataset.assign;
+    if (a && e.target.value) {
+      await api(`/v1/c/${S.company}/pos/orders/${a}/assign`, { method: 'POST', body: JSON.stringify({ driver_id: e.target.value }) });
+      await load();
+    }
+  });
+
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.tab) {
+      S.tab = t.dataset.tab;
+      document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
+      await load(); return;
+    }
+    if (t.dataset.run) { S.from = $('#from').value; S.to = $('#to').value; await load(); return; }
+    if (t.dataset.addDriver) {
+      const name = $('#dname').value.trim(), phone = $('#dphone').value.trim(), pin = $('#dpin').value.trim();
+      if (!name) return;
+      await api(`/v1/c/${S.company}/drivers`, { method: 'POST', body: JSON.stringify({ branch_id: S.branch === 'all' ? (S.branches.find((b) => b.company_id === S.company) || {}).id : S.branch, name, phone, pin }) });
+      await load(); return;
+    }
+    if (t.dataset.shift) {
+      await api(`/v1/c/${S.company}/drivers/${t.dataset.shift}`, { method: 'PATCH', body: JSON.stringify({ on_shift: t.dataset.on === '1' }) });
+      await load(); return;
+    }
+    if (t.dataset.handover) {
+      const v = prompt('المبلغ المستلم؟');
+      if (!v) return;
+      await api(`/v1/c/${S.company}/drivers/${t.dataset.handover}/handover`, { method: 'POST', body: JSON.stringify({ amount: Number(v) }) });
+      await load(); return;
+    }
+    if (t.dataset.pin) {
+      const v = prompt('رمز جديد من 4 إلى 8 أرقام؟');
+      if (!v) return;
+      await api(`/v1/c/${S.company}/drivers/${t.dataset.pin}`, { method: 'PATCH', body: JSON.stringify({ pin: v }) });
+      await load(); return;
+    }
+    if (t.dataset.csave) {
+      const id = t.dataset.csave;
+      const type = document.querySelector(`[data-ctype="${id}"]`).value;
+      const value = Number(document.querySelector(`[data-cval="${id}"]`).value || 0);
+      await api(`/v1/c/${S.company}/channels/${id}`, { method: 'PATCH', body: JSON.stringify({ commission_type: type, commission_value: value }) });
+      await load(); return;
+    }
+    if (t.dataset.addChannel) {
+      const name = $('#cname').value.trim();
+      if (!name) return;
+      await api(`/v1/c/${S.company}/channels`, { method: 'POST', body: JSON.stringify({ name_ar: name, commission_type: $('#ctype').value, commission_value: Number($('#cval').value || 0) }) });
+      await load(); return;
+    }
+  });
+
+  boot().catch((e) => { $('#err').textContent = e.message || String(e); });
+})();
+</script>
+</body>
+</html>
