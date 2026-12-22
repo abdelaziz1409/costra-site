@@ -65,7 +65,42 @@ td.num,th.num{font-variant-numeric:tabular-nums}
   <div id="view"></div>
 </div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"","anon":""};</script>
+<script src="i18n.js"></script>
 <script src="api.js"></script>
+<script>
+(function(){
+  try {
+    var q = new URLSearchParams(location.search);
+    var l = q.get('lang');
+    if (l !== 'ar' && l !== 'en') { try { l = localStorage.getItem('costra_lang'); } catch (e) { l = null; } }
+    if (l === 'ar' || l === 'en') I18N.setLang(l, { silent: true });
+    document.documentElement.lang = I18N.lang();
+    document.documentElement.dir = I18N.lang() === 'ar' ? 'rtl' : 'ltr';
+    // this page builds its views with innerHTML, so the translate pass runs on
+    // whatever is drawn, the same way it does inside the app
+    var paint = function(){
+      try { I18N.apply(document.body); } catch (e) {}
+    };
+    document.addEventListener('DOMContentLoaded', function(){
+      paint();
+    });
+    window.__dlvPaint = paint;
+    // one path for drawing a view: set the markup, then translate what was drawn
+    window.__dlvDraw = function (html) {
+      var v = document.getElementById('view');
+      if (!v) return;
+      v.innerHTML = html;
+      paint();
+    };
+    // one order is not "1 orders": the count is a key with its own singular
+    window.__dlvOrders = function (n) {
+      try { return Number(n) === 1 ? t('dlv.oneOrder') : t('dlv.nOrders', { n: n }); }
+      catch (e) { return String(n); }
+    };
+  } catch (e) {}
+})();
+</script>
+
 <script>
 (function () {
   const A = () => window.CostraAPI;
@@ -124,6 +159,7 @@ td.num,th.num{font-variant-numeric:tabular-nums}
     };
     bSel.onchange = () => { S.branch = bSel.value; load(); };
     await load();
+    if (window.__dlvPaint) window.__dlvPaint();
   }
 
   const qs = () => 'branch_id=' + encodeURIComponent(S.branch) + '&company=' + S.company;
@@ -176,13 +212,13 @@ td.num,th.num{font-variant-numeric:tabular-nums}
       <td class="num">${o.out_at ? when(o.out_at) : '—'}</td>
       <td class="num">${o.delivered_at ? when(o.delivered_at) : '—'}</td>
     </tr>`).join('');
-    $('#view').innerHTML = `<div class="card">
-      <div class="row"><h2 style="margin:0">طلبات الدليفري المفتوحة</h2><div class="muted">${S.orders.length} طلب</div></div>
+    window.__dlvDraw(`<div class="card">
+      <div class="row"><h2 style="margin:0">طلبات الدليفري المفتوحة</h2><div class="muted">${window.__dlvOrders(S.orders.length)}</div></div>
       <div class="scroll" style="margin-top:10px"><table>
         <thead><tr><th>الطلب</th><th>العميل</th><th>العنوان</th><th class="num">التوصيل</th><th class="num">الإجمالي</th><th class="num">عمولة</th><th>السائق</th><th>الحالة</th><th class="num">خرج</th><th class="num">سلّم</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="10" class="muted">مفيش طلبات دليفري مفتوحة</td></tr>`}</tbody>
       </table></div>
-    </div>`;
+    </div>`);
   }
 
   function renderDrivers() {
@@ -199,7 +235,7 @@ td.num,th.num{font-variant-numeric:tabular-nums}
         <button class="btn sm" data-pin="${esc(d.id)}">رمز</button>
       </td>
     </tr>`).join('');
-    $('#view').innerHTML = `<div class="grid2">
+    window.__dlvDraw(`<div class="grid2">
       <div class="card">
         <h2>السائقون</h2>
         <div class="scroll"><table>
@@ -217,7 +253,7 @@ td.num,th.num{font-variant-numeric:tabular-nums}
         </div>
         <div class="muted" style="margin-top:10px">السائق يفتح شاشة السائق برقمه السري. الرمز اللي بتكتبه هنا هو اللي بيفتحها.</div>
       </div>
-    </div>`;
+    </div>`);
   }
 
   function renderChannels() {
@@ -232,7 +268,7 @@ td.num,th.num{font-variant-numeric:tabular-nums}
       <td class="num"><input data-cval="${esc(c.id)}" value="${Number(c.commission_value)}" inputmode="decimal" style="width:100px;text-align:center"></td>
       <td><button class="btn sm primary" data-csave="${esc(c.id)}">حفظ</button></td>
     </tr>`).join('');
-    $('#view').innerHTML = `<div class="grid2">
+    window.__dlvDraw(`<div class="grid2">
       <div class="card">
         <h2>قنوات التوصيل وعمولاتها</h2>
         <div class="scroll"><table>
@@ -250,7 +286,7 @@ td.num,th.num{font-variant-numeric:tabular-nums}
           <button class="btn primary" data-add-channel="1">إضافة</button>
         </div>
       </div>
-    </div>`;
+    </div>`);
   }
 
   function renderReport() {
@@ -259,7 +295,7 @@ td.num,th.num{font-variant-numeric:tabular-nums}
     const drv = r.per_driver.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.deliveries}</td><td class="num">${money(d.gross)}</td><td class="num">${money(d.net)}</td><td class="num">${money(d.collected)}</td><td class="num">${d.avg_minutes}</td></tr>`).join('');
     const src = r.per_source.map((s) => `<tr><td>${esc(s.name_ar)}${s.is_own ? ' <span class="tag own">سائقك</span>' : ''}</td><td class="num">${s.deliveries}</td><td class="num">${money(s.gross)}</td><td class="num">${money(s.commission)}</td><td class="num">${money(s.net)}</td><td class="num">${money(s.avg_ticket)}</td></tr>`).join('');
     const cash = r.cash.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${money(c.collected)}</td><td class="num">${money(c.handed_over)}</td><td class="num"><b>${money(c.cash_with_driver)}</b></td></tr>`).join('');
-    $('#view').innerHTML = `<div class="card">
+    window.__dlvDraw(`<div class="card">
       <div class="row">
         <h2 style="margin:0">تقرير الدليفري</h2>
         <div class="row" style="gap:8px">
@@ -274,7 +310,7 @@ td.num,th.num{font-variant-numeric:tabular-nums}
       <div class="card"><h2>بالسائق</h2><div class="scroll"><table><thead><tr><th>السائق</th><th class="num">طلبات</th><th class="num">إجمالي</th><th class="num">صافي</th><th class="num">محصّل</th><th class="num">متوسط الدقائق</th></tr></thead><tbody>${drv || '<tr><td colspan="6" class="muted">مفيش بيانات</td></tr>'}</tbody></table></div></div>
       <div class="card"><h2>بالقناة</h2><div class="scroll"><table><thead><tr><th>القناة</th><th class="num">طلبات</th><th class="num">إجمالي</th><th class="num">عمولة</th><th class="num">صافي</th><th class="num">متوسط الطلب</th></tr></thead><tbody>${src || '<tr><td colspan="6" class="muted">مفيش بيانات</td></tr>'}</tbody></table></div></div>
       <div class="card"><h2>نقدية مع السائقين</h2><div class="scroll"><table><thead><tr><th>السائق</th><th class="num">محصّل</th><th class="num">سلّم</th><th class="num">معاه</th></tr></thead><tbody>${cash || '<tr><td colspan="4" class="muted">مفيش بيانات</td></tr>'}</tbody></table></div></div>
-    </div>`;
+    </div>`);
   }
 
   document.addEventListener('change', async (e) => {
@@ -291,43 +327,43 @@ td.num,th.num{font-variant-numeric:tabular-nums}
     if (t.dataset.tab) {
       S.tab = t.dataset.tab;
       document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
-      await load(); return;
+      await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
-    if (t.dataset.run) { S.from = $('#from').value; S.to = $('#to').value; await load(); return; }
+    if (t.dataset.run) { S.from = $('#from').value; S.to = $('#to').value; await load(); if (window.__dlvPaint) window.__dlvPaint(); return; }
     if (t.dataset.addDriver) {
       const name = $('#dname').value.trim(), phone = $('#dphone').value.trim(), pin = $('#dpin').value.trim();
       if (!name) return;
       await api(`/v1/c/${S.company}/drivers`, { method: 'POST', body: JSON.stringify({ branch_id: S.branch === 'all' ? (S.branches.find((b) => b.company_id === S.company) || {}).id : S.branch, name, phone, pin }) });
-      await load(); return;
+      await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
     if (t.dataset.shift) {
       await api(`/v1/c/${S.company}/drivers/${t.dataset.shift}`, { method: 'PATCH', body: JSON.stringify({ on_shift: t.dataset.on === '1' }) });
-      await load(); return;
+      await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
     if (t.dataset.handover) {
-      const v = prompt('المبلغ المستلم؟');
+      const v = prompt(t('dlv.askCash'));
       if (!v) return;
       await api(`/v1/c/${S.company}/drivers/${t.dataset.handover}/handover`, { method: 'POST', body: JSON.stringify({ amount: Number(v) }) });
-      await load(); return;
+      await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
     if (t.dataset.pin) {
-      const v = prompt('رمز جديد من 4 إلى 8 أرقام؟');
+      const v = prompt(t('dlv.askPin'));
       if (!v) return;
       await api(`/v1/c/${S.company}/drivers/${t.dataset.pin}`, { method: 'PATCH', body: JSON.stringify({ pin: v }) });
-      await load(); return;
+      await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
     if (t.dataset.csave) {
       const id = t.dataset.csave;
       const type = document.querySelector(`[data-ctype="${id}"]`).value;
       const value = Number(document.querySelector(`[data-cval="${id}"]`).value || 0);
       await api(`/v1/c/${S.company}/channels/${id}`, { method: 'PATCH', body: JSON.stringify({ commission_type: type, commission_value: value }) });
-      await load(); return;
+      await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
     if (t.dataset.addChannel) {
       const name = $('#cname').value.trim();
       if (!name) return;
       await api(`/v1/c/${S.company}/channels`, { method: 'POST', body: JSON.stringify({ name_ar: name, commission_type: $('#ctype').value, commission_value: Number($('#cval').value || 0) }) });
-      await load(); return;
+      await load(); if (window.__dlvPaint) window.__dlvPaint(); return;
     }
   });
 
