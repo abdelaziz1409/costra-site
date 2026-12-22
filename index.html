@@ -1813,7 +1813,7 @@ const SREP_LABEL = { dine_in: 'تناول', takeaway: 'تيك أواي', deliver
 // in Arabic becomes the plain Arabic line, and the detail goes to the console.
 function arErr(e, fb) {
   try { if (e) console.warn('[costra]', (e && (e.code || '')) || '', (e && e.message) || e); } catch (_) {}
-  const m = String(arErr(e, ''));
+  const m = String((e && (e.message || e.code)) || e || '');
   if (!m) return fb;
   if (/[A-Za-z]{3,}/.test(m)) return fb;
   return m;
