@@ -94,6 +94,7 @@ td.num,th.num{font-variant-numeric:tabular-nums}
   async function boot() {
     if (!A() || !A().isLoggedIn()) { location.replace('index.html'); return; }
     if (!(await canManage())) {
+      const top = document.querySelector('.top'); if (top) top.style.display = 'none';
       $('#company').outerHTML = '';
       $('#branch').outerHTML = '';
       $('.wrap').innerHTML = '<div class="card"><h2>الشاشة دي للمدير بس</h2>'
