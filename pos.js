@@ -111,6 +111,7 @@
   .till .orush{font-style:normal;font-size:10px;font-weight:800;background:#e0b34a;color:#0b1b2b;border-radius:6px;padding:1px 5px}
   .till .otype{font-size:12.5px;color:#9fb0c9;white-space:nowrap}
   .till .otime{font-size:12.5px;color:#9fb0c9;margin-inline-start:auto;white-space:nowrap}
+  .till .obr,.till .opay{display:none;font-size:12.5px;color:#9fb0c9;white-space:nowrap}
   .till .opill{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;border:1px solid;justify-self:start;white-space:nowrap}
   .till .opill.s-new{color:#cfd8e3;border-color:rgba(255,255,255,.25)}
   .till .opill.s-preparing{color:#f3cd94;border-color:rgba(240,196,138,.55)}
@@ -127,8 +128,9 @@
   .till .onewbar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px 14px;background:linear-gradient(to top,#081420 60%,rgba(8,20,32,0));z-index:20}
   .till .onew{width:100%;max-width:520px;margin:0 auto;display:block;padding:16px;border-radius:16px;border:1px solid #e0b34a;background:#e0b34a;color:#0b1b2b;font:inherit;font-size:17px;font-weight:800}
   @media(min-width:760px){
-    .till .oline{display:grid;grid-template-columns:96px 96px 1fr 130px 110px 24px;align-items:center;gap:10px}
+    .till .oline{display:grid;grid-template-columns:84px 78px 104px 86px 112px 78px 88px 20px;align-items:center;gap:8px}
     .till .otime{margin:0}
+    .till .obr,.till .opay{display:block;overflow:hidden;text-overflow:ellipsis}
   }
   .till .totals{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px;font-size:14px}
   .till .totals div{display:flex;justify-content:space-between;padding:3px 0}
@@ -298,8 +300,10 @@
           <button class="oline" data-act="ordToggle" data-id="${o.id}">
             <span class="onum">#${o.order_no}${o.rush ? '<i class="orush">فوري</i>' : ''}</span>
             <span class="otype">${TYPE[o.order_type] || o.order_type}</span>
+            <span class="obr">${esc(o.branch_name || '')}</span>
             <span class="otime">${clock(o.opened_at)}</span>
             <span class="opill s-${o.status_key}">${OSTATUS[o.status_key] || o.status_key}</span>
+            <span class="opay">${OPAY[o.payment] || o.payment}</span>
             <span class="oamt">${money(o.total)}</span>
             <svg class="ochev ${L.open === o.id ? 'up' : ''}" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
           </button>
