@@ -302,7 +302,7 @@
         <div class="orow">
           <button class="oline" data-act="ordToggle" data-id="${o.id}">
             <span class="onum">#${o.order_no}${o.rush ? '<i class="orush">' + t('till.rush') + '</i>' : ''}</span>
-            <span class="otype">${TYPE[o.order_type] || o.order_type}</span>
+            <span class="otype">${esc(typeLabel(o.order_type))}</span>
             <span class="obr">${esc(o.branch_name || '')}</span>
             <span class="otime">${clock(o.opened_at)}</span>
             <span class="opill s-${o.status_key}">${OSTATUS[o.status_key] || o.status_key}</span>
@@ -361,7 +361,7 @@
       </div>
       ${open.length ? `<div class="card" style="margin-top:12px"><h3>${t('till.openOrders')}</h3><div class="lines">
         ${open.map((o) => `<div class="line" data-act="openOrder" data-id="${esc(o.id)}" style="cursor:pointer">
-          <div class="grow"><div class="nm">#${esc(o.order_no)} · ${esc(TYPE[o.order_type] || o.order_type)}${o.table_code ? ' · ' + esc(o.table_code) : ''}</div>
+          <div class="grow"><div class="nm">#${esc(o.order_no)} · ${esc(typeLabel(o.order_type))}${o.table_code ? ' · ' + esc(o.table_code) : ''}</div>
             <div class="muted">${o.line_count} ${t('till.lines')} · ${t('till.openedAt')} ${clock(o.opened_at)}</div></div>
           <div style="text-align:end"><b>${money(o.total)}</b></div>
         </div>`).join('')}
@@ -381,7 +381,7 @@
     return `<div class="bar">
         <button class="btn sm ghost" data-act="back">${I18N.lang() === 'ar' ? '→' : '←'} ${t('till.floor')}</button>
         <div class="grow" style="text-align:center">
-          <b>#${esc(o.order_no)} · ${esc(TYPE[o.order_type] || o.order_type)}${o.table_code ? ' · ' + esc(o.table_code) : ''}</b>
+          <b>#${esc(o.order_no)} · ${esc(typeLabel(o.order_type))}${o.table_code ? ' · ' + esc(o.table_code) : ''}</b>
           <div class="muted">${o.guests} ${t('till.guests')} · ${live.length} ${t('till.lines')}</div>
         </div>
         <button class="btn sm ghost" data-act="refreshOrder">${t('till.refresh')}</button>
