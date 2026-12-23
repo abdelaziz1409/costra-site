@@ -538,6 +538,7 @@ body.auth-locked>*:not(#loginCard){display:none!important}
   <section class="page" id="page-zones"></section>
   <section class="page" id="page-modifiers"></section>
   <section class="page" id="page-pricelists"></section>
+  <section class="page" id="page-menuengineering"></section>
   <section class="page" id="page-item"></section>
   <section class="page" id="page-materials"></section>
   <section class="page" id="page-purchases"></section>
@@ -1666,7 +1667,7 @@ function renderPage() {
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, zones: renderZones, modifiers: renderModifiers, pricelists: renderPriceLists, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
+    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, zones: renderZones, modifiers: renderModifiers, pricelists: renderPriceLists, menuengineering: renderMenuEngineering, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -3083,7 +3084,7 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
-const PAGE_SECTION = { returns: 'pos', zones: 'pos', modifiers: 'pos', pricelists: 'pos', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
+const PAGE_SECTION = { returns: 'pos', zones: 'pos', modifiers: 'pos', pricelists: 'pos', menuengineering: 'costing', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
 function pageSectionPerm(pg) {
   const u = currentUser();
   const sec = PAGE_SECTION[pg];
@@ -6354,6 +6355,7 @@ const DW_GROUPS = [
     { label: 'drawer.materials', ic: 'inventory', page: 'materials' },
     { label: 'drawer.production', ic: 'tools', page: 'production' },
     { label: 'drawer.variance', ic: 'reports', page: 'variance' },
+    { label: 'drawer.menueng', ic: 'reports', page: 'menuengineering' },
     { label: 'drawer.checklists', ic: 'trans', page: 'var' },
   ] },
   { key: 'money', label: 'drawer.money', ic: 'cash', items: [
@@ -7465,6 +7467,87 @@ async function plDelete(id) {
   if (!confirm('تمسح القائمة دي؟')) return;
   try { await CostraAPI.api(`/v1/c/${co}/price-lists/${id}`, { method: 'DELETE' }); toast('اتمسحت'); renderPriceLists(); }
   catch (e) { toast(arErr(e, 'تعذر الحذف')); }
+}
+
+// ---------------------------------------------------------------- هندسة المنيو
+// What each item sells for against what it costs, and where it sits against the menu's
+// own averages. An item with no costed recipe never gets a margin: it is listed to fix.
+const MENGE = { period: null, branch: null, data: null, err: '' };
+const QUAD = {
+  star:   { name: 'نجوم',  action: 'هامش حلو وبيتباع — حطه في مكان بارز في المنيو وسيبه زي ما هو' },
+  horse:  { name: 'خيول',  action: 'بيتباع كتير وهامشه قليل — راجع تكلفته أو ارفع سعره شوية' },
+  puzzle: { name: 'ألغاز', action: 'هامشه حلو ومش بيتباع — عرّفه للويتر أو حطه في عرض' },
+  dog:    { name: 'كلاب',  action: 'هامش قليل ومش بيتباع — راجع تكلفته أو شيله من المنيو' },
+};
+function renderMenuEngineering() {
+  const el = $('#page-menuengineering');
+  const co = repCompany();
+  el.innerHTML = `<h2 class="ptitle">هندسة المنيو</h2>
+    <p class="pdesc">كل صنف بمبيعاته وهامشه، مقسّم على متوسطات المنيو نفسه: نجوم وخيول وألغاز وكلاب. الأصناف اللي من غير تكلفة مش بتاخد هامش — بتتعدّ وتتصلّح.</p>
+    <div id="meBody"><div class="card muted">بنجهز الأرقام…</div></div>`;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    $('#meBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  (async () => {
+    try {
+      if (!REP.periods.length) await loadPeriods();
+      if (!MENGE.period) MENGE.period = REP.period || (REP.periods[0] && (REP.periods[0].id || REP.periods[0].key));
+      const br = MENGE.branch || (UI.branch === 'all' ? 'all' : UI.branch);
+      const d = await CostraAPI.api(`/v1/c/${co}/reports/menu-engineering?period=${encodeURIComponent(MENGE.period || '')}&branch_id=${encodeURIComponent(br)}`);
+      MENGE.data = d; MENGE.err = '';
+    } catch (e) { MENGE.err = arErr(e, 'تعذر تحميل هندسة المنيو'); }
+    drawMenuEngineering();
+  })();
+}
+function drawMenuEngineering() {
+  const d = MENGE.data;
+  if (MENGE.err) { $('#meBody').innerHTML = `<div class="card">${errBox(MENGE.err, 'renderMenuEngineering()')}</div>`; return; }
+  if (!d) return;
+  const q = d.quadrants || { star: [], horse: [], puzzle: [], dog: [] };
+  const t = d.totals || {};
+  const rowHtml = (r) => `<tr>
+      <td>${esc(r.name)}</td>
+      <td class="num">${n0(r.qty)}</td>
+      <td class="num">${money2(r.price)}</td>
+      <td class="num">${money2(r.unit_cost)}</td>
+      <td class="num">${money2(r.margin)}</td>
+      <td class="num"><b>${money2(r.contribution)}</b></td>
+      <td class="num">${r.share_pct}%</td></tr>`;
+  const table = (rows) => rows.length ? `<div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th class="num">مبيع</th><th class="num">سعر</th><th class="num">تكلفة</th><th class="num">هامش/وحدة</th><th class="num">إجمالي الهامش</th><th class="num">%</th></tr></thead><tbody>
+      ${rows.map(rowHtml).join('')}</tbody></table></div>` : '<div class="empty">مفيش أصناف هنا.</div>';
+  $('#meBody').innerHTML = `
+    <div class="card">
+      <div class="row">
+        <div><label>الفترة</label><select onchange="MENGE.period=this.value; renderMenuEngineering()">
+          ${(REP.periods || []).map(p => `<option value="${esc(p.id || p.key)}" ${MENGE.period === (p.id || p.key) ? 'selected' : ''}>${esc(p.name || p.key)}${p.status === 'closed' ? ' · مقفولة' : ''}</option>`).join('')}
+        </select></div>
+        <div><label>الفرع</label><select onchange="MENGE.branch=this.value; renderMenuEngineering()">
+          ${UI.branch === 'all' ? `<option value="all" ${(MENGE.branch || 'all') === 'all' ? 'selected' : ''}>كل الفروع</option>` : ''}
+          ${scopeBranches().map(b => `<option value="${esc(b.id)}" ${MENGE.branch === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
+        </select></div>
+      </div>
+      ${scopeNote(d)}
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">إجمالي الهامش</div><div class="v">${money2(t.contribution)}</div><div class="s">${n0(t.items)} صنف متكلّف</div></div>
+      <div class="kpi"><div class="k">مبيعات الفترة</div><div class="v">${money2(t.sales)}</div><div class="s">صافي بدون ضريبة</div></div>
+      <div class="kpi ${(d.uncosted || []).length ? 'warn' : ''}"><div class="k">أصناف من غير تكلفة</div><div class="v">${n0((d.uncosted || []).length)}</div><div class="s">مش داخلة الحساب</div></div>
+    </div>
+    ${(d.uncosted || []).length ? `<div class="card">
+      <h3>أصناف من غير تكلفة <span class="pill">${(d.uncosted || []).length} صنف</span></h3>
+      <div class="note" style="margin-bottom:8px">دي اتباعت بس وصفة تكلفتها مش مكتملة، فمينفعش نحسب لها هامش — والا كانت هتطلع نجوم غلط. كمّل الوصفة أو سعر الخامة وارجع.</div>
+      <div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th class="num">مبيع</th><th class="num">مبيعات</th><th>السبب</th><th></th></tr></thead><tbody>
+        ${(d.uncosted || []).map(u => `<tr><td>${esc(u.name)}</td><td class="num">${n0(u.qty)}</td><td class="num">${money2(u.net)}</td>
+          <td class="mini">${u.reason === 'no_price' ? 'سعره صفر' : 'مفيش تكلفة'}</td>
+          <td class="no-ro"><button class="btn ghost sm" onclick="openItemCard('${esc(u.id)}')">افتح الصنف</button></td></tr>`).join('')}
+      </tbody></table></div>
+    </div>` : ''}
+    ${['star', 'horse', 'puzzle', 'dog'].map((k) => `<div class="card">
+      <h3>${QUAD[k].name} <span class="pill">${(q[k] || []).length} صنف</span></h3>
+      <div class="note" style="margin-bottom:8px">${QUAD[k].action}</div>
+      ${table(q[k] || [])}
+    </div>`).join('')}`;
 }
 
 function renderItemsServer() {

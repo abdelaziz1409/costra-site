@@ -257,6 +257,7 @@
     'drawer.modifiers': ['الإضافات', 'Modifiers'],
     'drawer.pricelists': ['قوائم الأسعار', 'Price lists'],
     'drawer.itemsGroup': ['الأصناف والأسعار', 'Items and prices'],
+    'drawer.menueng': ['هندسة المنيو', 'Menu engineering'],
     'drawer.categories': ['فئات الأصناف', 'Categories'],
     'drawer.staff': ['الموظفون', 'Employees'],
     'drawer.attendance': ['الحضور', 'Attendance'],
