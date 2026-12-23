@@ -529,6 +529,7 @@ body.auth-locked>*:not(#loginCard){display:none!important}
   <section class="page" id="page-items"></section>
   <section class="page" id="page-categories"></section>
   <section class="page" id="page-stoplist"></section>
+  <section class="page" id="page-returns"></section>
   <section class="page" id="page-item"></section>
   <section class="page" id="page-materials"></section>
   <section class="page" id="page-purchases"></section>
@@ -1657,7 +1658,7 @@ function renderPage() {
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, stoplist: renderStopList, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
+    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -3024,7 +3025,7 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
-const PAGE_SECTION = { categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
+const PAGE_SECTION = { returns: 'pos', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
 function pageSectionPerm(pg) {
   const u = currentUser();
   const sec = PAGE_SECTION[pg];
@@ -6287,6 +6288,7 @@ const DW_GROUPS = [
   { key: 'cost', label: 'drawer.costing', ic: 'items', items: [
     { label: 'drawer.items', ic: 'items', page: 'items' },
     { label: 'drawer.categories', ic: 'items', page: 'categories' },
+    { label: 'drawer.returns', ic: 'sales', page: 'returns' },
     { label: 'drawer.stops', ic: 'items', page: 'stoplist' },
     { label: 'drawer.materials', ic: 'inventory', page: 'materials' },
     { label: 'drawer.production', ic: 'tools', page: 'production' },
@@ -6943,6 +6945,111 @@ async function restoreCategory(id) {
   const co = repCompany();
   try { await CostraAPI.api(`/v1/c/${co}/categories/${id}`, { method: 'PATCH', body: JSON.stringify({ active: true }) }); toast('رجعت'); renderCategories(); }
   catch (e) { toast(arErr(e, 'تعذر الإرجاع')); }
+}
+
+
+// ---------------------------------------------------------------- المرتجعات
+// A sale comes back: money out, and the item off the day's revenue. A manager PIN
+// is required, the order is the reference, and the goods only go back on the
+// shelf when the person taking it says so.
+const RET_STATE = { date: null, branch: null, q: '' };
+function todayLocal() { return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+function renderReturns() {
+  const el = $('#page-returns');
+  const co = repCompany();
+  const branch = UI.branch && UI.branch !== 'all' ? UI.branch : null;
+  el.innerHTML = `<h2 class="ptitle">المرتجعات</h2>
+    <p class="pdesc">الطلب اللي بيرجع بيتخصم من مبيعات اليوم بنفس سعره، وبيحتاج رقم سر مدير زي الإلغاء. البضاعة بترجع للمخزن بس لو حد قال كده بنفسه.</p>
+    <div id="retBody"><div class="card muted">بنجهز المرتجعات…</div></div>`;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    $('#retBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">المرتجع بيتسجل على السيرفر. سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  if (!branch) {
+    $('#retBody').innerHTML = `<div class="card"><h3>اختار فرع</h3><div class="note">المرتجع بيتم لفرع واحد. اختار الفرع من فوق.</div></div>`;
+    return;
+  }
+  const date = RET_STATE.date || todayLocal();
+  RET_STATE.date = date; RET_STATE.branch = branch;
+  (async () => {
+    let sales = [], rets = [];
+    try {
+      const qs = RET_STATE.q ? `&q=${encodeURIComponent(RET_STATE.q)}` : '';
+      const [a, b] = await Promise.all([
+        CostraAPI.api(`/v1/c/${co}/returns/sales?branch_id=${branch}&date=${date}${qs}`),
+        CostraAPI.api(`/v1/c/${co}/returns?branch_id=${branch}&date=${date}`),
+      ]);
+      sales = (a && a.sales) || []; rets = (b && b.returns) || [];
+    } catch (e) { $('#retBody').innerHTML = `<div class="card">${errBox(arErr(e, 'تعذر تحميل المرتجعات'), 'renderReturns()')}</div>`; return; }
+    const open = sales.filter(s => Number(s.qty) - Number(s.returned_qty) > 0);
+    $('#retBody').innerHTML = `
+      <div class="card">
+        <h3>اليوم <span class="pill">${open.length} سطر قابل للارتجاع</span></h3>
+        <div class="row">
+          <div><label>التاريخ</label><input type="date" id="retDate" value="${esc(date)}" onchange="RET_STATE.date=this.value;renderReturns()"></div>
+          <div style="flex:2 1 240px"><label>بحث</label><input id="retSearch" placeholder="اسم الصنف أو رقم الفاتورة" value="${esc(RET_STATE.q || '')}" onchange="RET_STATE.q=this.value;renderReturns()"></div>
+        </div>
+        ${open.length ? `<div class="tw"><table class="tight"><thead><tr><th></th><th>الصنف</th><th class="num">اتباع</th><th class="num">اترجّع</th><th class="num">الباقي</th><th class="num">السعر</th><th class="num">الكمية</th><th>للمخزن</th></tr></thead><tbody>
+          ${open.map(s => { const left = Number(s.qty) - Number(s.returned_qty); return `<tr>
+            <td><input type="checkbox" class="ret-pick" data-sale="${esc(s.id)}" data-price="${esc(s.unit_price)}" onchange="retTotal()"></td>
+            <td class="wrap"><b>${esc(s.item_name)}</b><div class="mini">${esc(s.item_code || '')}${s.pos_ref ? ' · ' + esc(s.pos_ref) : ''}</div></td>
+            <td class="num">${Number(s.qty)}</td><td class="num">${Number(s.returned_qty) || 0}</td><td class="num">${left}</td>
+            <td class="num">${money2(s.unit_price)}</td>
+            <td class="num"><input type="number" class="ret-qty" min="0" max="${left}" step="1" value="${left}" style="width:84px" oninput="retTotal()"></td>
+            <td><input type="checkbox" class="ret-restock"></td></tr>`; }).join('')}
+        </tbody></table></div>` : '<div class="empty">مفيش سطور قابلة للارتجاع في اليوم ده.</div>'}
+      </div>
+      <div class="card">
+        <h3>تنفيذ المرتجع <span class="pill" id="retSum">0.00</span></h3>
+        <div class="row">
+          <div><label>طريقة الرد</label><select id="retMethod"><option value="cash">كاش</option><option value="card">فيزا</option><option value="wallet">محفظة</option></select></div>
+          <div style="flex:2 1 240px"><label>السبب</label><input id="retReason" placeholder="مثلاً الطلب غلط"></div>
+          <div><label>رقم سر مدير</label><input id="retPin" type="password" inputmode="numeric" placeholder="••••"></div>
+          <div style="flex:0 0 auto"><button class="btn" onclick="submitReturn()">تنفيذ المرتجع</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>مرتجعات اليوم <span class="pill">${rets.length}</span></h3>
+        ${rets.length ? `<div class="tw"><table class="tight"><thead><tr><th>المستند</th><th>الطريقة</th><th class="num">المبلغ</th><th>السطور</th><th>الوقت</th></tr></thead><tbody>
+          ${rets.map(r => `<tr><td><b>${esc(r.doc_no)}</b><div class="mini">${esc(r.reason || '')}</div></td>
+            <td>${r.method === 'cash' ? 'كاش' : r.method === 'card' ? 'فيزا' : 'محفظة'}</td>
+            <td class="num">${money2(r.total_amount)}</td>
+            <td class="wrap mini">${(r.lines || []).map(l => esc(l.item_name) + ' × ' + Number(l.qty) + (l.restock ? ' (للمخزن)' : '')).join(' · ')}</td>
+            <td class="mini">${esc(fmtAt(r.created_at))}</td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">مفيش مرتجعات في اليوم ده.</div>'}
+      </div>`;
+    retTotal();
+  })();
+}
+function retTotal() {
+  let total = 0;
+  document.querySelectorAll('.ret-pick').forEach(cb => {
+    if (!cb.checked) return;
+    const row = cb.closest('tr');
+    const qty = Number((row.querySelector('.ret-qty') || {}).value || 0);
+    total += qty * Number(cb.getAttribute('data-price') || 0);
+  });
+  const el = $('#retSum'); if (el) el.textContent = money2(total);
+}
+async function submitReturn() {
+  const co = repCompany();
+  const lines = [];
+  document.querySelectorAll('.ret-pick').forEach(cb => {
+    if (!cb.checked) return;
+    const row = cb.closest('tr');
+    const qty = Number((row.querySelector('.ret-qty') || {}).value || 0);
+    if (!(qty > 0)) return;
+    lines.push({ sale_id: cb.getAttribute('data-sale'), qty, restock: !!(row.querySelector('.ret-restock') || {}).checked });
+  });
+  if (!lines.length) return toast('اختار سطر وكمية الأول');
+  const pin = (($('#retPin') || {}).value || '').trim();
+  if (!pin) return toast('المرتجع محتاج رقم سر مدير');
+  const body = { method: (($('#retMethod') || {}).value || 'cash'), reason: (($('#retReason') || {}).value || '').trim(), pin, lines };
+  try {
+    const r = await CostraAPI.api(`/v1/c/${co}/returns?branch_id=${RET_STATE.branch}`, { method: 'POST', body: JSON.stringify(body) });
+    toast(`اتسجل المرتجع ${(r && r.doc_no) || ''} · ${money2((r && r.total) || 0)}`);
+    renderReturns();
+  } catch (e) { toast(arErr(e, 'تعذر تسجيل المرتجع')); }
 }
 
 function renderItemsServer() {
