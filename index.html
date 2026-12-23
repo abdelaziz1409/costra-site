@@ -2769,7 +2769,7 @@ function renderTransferDoc(id) {
       <tr><td colspan="5"><b>إجمالي قيمة التحويل</b></td><td class="num"><b>${n0(tot)}</b></td></tr>
     </tbody></table></div>
     ${t.note ? `<div class="note" style="margin-top:10px">${esc(t.note)}</div>` : ''}
-    <div class="mini" style="margin-top:8px">بواسطة ${esc(t.by || '—')} · ${esc(String(t.at || '').replace('T', ' '))}</div>
+    <div class="mini" style="margin-top:8px">بواسطة ${esc(t.by || '—')} · ${esc(fmtAt(t.at))}</div>
   </div>
   <div class="row no-print">
     <div style="flex:0 0 auto"><button class="btn" onclick="trPrint('${t.id}')">طباعة / PDF</button></div>
@@ -3510,7 +3510,7 @@ function renderImport() {
   ${last ? `<div class="card">
     <h3>آخر استيراد</h3>
     <div class="tw"><table class="tight"><tbody>
-      <tr><td>التاريخ</td><td class="num">${esc((last.at || '').slice(0, 16).replace('T', ' '))}</td></tr>
+      <tr><td>التاريخ</td><td class="num">${esc(fmtAt(last.at))}</td></tr>
       <tr><td>صفوف مستوردة</td><td class="num">${n0(last.rows)}</td></tr>
       <tr><td>إجمالي الكميات</td><td class="num">${n1(last.qty)}</td></tr>
       <tr><td>قيمة المبيعات</td><td class="num">${n0(last.value)}</td></tr>
@@ -4223,7 +4223,11 @@ let CART = [];
 let CASH = { branch: null, cat: 'all', q: '', pay: 'cash', tendered: '', billDisc: 0, view: 'pos', receipt: null, reportId: null, closeForm: false };
 const PAY_LABEL = { cash: 'نقدي', card: 'كارت', wallet: 'محفظة' };
 function payLabel(p) { return PAY_LABEL[p] || 'نقدي'; }
-function fmtAt(iso) { return String(iso || '').replace('T', ' ').slice(0, 16); }
+// one formatter for every moment on screen: the i18n layer converts to the
+// reader's timezone, formats per language and keeps the Arabic month names in
+// the dictionary. Slicing the ISO string printed UTC and put the time before the
+// date, which is what a stop made at 10:26 in Cairo showed as 08:26.
+function fmtAt(iso) { return window.LdateTime ? LdateTime(iso) : String(iso || '').replace('T', ' ').slice(0, 16); }
 function cashBranchSel() {
   const pin = pinnedBranch();
   if (pin) return pin.branchId;
@@ -5449,7 +5453,7 @@ function varRunHTML() {
       <div style="flex:0 0 auto"><button class="btn" onclick="varSave()">حفظ سجل ${t === 'open' ? 'الفتح' : 'التقفيل'}</button></div>
       <div style="flex:0 0 auto"><button class="btn ghost" onclick="varReset()">إلغاء التعديلات</button></div>
     </div>
-    ${rec ? `<div class="note" style="margin-top:8px">محفوظ: ${esc(rec.by || '')} · ${esc((rec.at || '').slice(0, 16).replace('T', ' '))} · ${rec.entries.filter(e => e.done).length}/${items.length} بند مكتمل</div>` : '<div class="note" style="margin-top:8px">لسه متسجلش — علّم البنود واحفظ.</div>'}
+    ${rec ? `<div class="note" style="margin-top:8px">محفوظ: ${esc(rec.by || '')} · ${esc(fmtAt(rec.at))} · ${rec.entries.filter(e => e.done).length}/${items.length} بند مكتمل</div>` : '<div class="note" style="margin-top:8px">لسه متسجلش — علّم البنود واحفظ.</div>'}
   </div>`;
 }
 function varSet(k, v) { VAR_STATE[k] = v; renderVar(); }
