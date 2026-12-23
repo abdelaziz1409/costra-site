@@ -2907,7 +2907,6 @@ async function acceptSuggestions(cid) {
   await loadPostingMap(cid);
 }
 function renderAccounts() {
-  DB.accounts = DB.accounts || []; DB.journal = DB.journal || [];
   const cid = UI.company === 'all' ? null : UI.company;
   if (!cid) {
     $('#page-accounts').innerHTML = `<h2 class="ptitle">الحسابات</h2>
@@ -2915,21 +2914,39 @@ function renderAccounts() {
       <div class="card"><div class="empty">اختَر شركة من الفلتر لعرض شجرة حساباتها ويوميتها.</div></div>`;
     return;
   }
-  if (!accountsOf(cid).length) seedAccounts(cid, '');
-  const rows = accBalanceRows(cid);
-  const jr = journalOf(cid).slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 15);
-  const totD = rows.filter(r => !r.a.parentId).reduce((a, r) => a + r.debit, 0);
-  const totC = rows.filter(r => !r.a.parentId).reduce((a, r) => a + r.credit, 0);
+  $('#page-accounts').innerHTML = `<h2 class="ptitle">الحسابات ${companyTag()}</h2>
+    <p class="pdesc">شجرة الحسابات واليومية والميزان — كلها على السيرفر.</p>
+    <div id="accBody"><div class="card muted">بنجهز الحسابات…</div></div>`;
+  renderAccountsServer(cid);
+}
+async function renderAccountsServer(cid) {
+  const body = $('#accBody'); if (!body) return;
+  let accs = [], entries = [];
+  try {
+    const [a, j] = await Promise.all([CostraAPI.api(`/v1/c/${cid}/accounts`), CostraAPI.api(`/v1/c/${cid}/journal`)]);
+    accs = a.items || []; entries = j.items || [];
+  } catch (e) {
+    body.innerHTML = `<div class="card">${errBox(arErr(e, 'تعذر تحميل الحسابات'), 'renderAccountsServer()')}</div>`;
+    return;
+  }
+  window.ACC_SRV = { cid, accs, entries };
+  const byCode = {};
+  for (const en of entries) for (const l of (en.lines || [])) {
+    const k = l.account_code; byCode[k] = byCode[k] || { d: 0, c: 0 };
+    byCode[k].d += Number(l.debit) || 0; byCode[k].c += Number(l.credit) || 0;
+  }
+  const leaves = accs.filter(a => !accs.some(c => c.parent_id === a.id));
+  const parents = accs.filter(a => a.level === 1);
+  const totD = accs.filter(a => !a.parent_id).reduce((s, a) => s + ((byCode[a.code] || {}).d || 0), 0);
+  const totC = accs.filter(a => !a.parent_id).reduce((s, a) => s + ((byCode[a.code] || {}).c || 0), 0);
   const balanced = Math.abs(totD - totC) < 0.01;
-  const parents = accountsOf(cid);
-  $('#page-accounts').innerHTML = `
-  <h2 class="ptitle">الحسابات ${companyTag()}</h2>
-  <p class="pdesc">شجرة حسابات لكل شركة، يومية بسيطة بالقيد المزدوج، وميزان مراجعة لازم يتوازن.</p>
+  const optA = list => list.map(a => `<option value="${a.id}">${esc(a.code)} ${esc(a.name)}</option>`).join('');
+  body.innerHTML = `
   <div class="kpis">
     <div class="kpi"><div class="k">إجمالي المدين</div><div class="v">${n0(totD)}</div></div>
     <div class="kpi"><div class="k">إجمالي الدائن</div><div class="v">${n0(totC)}</div></div>
     <div class="kpi ${balanced ? 'good' : 'bad'}"><div class="k">الميزان</div><div class="v">${balanced ? 'متوازن' : 'غير متوازن'}</div><div class="s">الفرق ${n0(totD - totC)}</div></div>
-    <div class="kpi"><div class="k">قيود اليومية</div><div class="v">${n0(journalOf(cid).length)}</div></div>
+    <div class="kpi"><div class="k">قيود اليومية</div><div class="v">${n0(entries.length)}</div></div>
   </div>
   <div class="card" id="pmCard">
     <h3>ربط الحسابات — القيود الأتوماتيك</h3>
@@ -2937,20 +2954,23 @@ function renderAccounts() {
     <div id="pmBody"><div class="empty">بيتجيب الحسابات…</div></div>
   </div>
   <div class="card">
-    <h3>شجرة الحسابات</h3>
-    <div class="tw"><table class="tight"><thead><tr><th>الكود</th><th>الحساب</th><th>النوع</th><th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr></thead><tbody>
-    ${rows.map(r => `<tr><td class="mini">${esc(r.a.code)}</td>
-      <td class="wrap" style="padding-inline-start:${(r.a.level - 1) * 8}px">${r.a.level > 1 ? '<span class="mini">↳ </span>' : ''}<b>${esc(r.a.name)}</b></td>
-      <td class="mini">${esc(ACC_TYPES[r.a.type] || '')}</td>
-      <td class="num">${r.debit ? n0(r.debit) : '—'}</td><td class="num">${r.credit ? n0(r.credit) : '—'}</td>
-      <td class="num">${n0(Math.abs(r.debit - r.credit))} ${r.debit - r.credit >= 0 ? 'مدين' : 'دائن'}</td></tr>`).join('')}
-    <tr><td colspan="3"><b>الإجمالي</b></td><td class="num"><b>${n0(totD)}</b></td><td class="num"><b>${n0(totC)}</b></td><td></td></tr>
+    <h3>شجرة الحسابات <span class="pill">${accs.length} حساب</span></h3>
+    <div class="tw"><table class="tight"><thead><tr><th>الكود</th><th>الحساب</th><th>النوع</th><th>ثابت</th><th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr></thead><tbody>
+    ${accs.map(a => { const b = byCode[a.code] || { d: 0, c: 0 }; const net = b.d - b.c;
+      return `<tr><td class="mini">${esc(a.code)}</td>
+        <td class="wrap" style="padding-inline-start:${((a.level || 1) - 1) * 8}px">${(a.level || 1) > 1 ? '<span class="mini">↳ </span>' : ''}<b>${esc(a.name)}</b></td>
+        <td class="mini">${esc(ACC_TYPES[a.type] || a.type || '')}</td>
+        <td class="no-ro"><button class="btn sm ${a.is_fixed ? '' : 'ghost'}" onclick="toggleFixed('${a.id}', ${a.is_fixed ? 'true' : 'false'})">${a.is_fixed ? 'ثابت' : 'علّم ثابت'}</button></td>
+        <td class="num">${b.d ? n0(b.d) : '—'}</td><td class="num">${b.c ? n0(b.c) : '—'}</td>
+        <td class="num">${b.d || b.c ? n0(Math.abs(net)) + ' ' + (net >= 0 ? 'مدين' : 'دائن') : '—'}</td></tr>`; }).join('')}
+    <tr><td colspan="4"><b>الإجمالي</b></td><td class="num"><b>${n0(totD)}</b></td><td class="num"><b>${n0(totC)}</b></td><td></td></tr>
     </tbody></table></div>
+    <div class="note" style="margin-top:8px">علّم «ثابت» على المصروفات اللي بتتحسب في نقطة التعادل. نقطة التعادل بتقراها من هنا.</div>
   </div>
   <div class="card edit-card">
     <h3>إضافة حساب</h3>
     <form onsubmit="return addAccount(event)"><div class="row">
-      <div><label>الحساب الأب</label><select id="acParent">${opts(parents, 'id', 'name')}</select></div>
+      <div><label>الحساب الأب</label><select id="acParent"><option value="">— بدون —</option>${optA(accs)}</select></div>
       <div><label>الكود</label><input type="text" id="acCode" placeholder="1121"></div>
       <div><label>الاسم</label><input type="text" id="acName" placeholder="اسم الحساب"></div>
       <div><label>النوع</label><select id="acType">${Object.keys(ACC_TYPES).map(k => `<option value="${k}">${ACC_TYPES[k]}</option>`).join('')}</select></div>
@@ -2962,36 +2982,54 @@ function renderAccounts() {
     <form onsubmit="return addJournal(event)"><div class="row">
       <div><label>التاريخ</label><input type="date" id="jDate" value="${period().end}"></div>
       <div><label>البيان</label><input type="text" id="jMemo" placeholder="وصف القيد"></div>
-      <div><label>الحساب المدين</label><select id="jDr">${opts(parents, 'id', 'name')}</select></div>
-      <div><label>الحساب الدائن</label><select id="jCr">${opts(parents, 'id', 'name')}</select></div>
+      <div><label>الحساب المدين</label><select id="jDr">${optA(leaves)}</select></div>
+      <div><label>الحساب الدائن</label><select id="jCr">${optA(leaves)}</select></div>
       <div><label>المبلغ</label><input type="number" id="jAmt" min="0" step="0.01" value="0"></div>
       <div style="flex:0 0 auto"><button class="btn" type="submit">تسجيل القيد</button></div>
     </div></form>
-    <div class="sep"></div>
-    <div class="row">
-      <div style="flex:0 0 auto"><button class="btn ghost" onclick="postPeriod()">ترحيل مشتريات ومبيعات وتكلفة الفترة</button></div>
-    </div>
-    <div class="note" style="margin-top:8px">الترحيل بينشئ ٣ قيود متوازنة: مشتريات (مدين مخزون / دائن موردون)، مبيعات (مدين نقدية / دائن إيرادات)، وتكلفة طعام (مدين تكلفة / دائن مخزون). القيود المترحّلة مرة مش بتتكرر.</div>
+    <div class="note" style="margin-top:8px">القيود الأتوماتيك بتتسجل لوحدها من المبيعات والمشتريات والرواتب وفروق الجرد. القيد اليدوي هنا للسيرفر زيها، ومفيش حذف — الإلغاء بيعمل قيد عكسي.</div>
   </div>
   <div class="card">
     <h3>أحدث القيود</h3>
-    <div class="tw"><table class="tight"><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th class="num">المبلغ</th></tr></thead><tbody>
-    ${jr.map(j => { const l = j.lines; const d = accById(l[0].accountId) || {}; const c = accById(l[1].accountId) || {}; const amt = +l[0].debit || 0;
-      return `<tr><td>${esc(j.date)}</td><td class="wrap">${esc(j.memo || '')}<div class="mini">${esc(j.ref || '')}</div></td><td class="mini wrap">${esc(d.name || '')}</td><td class="mini wrap">${esc(c.name || '')}</td><td class="num">${n0(amt)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">لا قيود بعد</td></tr>'}
+    <div class="tw"><table class="tight"><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th class="num">المبلغ</th><th></th></tr></thead><tbody>
+    ${entries.slice(0, 20).map(en => { const l = en.lines || []; const d = l.filter(x => Number(x.debit) > 0).map(x => x.account_name).join('، '); const c = l.filter(x => Number(x.credit) > 0).map(x => x.account_name).join('، '); const amt = l.reduce((s, x) => s + (Number(x.debit) || 0), 0);
+      return `<tr><td>${esc(en.entry_date)}</td><td class="wrap">${esc(en.memo || '')}<div class="mini">${esc(en.source || '')}</div></td>
+        <td class="mini wrap">${esc(d)}</td><td class="mini wrap">${esc(c)}</td><td class="num">${n0(amt)}</td>
+        <td class="no-ro">${en.reversed_at ? '<span class="badge warn">ملغي</span>' : (en.source === 'reversal' ? '<span class="mini">عكس</span>' : `<button class="btn sm ghost" onclick="voidEntry('${en.id}')">إلغاء</button>`)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">لا قيود بعد</td></tr>'}
     </tbody></table></div>
   </div>`;
   loadPostingMap(cid);
+}
+async function toggleFixed(id, cur) {
+  const cid = UI.company === 'all' ? null : UI.company; if (!cid) return;
+  try {
+    await CostraAPI.api(`/v1/c/${cid}/accounts/${id}`, { method: 'PATCH', body: JSON.stringify({ is_fixed: !cur }) });
+    toast(!cur ? 'اتعلّم كمصروف ثابت' : 'اتشال من الثابت');
+    renderAccounts();
+  } catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
+}
+async function voidEntry(id) {
+  const cid = UI.company === 'all' ? null : UI.company; if (!cid) return;
+  const reason = (window.prompt('سبب الإلغاء؟') || '').trim();
+  if (!reason) return toast('الإلغاء محتاج سبب');
+  try {
+    const r = await CostraAPI.api(`/v1/c/${cid}/journal/${id}/void`, { method: 'POST', body: JSON.stringify({ reason }) });
+    toast(r && r.already ? 'القيد ملغي بالفعل' : 'اتعمل قيد عكسي، والأصل اتعلّم ملغي');
+    renderAccounts();
+  } catch (e) { toast(arErr(e, 'تعذر إلغاء القيد')); }
 }
 function addAccount(e) {
   e.preventDefault();
   if (!guard()) return false;
   if (!needCompany()) return false;
-  const parent = accById($('#acParent').value);
   const name = $('#acName').value.trim(), code = $('#acCode').value.trim();
   if (!name || !code) return toast('اكتب الكود والاسم'), false;
-  DB.accounts = DB.accounts || [];
-  DB.accounts.push({ id: uid('AC'), companyId: UI.company, code, name, type: $('#acType').value, parentId: parent ? parent.id : null, level: parent ? parent.level + 1 : 1 });
-  saveDB(); renderAccounts(); toast('تمت إضافة الحساب');
+  const parentId = $('#acParent').value || null;
+  const parent = parentId ? (window.ACC_SRV.accs || []).find(a => a.id === parentId) : null;
+  CostraAPI.api(`/v1/c/${UI.company}/accounts`, { method: 'POST', body: JSON.stringify({
+    code, name, type: $('#acType').value, parent_id: parentId, level: parent ? (parent.level || 1) + 1 : 1 }) })
+    .then(() => { toast('اتضاف الحساب على السيرفر'); renderAccounts(); })
+    .catch(err => toast(arErr(err, 'تعذر إضافة الحساب')));
   return false;
 }
 function addJournal(e) {
@@ -3001,10 +3039,11 @@ function addJournal(e) {
   const dr = $('#jDr').value, cr = $('#jCr').value, amt = +$('#jAmt').value;
   if (dr === cr) return toast('المدين والدائن نفس الحساب'), false;
   if (!(amt > 0)) return toast('أدخل مبلغ صحيح'), false;
-  DB.journal = DB.journal || [];
-  logAudit('قيد محاسبي', (amt || 0) + ' — ' + ($('#jMemo').value || '').trim());
-  DB.journal.push({ id: uid('J'), companyId: UI.company, date: $('#jDate').value || period().end, memo: $('#jMemo').value.trim(), ref: 'يدوي', lines: [{ accountId: dr, debit: amt, credit: 0 }, { accountId: cr, debit: 0, credit: amt }] });
-  saveDB(); renderAccounts(); toast('تم تسجيل القيد');
+  CostraAPI.api(`/v1/c/${UI.company}/journal`, { method: 'POST', body: JSON.stringify({
+    entry_date: $('#jDate').value || period().end, memo: $('#jMemo').value.trim(),
+    lines: [{ account_id: dr, debit: amt, credit: 0 }, { account_id: cr, debit: 0, credit: amt }] }) })
+    .then(() => { toast('اتسجل القيد على السيرفر'); renderAccounts(); })
+    .catch(err => toast(arErr(err, 'تعذر تسجيل القيد')));
   return false;
 }
 function postPeriod() {
