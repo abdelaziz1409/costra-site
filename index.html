@@ -7299,6 +7299,13 @@ function plItems() {
 }
 function drawPriceLists() {
   const items = plItems();
+  if (!items.length) {
+    $('#plBody').innerHTML = `<div class="card"><h3>مفيش أصناف لسه</h3>
+      <div class="note">قائمة الأسعار بتحدد سعر أصناف موجودة. ضيف الأصناف من شاشة «الأصناف والتكاليف» الأول، وبعدها ارجع هنا.</div></div>
+      ${PL.lists.length ? PL.lists.map(l => `<div class="card"><h3>${esc(l.name)} <span class="pill">${(l.items || []).length} صنف</span>
+        <span class="mini" style="margin-inline-start:8px">${plScope(l)} · من ${esc(l.effective_from)}</span></h3></div>`).join('') : ''}`;
+    return;
+  }
   const opts = items.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('');
   $('#plBody').innerHTML = `
     <div class="card">
