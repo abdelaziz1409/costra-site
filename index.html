@@ -530,6 +530,7 @@ body.auth-locked>*:not(#loginCard){display:none!important}
   <section class="page" id="page-categories"></section>
   <section class="page" id="page-stoplist"></section>
   <section class="page" id="page-returns"></section>
+  <section class="page" id="page-zones"></section>
   <section class="page" id="page-item"></section>
   <section class="page" id="page-materials"></section>
   <section class="page" id="page-purchases"></section>
@@ -1658,7 +1659,7 @@ function renderPage() {
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
+    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, zones: renderZones, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -2999,7 +3000,7 @@ const ROLE_KEYS = ['admin', 'accountant', 'branch', 'viewer'];
 
 /* ---------------- الوحدات والصلاحيات ---------------- */
 const MODULES = [
-  { id: 'pos', name: 'الكاشير', desc: 'شاشة بيع ونقاط البيع', pages: ['pos', 'returns'], ic: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/></svg>' },
+  { id: 'pos', name: 'الكاشير', desc: 'شاشة بيع ونقاط البيع', pages: ['pos', 'returns', 'zones'], ic: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/></svg>' },
   { id: 'hr', name: 'الموظفين', desc: 'الموظفون والرواتب والحضور', pages: ['staff', 'attendance'], ic: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17.5" cy="9.5" r="2.4"/><path d="M15.5 20c0-2.2 1-3.6 2.5-3.6s2.5 1.4 2.5 3.6"/></svg>' },
   { id: 'accounts', name: 'الحسابات', desc: 'شجرة الحسابات والقيود', pages: ['accounts'], ic: '<svg viewBox="0 0 24 24"><path d="M4 20V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>' },
   { id: 'costing', name: 'التكاليف', desc: 'الأصناف والوصفات والتكلفة', pages: ['dashboard', 'items', 'materials', 'production', 'variance', 'import'], ic: '<svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 4-6"/></svg>' },
@@ -3041,7 +3042,7 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
-const PAGE_SECTION = { returns: 'pos', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
+const PAGE_SECTION = { returns: 'pos', zones: 'pos', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
 function pageSectionPerm(pg) {
   const u = currentUser();
   const sec = PAGE_SECTION[pg];
@@ -6324,6 +6325,7 @@ const DW_GROUPS = [
     { label: 'drawer.customers', ic: 'customers', page: 'customers' },
     { label: 'drawer.staff', ic: 'staff', page: 'staff' },
     { label: 'drawer.attendance', ic: 'staff', page: 'attendance' },
+    { label: 'drawer.zones', ic: 'trans', page: 'zones' },
     { label: 'drawer.founder', ic: 'reports', page: 'founder' },
   ] },
   { key: 'me', label: 'drawer.me', ic: 'staff', items: [
@@ -7066,6 +7068,121 @@ async function submitReturn() {
     toast(`اتسجل المرتجع ${(r && r.doc_no) || ''} · ${money2((r && r.total) || 0)}`);
     renderReturns();
   } catch (e) { toast(arErr(e, 'تعذر تسجيل المرتجع')); }
+}
+
+// ---------------------------------------------------------------- مناطق وأوقات التوصيل
+// What a branch charges to deliver where, and when it will take a delivery order.
+const ZONE_STATE = { branch: null };
+function renderZones() {
+  const el = $('#page-zones');
+  const co = repCompany();
+  const branch = UI.branch && UI.branch !== 'all' ? UI.branch : null;
+  el.innerHTML = `<h2 class="ptitle">مناطق وأوقات التوصيل</h2>
+    <p class="pdesc">كل فرع بيحدد منطقه: رسم التوصيل والحد الأدنى للطلب والمدة المتوقعة، والمواعيد اللي بياخد فيها أوردرات توصيل. الكاشير بيقرا القوائم دي وقت الأوردر.</p>
+    <div id="zoneBody"><div class="card muted">بنجهز المناطق…</div></div>`;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    $('#zoneBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">المناطق محفوظة على السيرفر. سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  if (!branch) {
+    $('#zoneBody').innerHTML = `<div class="card"><h3>اختار فرع</h3><div class="note">المناطق والمواعيد بتتحدد لكل فرع. اختار الفرع من فوق.</div></div>`;
+    return;
+  }
+  ZONE_STATE.branch = branch;
+  (async () => {
+    let zones = [], slots = [];
+    try {
+      const [a, b] = await Promise.all([
+        CostraAPI.api(`/v1/c/${co}/delivery/zones?branch_id=${branch}`),
+        CostraAPI.api(`/v1/c/${co}/delivery/slots?branch_id=${branch}`),
+      ]);
+      zones = (a && a.zones) || []; slots = (b && b.slots) || [];
+    } catch (e) { $('#zoneBody').innerHTML = `<div class="card">${errBox(arErr(e, 'تعذر تحميل المناطق'), 'renderZones()')}</div>`; return; }
+    const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+    $('#zoneBody').innerHTML = `
+      <div class="card">
+        <h3>إضافة منطقة <span class="pill">${zones.filter(z => z.active).length} منطقة</span></h3>
+        <div class="row">
+          <div style="flex:1 1 180px"><label>المنطقة</label><input id="zName" placeholder="المعادي"></div>
+          <div><label>رسم التوصيل</label><input id="zFee" type="number" min="0" step="0.5" value="0"></div>
+          <div><label>أقل طلب</label><input id="zMin" type="number" min="0" step="1" value="0"></div>
+          <div><label>المدة (دقيقة)</label><input id="zEta" type="number" min="0" step="5" value="35"></div>
+          <div style="flex:1 1 200px"><label>المناطق الصغيرة</label><input id="zAreas" placeholder="دار السلام، زهراء المعادي"></div>
+          <div style="flex:0 0 auto"><button class="btn" onclick="addZone()">إضافة</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>المناطق</h3>
+        ${zones.length ? `<div class="tw"><table class="tight"><thead><tr><th>المنطقة</th><th class="num">التوصيل</th><th class="num">أقل طلب</th><th class="num">المدة</th><th>المناطق الصغيرة</th><th></th></tr></thead><tbody>
+          ${zones.map(z => `<tr${z.active ? '' : ' style="opacity:.55"'}>
+            <td><b>${esc(z.name)}</b>${z.active ? '' : ' <span class="badge">مؤرشفة</span>'}</td>
+            <td class="num">${money2(z.fee)}</td><td class="num">${money2(z.min_order)}</td>
+            <td class="num">${z.eta_minutes == null ? '—' : Number(z.eta_minutes) + ' د'}</td>
+            <td class="mini wrap">${esc(z.areas || '—')}</td>
+            <td class="no-ro"><button class="btn ghost sm" onclick="toggleZone('${esc(z.id)}',${z.active ? 'false' : 'true'})">${z.active ? 'أرشفة' : 'رجّع'}</button></td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">مفيش مناطق لسه.</div>'}
+      </div>
+      <div class="card">
+        <h3>إضافة موعد <span class="pill">${slots.filter(x => x.active).length} موعد</span></h3>
+        <div class="row">
+          <div><label>اليوم</label><select id="sDay"><option value="">كل الأيام</option>${DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select></div>
+          <div><label>من</label><input id="sStart" type="time" value="18:00"></div>
+          <div><label>إلى</label><input id="sEnd" type="time" value="21:00"></div>
+          <div><label>أقصى عدد أوردرات</label><input id="sCap" type="number" min="0" step="1" placeholder="بدون حد"></div>
+          <div><label>مهلة التحضير (دقيقة)</label><input id="sLead" type="number" min="0" step="5" value="30"></div>
+          <div style="flex:0 0 auto"><button class="btn" onclick="addSlot()">إضافة</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>المواعيد</h3>
+        ${slots.length ? `<div class="tw"><table class="tight"><thead><tr><th>اليوم</th><th>من</th><th>إلى</th><th class="num">أقصى عدد</th><th class="num">مهلة</th><th></th></tr></thead><tbody>
+          ${slots.map(x => `<tr${x.active ? '' : ' style="opacity:.55"'}>
+            <td>${x.day_of_week == null ? 'كل الأيام' : DAYS[Number(x.day_of_week)]}</td>
+            <td>${esc(x.start_time)}</td><td>${esc(x.end_time)}</td>
+            <td class="num">${x.capacity == null ? '—' : Number(x.capacity)}</td>
+            <td class="num">${Number(x.lead_minutes) || 0} د</td>
+            <td class="no-ro"><button class="btn ghost sm" onclick="toggleSlot('${esc(x.id)}',${x.active ? 'false' : 'true'})">${x.active ? 'أرشفة' : 'رجّع'}</button></td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">مفيش مواعيد لسه.</div>'}
+      </div>`;
+  })();
+}
+async function addZone() {
+  const co = repCompany();
+  const name = (($('#zName') || {}).value || '').trim();
+  if (!name) return toast('اكتب اسم المنطقة');
+  const body = {
+    name,
+    fee: Number((($('#zFee') || {}).value) || 0),
+    min_order: Number((($('#zMin') || {}).value) || 0),
+    eta_minutes: Number((($('#zEta') || {}).value) || 0),
+    areas: (($('#zAreas') || {}).value || '').trim(),
+  };
+  try { await CostraAPI.api(`/v1/c/${co}/delivery/zones?branch_id=${ZONE_STATE.branch}`, { method: 'POST', body: JSON.stringify(body) }); toast('اتضافت'); renderZones(); }
+  catch (e) { toast(arErr(e, 'تعذر الإضافة')); }
+}
+async function toggleZone(id, active) {
+  const co = repCompany();
+  try { await CostraAPI.api(`/v1/c/${co}/delivery/zones/${id}?branch_id=${ZONE_STATE.branch}`, { method: 'PATCH', body: JSON.stringify({ active }) }); toast(active ? 'رجعت' : 'اتأرشفت'); renderZones(); }
+  catch (e) { toast(arErr(e, 'تعذر التغيير')); }
+}
+async function addSlot() {
+  const co = repCompany();
+  const start = (($('#sStart') || {}).value || '').slice(0, 5);
+  const end = (($('#sEnd') || {}).value || '').slice(0, 5);
+  if (!start || !end) return toast('حدد الموعد');
+  if (end <= start) return toast('الموعد لازم يخلص بعد ما يبدأ');
+  const day = (($('#sDay') || {}).value || '');
+  const body = { start_time: start, end_time: end, lead_minutes: Number((($('#sLead') || {}).value) || 0) };
+  if (day !== '') body.day_of_week = Number(day);
+  const cap = (($('#sCap') || {}).value || '').trim();
+  if (cap !== '') body.capacity = Number(cap);
+  try { await CostraAPI.api(`/v1/c/${co}/delivery/slots?branch_id=${ZONE_STATE.branch}`, { method: 'POST', body: JSON.stringify(body) }); toast('اتضاف'); renderZones(); }
+  catch (e) { toast(arErr(e, 'تعذر الإضافة')); }
+}
+async function toggleSlot(id, active) {
+  const co = repCompany();
+  try { await CostraAPI.api(`/v1/c/${co}/delivery/slots/${id}?branch_id=${ZONE_STATE.branch}`, { method: 'PATCH', body: JSON.stringify({ active }) }); toast(active ? 'رجع' : 'اتأرشف'); renderZones(); }
+  catch (e) { toast(arErr(e, 'تعذر التغيير')); }
 }
 
 function renderItemsServer() {

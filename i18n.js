@@ -253,6 +253,7 @@
     'drawer.customers': ['العملاء', 'Customers'],
     'drawer.stops': ['الموقوفات', 'Stop list'],
     'drawer.returns': ['المرتجعات', 'Returns'],
+    'drawer.zones': ['مناطق وأوقات التوصيل', 'Delivery zones & times'],
     'drawer.categories': ['فئات الأصناف', 'Categories'],
     'drawer.staff': ['الموظفون', 'Employees'],
     'drawer.attendance': ['الحضور', 'Attendance'],
