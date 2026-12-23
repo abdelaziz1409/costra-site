@@ -4938,7 +4938,7 @@ function createPayroll() {
   if (!canEditModule('hr')) return toast('مش عندك صلاحية تعديل وحدة الموظفين');
   const cid = STAFF.company, pid = activePeriodKey();
   CostraAPI.api(`/v1/c/${cid}/payroll/${pid}/generate`, { method: 'POST', body: '{}' })
-    .then(() => { STAFF_SRV.cid = null; renderStaff(); toast('اتعمل المسير على السيرفر'); })
+    .then(() => { STAFF_SRV.cid = null; loadStaffServer(cid); toast('اتعمل المسير على السيرفر'); })
     .catch(err => toast(arErr(err, 'تعذر إنشاء المسير')));
 }
 function openRun(id) { STAFF.run = id; STAFF.view = 'run'; renderStaff(); }
@@ -4946,7 +4946,7 @@ function recalcPayroll(id) {
   if (!guard()) return;
   const cid = STAFF.company, pid = activePeriodKey();
   CostraAPI.api(`/v1/c/${cid}/payroll/${pid}/generate`, { method: 'POST', body: '{}' })
-    .then(() => { STAFF_SRV.cid = null; renderStaff(); toast('اتعاد الحساب من بيانات الموظفين على السيرفر'); })
+    .then(() => { STAFF_SRV.cid = null; loadStaffServer(cid); toast('اتعاد الحساب من بيانات الموظفين على السيرفر'); })
     .catch(err => toast(arErr(err, 'تعذر إعادة الحساب')));
 }
 function setPayrollStatus(id, status) {
@@ -4960,7 +4960,7 @@ function setPayrollStatus(id, status) {
       STAFF_SRV.cid = null;
       if (status === 'paid' && r && r.posted === false) toast('المسير ما اتصرفش: ' + (r.reason || 'سبب غير معروف'));
       else toast(status === 'approved' ? 'اتعتمد المسير' : 'اتصرف المسير واتقيد في الحسابات');
-      renderStaff();
+      loadStaffServer(cid);
     })
     .catch(err => toast(arErr(err, 'تعذر تغيير حالة المسير')));
 }
@@ -4997,9 +4997,9 @@ function renderPayrollRun() {
     <div style="flex:0 0 auto"><button class="btn ghost" onclick="exportPayroll('${run.id}')">تصدير Excel</button></div>
     ${can ? `<div style="flex:0 0 auto"><button class="btn ghost" onclick="recalcPayroll('${run.id}')">إعادة حساب</button></div>
       <div style="flex:0 0 auto"><button class="btn" onclick="setPayrollStatus('${run.id}','approved')">اعتماد</button></div>
-      <div style="flex:0 0 auto"><button class="btn warn" onclick="delPayroll('${run.id}')">حذف</button></div>` : ''}
+` : ''}
     ${run.status === 'approved' ? `<div style="flex:0 0 auto"><button class="btn" onclick="setPayrollStatus('${run.id}','paid')">تسجيل الدفع</button></div>
-      <div style="flex:0 0 auto"><button class="btn ghost" onclick="setPayrollStatus('${run.id}','draft')">إرجاع لمسودة</button></div>` : ''}
+` : ''}
     <div style="flex:0 0 auto"><button class="btn ghost" onclick="STAFF.view='main';STAFF.run=null;renderStaff()">رجوع</button></div>
   </div>`;
 }
