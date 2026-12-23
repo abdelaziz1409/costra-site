@@ -4048,91 +4048,7 @@ function printPage() { fillPrintHead(); window.print(); }
 /* ================= الحسابات (شجرة + يومية + ميزان مراجعة) ================= */
 const ACC_TYPES = { asset: 'أصول', liability: 'خصوم', equity: 'حقوق ملكية', revenue: 'إيرادات', expense: 'مصروفات' };
 
-function seedAccounts(companyId, prefix) {
-  DB.accounts = DB.accounts || [];
-  const mk = (code, name, type, parent, level) => {
-    const a = { id: uid('AC'), companyId, code, name, type, parentId: parent, level };
-    DB.accounts.push(a); return a;
-  };
-  const a1 = mk(prefix + '1', 'الأصول', 'asset', null, 1);
-  const a11 = mk(prefix + '11', 'أصول متداولة', 'asset', a1.id, 2);
-  mk(prefix + '111', 'المخزون', 'asset', a11.id, 3);
-  mk(prefix + '112', 'النقدية والبنك', 'asset', a11.id, 3);
-  mk(prefix + '113', 'مدينون', 'asset', a11.id, 3);
-  const a2 = mk(prefix + '2', 'الخصوم', 'liability', null, 1);
-  mk(prefix + '21', 'دائنون وموردون', 'liability', a2.id, 2);
-  mk(prefix + '22', 'مصروفات مستحقة', 'liability', a2.id, 2);
-  const a3 = mk(prefix + '3', 'حقوق الملكية', 'equity', null, 1);
-  mk(prefix + '31', 'رأس المال', 'equity', a3.id, 2);
-  mk(prefix + '32', 'أرباح محتجزة', 'equity', a3.id, 2);
-  const a4 = mk(prefix + '4', 'الإيرادات', 'revenue', null, 1);
-  mk(prefix + '41', 'مبيعات المطاعم', 'revenue', a4.id, 2);
-  const a5 = mk(prefix + '5', 'المصروفات', 'expense', null, 1);
-  const a51 = mk(prefix + '51', 'تكلفة الطعام', 'expense', a5.id, 2);
-  mk(prefix + '511', 'تكلفة مواد مستهلكة', 'expense', a51.id, 3);
-  mk(prefix + '52', 'مصروفات تشغيل', 'expense', a5.id, 2);
-  mk(prefix + '521', 'رواتب', 'expense', a5.id, 2);
-  mk(prefix + '522', 'إيجارات', 'expense', a5.id, 2);
-}
-function accountsOf(companyId) { return (DB.accounts || []).filter(a => a.companyId === companyId); }
-function accById(id) { return (DB.accounts || []).find(a => a.id === id); }
 function journalOf(companyId) { return (DB.journal || []).filter(j => j.companyId === companyId); }
-function accBalanceRows(companyId) {
-  const accs = accountsOf(companyId);
-  const rows = accs.map(a => ({ a, debit: 0, credit: 0 }));
-  const map = {}; rows.forEach(r => map[r.a.id] = r);
-  journalOf(companyId).forEach(j => j.lines.forEach(l => {
-    const r = map[l.accountId]; if (!r) return;
-    r.debit += +l.debit || 0; r.credit += +l.credit || 0;
-  }));
-  // تجميع الآباء من الأبناء
-  rows.slice().sort((x, y) => y.a.level - x.a.level).forEach(r => {
-    if (!r.a.parentId) return;
-    const p = map[r.a.parentId]; if (!p) return;
-    p.debit += r.debit; p.credit += r.credit;
-  });
-  return rows.sort((x, y) => String(x.a.code).localeCompare(String(y.a.code), 'en'));
-}
-function accTypeOf(companyId, code) {
-  const a = accountsOf(companyId).find(x => x.code === code);
-  return a ? a.id : null;
-}
-async function loadPostingMap(cid) {
-  const box = $('#pmBody'); if (!box) return;
-  try {
-    const d = await CostraAPI.api(`/v1/c/${cid}/posting-map`);
-    window.PM = d;
-    box.innerHTML = `<div class="tw"><table class="tight"><thead><tr><th>القيد</th><th>الحساب</th><th></th></tr></thead><tbody>
-      ${d.kinds.map(k => `<tr><td>${esc(k.label)}<div class="mini">${esc(k.kind)}</div></td>
-        <td><select onchange="setPosting('${k.kind}', this.value)" ${canEdit() ? '' : 'disabled'}>
-          <option value="">— مش مربوط —</option>
-          ${d.accounts.map(a => `<option value="${a.id}" ${k.account_id === a.id ? 'selected' : ''}>${esc(a.code)} ${esc(a.name)}</option>`).join('')}
-        </select>${!k.account_id && k.suggested_name ? `<div class="mini">مقترح: ${esc(k.suggested_name)}</div>` : ''}</td>
-        <td class="no-ro">${!k.account_id && k.suggested_id ? `<button class="btn sm ghost" onclick="setPosting('${k.kind}','${k.suggested_id}')">اربط المقترح</button>` : ''}</td></tr>`).join('')}
-    </tbody></table></div>
-    <div class="sep"></div>
-    <div class="row"><div style="flex:0 0 auto"><button class="btn" onclick="acceptSuggestions('${cid}')">اربط كل المقترحات</button></div>
-      <div class="mini" style="align-self:center">مربوط ${d.mapped} من ${d.kinds.length}</div></div>`;
-  } catch (e) { box.innerHTML = `<div class="empty">${esc(arErr(e, 'تعذر جلب الربط'))}</div>`; }
-}
-async function setPosting(kind, accountId) {
-  const cid = UI.company === 'all' ? null : UI.company; if (!cid) return;
-  try {
-    await CostraAPI.api(`/v1/c/${cid}/posting-map/${kind}`, { method: 'PUT', body: JSON.stringify({ account_id: accountId || null }) });
-    toast('اتحفظ الربط');
-    await loadPostingMap(cid);
-  } catch (e) { toast(arErr(e, 'تعذر حفظ الربط')); }
-}
-async function acceptSuggestions(cid) {
-  const d = window.PM; if (!d) return;
-  let n = 0;
-  for (const k of d.kinds) {
-    if (k.account_id || !k.suggested_id) continue;
-    try { await CostraAPI.api(`/v1/c/${cid}/posting-map/${k.kind}`, { method: 'PUT', body: JSON.stringify({ account_id: k.suggested_id }) }); n++; } catch (e) {}
-  }
-  toast(n ? `اتربط ${n} حساب` : 'مفيش مقترحات جديدة');
-  await loadPostingMap(cid);
-}
 function renderAccounts() {
   const cid = UI.company === 'all' ? null : UI.company;
   if (!cid) {
@@ -4209,8 +4125,8 @@ async function renderAccountsServer(cid) {
     <form onsubmit="return addJournal(event)"><div class="row">
       <div><label>التاريخ</label><input type="date" id="jDate" value="${period().end}"></div>
       <div><label>البيان</label><input type="text" id="jMemo" placeholder="وصف القيد"></div>
-      <div><label>الحساب المدين</label><select id="jDr">${optA(leaves)}</select></div>
-      <div><label>الحساب الدائن</label><select id="jCr">${optA(leaves)}</select></div>
+      <div><label>الحساب المدين</label><select id="jDr"><option value="">— اختار حساب —</option>${optA(leaves)}</select></div>
+      <div><label>الحساب الدائن</label><select id="jCr"><option value="">— اختار حساب —</option>${optA(leaves)}</select></div>
       <div><label>المبلغ</label><input type="number" id="jAmt" min="0" step="0.01" value="0"></div>
       <div style="flex:0 0 auto"><button class="btn" type="submit">تسجيل القيد</button></div>
     </div></form>
@@ -4264,6 +4180,7 @@ function addJournal(e) {
   if (!guard()) return false;
   if (!needCompany()) return false;
   const dr = $('#jDr').value, cr = $('#jCr').value, amt = +$('#jAmt').value;
+  if (!dr || !cr) return toast('اختار الحساب المدين والحساب الدائن'), false;
   if (dr === cr) return toast('المدين والدائن نفس الحساب'), false;
   if (!(amt > 0)) return toast('أدخل مبلغ صحيح'), false;
   CostraAPI.api(`/v1/c/${UI.company}/journal`, { method: 'POST', body: JSON.stringify({
@@ -4273,38 +4190,6 @@ function addJournal(e) {
     .catch(err => toast(arErr(err, 'تعذر تسجيل القيد')));
   return false;
 }
-function postPeriod() {
-  if (!guard()) return;
-  if (!needCompany()) return;
-  const cid = UI.company;
-  const ref = 'AUTO-' + activePeriodKey();
-  DB.journal = DB.journal || [];
-  const has = k => DB.journal.some(j => j.companyId === cid && j.ref === ref + '-' + k);
-  const s = periodSummary();
-  const pur = purchaseValue();
-  const acc = code => { const a = accountsOf(cid).find(x => x.code.endsWith(code) && x.level === 3 || x.code.endsWith(code)); return a ? a.id : null; };
-  const inv = (accountsOf(cid).find(a => a.name === 'المخزون') || {}).id;
-  const ap = (accountsOf(cid).find(a => a.name === 'دائنون وموردون') || {}).id;
-  const cash = (accountsOf(cid).find(a => a.name === 'النقدية والبنك') || {}).id;
-  const rev = (accountsOf(cid).find(a => a.name === 'مبيعات المطاعم') || {}).id;
-  const cogs = (accountsOf(cid).find(a => a.name === 'تكلفة مواد مستهلكة') || {}).id;
-  const mk = (k, memo, d, c, amt) => {
-    if (!d || !c || !(amt > 0) || has(k)) return 0;
-    DB.journal.push({ id: uid('J'), companyId: cid, date: period().end, memo, ref: ref + '-' + k, lines: [{ accountId: d, debit: amt, credit: 0 }, { accountId: c, debit: 0, credit: amt }] });
-    return 1;
-  };
-  let n = 0;
-  n += mk('PUR', 'ترحيل مشتريات الفترة', inv, ap, pur);
-  n += mk('SAL', 'ترحيل مبيعات الفترة', cash, rev, s.sales);
-  n += mk('COGS', 'ترحيل تكلفة الطعام', cogs, inv, s.act);
-  saveDB(); renderAccounts();
-  toast(n ? 'تم ترحيل ' + n + ' قيد' : 'القيود موجودة بالفعل');
-}
-
-/* ================= الكاشير (POS) ================= */
-let CART = [];
-let CASH = { branch: null, cat: 'all', q: '', pay: 'cash', tendered: '', billDisc: 0, view: 'pos', receipt: null, reportId: null, closeForm: false };
-const PAY_LABEL = { cash: 'نقدي', card: 'كارت', wallet: 'محفظة' };
 function payLabel(p) { return PAY_LABEL[p] || 'نقدي'; }
 function fmtAt(iso) { return String(iso || '').replace('T', ' ').slice(0, 16); }
 function cashBranchSel() {
@@ -6204,7 +6089,6 @@ function importJSON(inp) {
   (DB.items || []).forEach(i => { if (!i.companyId) i.companyId = firstCo; });
   if (!DB.settings.lang) DB.settings.lang = 'ar';
   if (!DB.posMap) DB.posMap = {};
-  if (!DB.accounts) DB.accounts = [];
   if (!DB.licCodes) DB.licCodes = [];
   lic();
   if (!DB.journal) DB.journal = [];
@@ -6271,7 +6155,6 @@ function init() {
   if (!DB.security) DB.security = { pinHash: null };
   if (!DB.settings.lang) DB.settings.lang = 'ar';
   if (!DB.posMap) DB.posMap = {};
-  if (!DB.accounts) DB.accounts = [];
   if (!DB.licCodes) DB.licCodes = [];
   lic();
   if (!DB.journal) DB.journal = [];
