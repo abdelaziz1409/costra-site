@@ -7620,7 +7620,35 @@ function drawBreakEven() {
         <tr><th colspan="2">الإجمالي</th><th class="num">${money2(d.fixed.total)}</th></tr></tbody></table></div>`
         : '<div class="empty">مفيش حسابات متعلّمة.</div>'}
       <div class="note" style="margin-top:8px">الحساب ده بيقرا البنود اللي انت دخلتها بس. مفيش سحب من الرواتب ولا قيود بتتولد لوحدها.</div>
+    </div>
+    <div class="card" id="beFlagCard">
+      <h3>الحسابات الثابتة</h3>
+      <div class="note" style="margin-bottom:8px">علّم الحساب اللي مصروفه ثابت (إيجار، كهربا، مرتبات لو بتدخلها بنفسك). اللي مش متعلّم مش داخل الحساب.</div>
+      <div id="beFlags"><div class="note">بيتحمّل…</div></div>
     </div>`;
+  loadFixedAccounts();
+}
+async function loadFixedAccounts() {
+  const co = repCompany();
+  try {
+    const d = await CostraAPI.api(`/v1/c/${co}/accounts/fixed`);
+    const rows = (d.accounts || []).filter(a => a.active);
+    $('#beFlags').innerHTML = rows.length ? `<div class="tw"><table class="tight"><thead><tr><th>ثابت</th><th>الكود</th><th>الحساب</th></tr></thead><tbody>
+      ${rows.map(a => `<tr><td><input type="checkbox" class="be-fx" data-acc="${esc(a.id)}" ${a.is_fixed ? 'checked' : ''}></td>
+        <td class="mini">${esc(a.code || '')}</td><td>${esc(a.name)}</td></tr>`).join('')}
+    </tbody></table></div><div style="margin-top:10px"><button class="btn ghost sm" onclick="saveFixedAccounts()">حفظ العلامات</button></div>`
+      : '<div class="empty">مفيش حسابات في الشجرة لسه.</div>';
+  } catch (e) { $('#beFlags').innerHTML = errBox(arErr(e, 'تعذر تحميل الحسابات'), 'loadFixedAccounts()'); }
+}
+async function saveFixedAccounts() {
+  const co = repCompany();
+  const boxes = Array.from(document.querySelectorAll('.be-fx'));
+  try {
+    for (const b of boxes) {
+      await CostraAPI.api(`/v1/c/${co}/accounts/${b.dataset.acc}/fixed`, { method: 'POST', body: JSON.stringify({ is_fixed: b.checked }) });
+    }
+    toast('اتحفظت العلامات'); renderBreakEven();
+  } catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
 }
 
 function renderItemsServer() {
