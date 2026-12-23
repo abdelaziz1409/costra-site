@@ -363,8 +363,8 @@ body.pos-mode .tabs{justify-content:center}
 .dw-grp span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dw-grp .chev{width:8px;height:8px;border-right:1.6px solid rgba(255,255,255,.5);border-bottom:1.6px solid rgba(255,255,255,.5);transform:rotate(45deg);margin-inline-end:4px;transition:transform .18s}
 .dw-grp.open .chev{transform:rotate(-135deg)}
-.dw-grp.active{background:rgba(232,181,74,.10)}
 .dw-grp.open{background:rgba(255,255,255,.06);color:#fff}
+.dw-grp.here .dw-here{width:7px;height:7px;border-radius:50%;background:#e0b34a;flex:0 0 auto;margin-inline-start:2px}
 .dw-kids{display:flex;flex-direction:column;padding-inline-start:18px;border-inline-start:1px solid rgba(255,255,255,.12);margin:2px 0 6px 18px}
 .dw-kid{min-height:40px;padding:9px 10px;font-size:13.5px}
 .dw-kid.on{background:rgba(232,181,74,.16);color:#fff;font-weight:700}
@@ -6369,7 +6369,9 @@ function renderDrawer() {
     }
     const open = DW_OPEN === g.key;
     const active = g.items.some((it) => it.page === here);
-    const head = `<button class="dw-grp${open ? ' open' : ''}${active ? ' active' : ''}" data-grp="${g.key}">${dwI(g.ic)}<span>${t(g.label)}</span><i class="chev"></i></button>`;
+    // exactly one row may read as active: the open group is the open group, and the
+    // group you are standing in is a small gold dot, not a second highlight
+    const head = `<button class="dw-grp${open ? ' open' : ''}${active ? ' here' : ''}" data-grp="${g.key}">${dwI(g.ic)}<span>${t(g.label)}</span>${active && !open ? '<i class="dw-here" title="انت هنا"></i>' : ''}<i class="chev"></i></button>`;
     const kids = open
       ? `<div class="dw-kids">${g.items.map((it) => `<button class="dw-item dw-kid${it.page === here ? ' on' : ''}" data-dw="${it.page || ''}" data-pos="${it.pos ? 1 : 0}" data-out="${it.out ? 1 : 0}" data-href="${it.href || ''}"><span>${t(it.label)}</span></button>`).join('')}</div>`
       : '';
