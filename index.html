@@ -7934,7 +7934,11 @@ function renderFounderServer() {
 /* ---------------- التقارير والانحرافات ---------------- */
 let REP = { period: null, branch: null, periods: [], summary: null, variance: null, error: '', loading: false };
 function repCompany() { return UI.company === 'all' ? (DB.companies[0] || {}).id : UI.company; }
-function repBranch() { return REP.branch || ((scopeBranches()[0] || {}).id || null); }
+function repBranch() {
+  if (REP.branch) return REP.branch;
+  if (UI.branch === 'all') return 'all';
+  return (scopeBranches()[0] || {}).id || null;
+}
 async function loadPeriods() {
   const out = await CostraAPI.api(`/v1/c/${repCompany()}/periods`);
   REP.periods = out.items || out.periods || [];
@@ -7962,7 +7966,7 @@ function scopeNote(resp) {
     return `<div class="scope-banner">بتشوف <b>${esc(name)}</b> بس — ده الفرع المسموح لك${n > 1 ? ' من ' + n + ' فروع' : ''}.</div>`;
   }
   if (sc.asked === 'all' || sc.narrowed) {
-    return `<div class="scope-banner">التقرير ده لفرع واحد: <b>${esc(name)}</b>. اختار فرع تاني من فوق لو عايز غيره.</div>`;
+    return `<div class="scope-banner">التقرير ده لفرع واحد: <b>${esc(name)}</b> — الأرقام مش مجمّعة على كل الفروع. اختار فرع تاني من فوق لو عايز غيره.</div>`;
   }
   return '';
 }
@@ -7991,6 +7995,7 @@ function renderReportsServer() {
             ${REP.periods.map(p => `<option value="${esc(p.id || p.key)}" ${REP.period === (p.id || p.key) ? 'selected' : ''}>${esc(p.name || p.key)} ${p.status === 'closed' ? '· مقفولة' : ''}</option>`).join('')}
           </select></div>
           <div><label>الفرع</label><select onchange="REP.branch=this.value; renderReportsServer()">
+            ${UI.branch === 'all' ? `<option value="all" ${repBranch() === 'all' ? 'selected' : ''}>كل الفروع</option>` : ''}
             ${scopeBranches().map(b => `<option value="${b.id}" ${repBranch() === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
           </select></div>
         </div>
