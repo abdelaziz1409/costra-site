@@ -990,7 +990,7 @@ function tillBackOffice() {
     const m = box.querySelector('#backMsg');
     m.textContent = '';
     try {
-      const email = ((CostraAPI.state && CostraAPI.state.email) || (DB.users[0] && DB.users[0].email) || '');
+      const email = (CostraAPI.state && CostraAPI.state.email) || '';
       await CostraAPI.passwordLoginFor(email, pass);
       box.remove();
       location.href = '../';
@@ -3053,16 +3053,21 @@ function ensureModules() {
     if (!c.licence) { c.licence = { status: 'trial', expiry: '' }; changed = true; }
   });
   (DB.users || []).forEach(u => { if (u.founder === undefined) { u.founder = false; changed = true; } });
-  if (DB.users && DB.users.length && !DB.users.some(u => u.founder === true)) {
+  // a founder is a fact about the account, not about who happens to be first in a
+  // list: in server mode the snapshot says who is founder, so this is local only
+  if (!window.__serverMode && DB.users && DB.users.length && !DB.users.some(u => u.founder === true)) {
     const cand = DB.users.find(u => u.role === 'admin') || DB.users[0];
-    cand.founder = true; changed = true;
+    if (cand) { cand.founder = true; changed = true; }
   }
   return changed;
 }
 
 function currentUser() {
   if (!DB || !DB.users || !DB.users.length) return null;
-  return DB.users.find(u => u.id === DB.currentUserId) || DB.users[0];
+  // never fall back to another person: on a shared till that puts the last user's
+  // name and role on screen for whoever signs in next, and nothing is better than
+  // someone else's name
+  return DB.users.find(u => u.id === DB.currentUserId) || null;
 }
 function canEdit() {
   const u = currentUser();
@@ -3095,7 +3100,8 @@ function scopeLabel(u) {
 }
 function updateUserChip() {
   const u = currentUser(), el = $('#userChip');
-  if (!el || !u) return;
+  if (!el) return;
+  if (!u) { el.innerHTML = ''; el.removeAttribute('title'); return; }
   el.innerHTML = `<b>${esc(u.name.split(' ')[0])}</b> <span>· ${esc(roleName(u.role))}</span>`;
 }
 
@@ -4277,7 +4283,7 @@ function renderPos() {
         companyId: scid, branchId: sb,
         companyName: (byId(DB.companies, scid) || {}).name || '',
         branchName: (byId(DB.branches, sb) || {}).name || '',
-        userName: (DB.users[0] || {}).name || '',
+        userName: (currentUser() || {}).name || '',
       });
     }
     return;
@@ -6187,7 +6193,7 @@ function init() {
     DB.users = [{ id: 'U1', name: 'عبدالعزيز مصطفى', role: 'admin', scopeType: 'all', active: true, updatedAt: new Date().toISOString() }];
     DB.currentUserId = 'U1';
   }
-  if (DB.users && DB.users.length && (!DB.currentUserId || !DB.users.some(u => u.id === DB.currentUserId))) DB.currentUserId = DB.users[0].id;
+  if (!window.__serverMode && DB.users && DB.users.length && (!DB.currentUserId || !DB.users.some(u => u.id === DB.currentUserId))) DB.currentUserId = DB.users[0].id;
   if (!DB.license) DB.license = { status: 'trial', key: '', activatedAt: null, since: new Date().toISOString() };
   if (!DB.security) DB.security = { pinHash: null };
   if (!DB.settings.lang) DB.settings.lang = 'ar';
