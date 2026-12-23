@@ -527,6 +527,7 @@ body.auth-locked>*:not(#loginCard){display:none!important}
   <section class="page" id="page-pos"></section>
   <section class="page" id="page-import"></section>
   <section class="page" id="page-items"></section>
+  <section class="page" id="page-stoplist"></section>
   <section class="page" id="page-item"></section>
   <section class="page" id="page-materials"></section>
   <section class="page" id="page-purchases"></section>
@@ -1655,7 +1656,7 @@ function renderPage() {
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
+    close: renderClose, settings: renderSettings, stoplist: renderStopList, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -3021,7 +3022,7 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
-const PAGE_SECTION = { pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
+const PAGE_SECTION = { stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
 function pageSectionPerm(pg) {
   const u = currentUser();
   const sec = PAGE_SECTION[pg];
@@ -6273,6 +6274,7 @@ const DW_GROUPS = [
   ] },
   { key: 'cost', label: 'drawer.costing', ic: 'items', items: [
     { label: 'drawer.items', ic: 'items', page: 'items' },
+    { label: 'drawer.stops', ic: 'items', page: 'stoplist' },
     { label: 'drawer.materials', ic: 'inventory', page: 'materials' },
     { label: 'drawer.production', ic: 'tools', page: 'production' },
     { label: 'drawer.variance', ic: 'reports', page: 'variance' },
@@ -6753,6 +6755,76 @@ async function loadRecipe() {
     ? await CostraAPI.api(`/v1/c/${costCompany()}/costing/item/${COST.sel}${qs}`)
     : await CostraAPI.api(`/v1/c/${costCompany()}/costing/prep/${COST.sel}${qs}`);
 }
+// ---------------------------------------------------------------- الموقوفات
+// An item the kitchen ran out of, per branch. The till refuses a new line at the
+// tap; a line already on an open order stays on it, because the customer was told
+// yes before the stop. Putting it back keeps the record of who stopped it and who
+// returned it.
+function renderStopList() {
+  const el = $('#page-stoplist');
+  const co = repCompany();
+  const branch = UI.branch && UI.branch !== 'all' ? UI.branch : null;
+  el.innerHTML = `<h2 class="ptitle">الموقوفات</h2>
+    <p class="pdesc">الصنف اللي خلص في فرع بيتوقف هنا: الكاشير مش هيقدر يضيفه لطلب جديد، ويرجع بضغطة لما يتوفر. الطلبات المفتوحة اللي فيه بالفعل بتكمل زي ما هي.</p>
+    <div id="stopBody"><div class="card muted">بنجهز القائمة…</div></div>`;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    $('#stopBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">الإيقاف بيتسجل على السيرفر. سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  if (!branch) {
+    $('#stopBody').innerHTML = `<div class="card"><h3>اختار فرع</h3><div class="note">الإيقاف بيتم لفرع واحد، مش لكل الفروع. اختار الفرع من فوق.</div></div>`;
+    return;
+  }
+  (async () => {
+    let data;
+    try { data = await CostraAPI.api(`/v1/c/${co}/stop-list?branch_id=${branch}`); }
+    catch (e) { $('#stopBody').innerHTML = `<div class="card">${errBox(arErr(e, 'تعذر تحميل الموقوفات'), 'renderStopList()')}</div>`; return; }
+    const stops = (data && data.stops) || [];
+    const live = stops.filter(s => !s.cleared_at);
+    const done = stops.filter(s => s.cleared_at).slice(0, 8);
+    const items = (DB.items || []).filter(i => i.active !== false).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar'));
+    $('#stopBody').innerHTML = `
+      <div class="card">
+        <h3>إيقاف صنف <span class="pill">${live.length} موقوف دلوقتي</span></h3>
+        ${items.length ? `<div class="row">
+          <select id="stopItem" style="flex:1 1 220px">${items.map(i => `<option value="${esc(i.id)}">${esc(i.name)}${i.code ? ' · ' + esc(i.code) : ''}</option>`).join('')}</select>
+          <input id="stopReason" placeholder="السبب (اختياري) — مثلاً خلص" style="flex:2 1 240px">
+          <button class="btn" onclick="stopItemNow()">إيقاف</button>
+        </div>` : '<div class="empty">مفيش أصناف في الشركة دي.</div>'}
+      </div>
+      <div class="card">
+        <h3>الموقوف دلوقتي</h3>
+        ${live.length ? `<div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th>السبب</th><th>مين وقفه</th><th>إمتى</th><th></th></tr></thead><tbody>
+          ${live.map(s => `<tr><td class="wrap"><b>${esc(s.name)}</b><div class="mini">${esc(s.code || '')}</div></td>
+            <td class="wrap">${esc(s.reason || '—')}</td><td>${esc(s.set_by_name || '—')}</td><td class="mini">${esc(fmtAt(s.set_at))}</td>
+            <td class="no-ro"><button class="btn ghost sm" onclick="clearStop('${esc(s.id)}')">رجّع</button></td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">مفيش أصناف موقوفة في الفرع ده.</div>'}
+      </div>
+      ${done.length ? `<div class="card"><h3>رجعت آخر مرة</h3><div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th>رجعت</th><th>مين رجّعها</th></tr></thead><tbody>
+        ${done.map(s => `<tr><td>${esc(s.name)}</td><td class="mini">${esc(fmtAt(s.cleared_at))}</td><td>${esc(s.cleared_by_name || '—')}</td></tr>`).join('')}
+      </tbody></table></div></div>` : ''}`;
+  })();
+}
+async function stopItemNow() {
+  const co = repCompany();
+  const itemId = ($('#stopItem') || {}).value;
+  const reason = (($('#stopReason') || {}).value || '').trim();
+  if (!itemId) return toast('اختار صنف');
+  try {
+    await CostraAPI.api(`/v1/c/${co}/stop-list`, { method: 'POST', body: JSON.stringify({ branch_id: UI.branch, item_id: itemId, reason }) });
+    toast('اتوقف — الكاشير مش هيقدر يضيفه');
+    renderStopList();
+  } catch (e) { toast(arErr(e, 'تعذر الإيقاف')); }
+}
+async function clearStop(id) {
+  const co = repCompany();
+  try {
+    await CostraAPI.api(`/v1/c/${co}/stop-list/${id}/clear`, { method: 'POST', body: '{}' });
+    toast('رجعت للبيع');
+    renderStopList();
+  } catch (e) { toast(arErr(e, 'تعذر الإرجاع')); }
+}
+
 function renderItemsServer() {
   const el = $('#page-items');
   el.innerHTML = `<h2 class="ptitle">الأصناف والتكاليف</h2>

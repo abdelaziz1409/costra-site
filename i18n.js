@@ -251,6 +251,7 @@
     'drawer.users': ['المستخدمون', 'Users'],
     'drawer.roles': ['الأدوار والصلاحيات', 'Roles & permissions'],
     'drawer.customers': ['العملاء', 'Customers'],
+    'drawer.stops': ['الموقوفات', 'Stop list'],
     'drawer.staff': ['الموظفون', 'Employees'],
     'drawer.attendance': ['الحضور', 'Attendance'],
     'drawer.founder': ['لوحة المؤسس', 'Founder panel'],
