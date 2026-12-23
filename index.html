@@ -4879,18 +4879,50 @@ function renderAttendance() {
   </div>`;
 }
 
+const STAFF_SRV = { cid: null, employees: [], run: null, totals: null, loading: false, error: '' };
+function mapEmpRow(r) {
+  return { id: r.id, code: r.employee_no, name: r.full_name, role: r.job_title || '', branchId: r.branch_id,
+           hireDate: r.hire_date, salary: Number(r.base_salary || 0), allowances: 0, deductions: 0, active: r.active !== false };
+}
+function mapPayrollRun(run, lines, period) {
+  return { id: run.id, companyId: run.company_id, period: period, status: run.status,
+    createdAt: run.created_at, approvedAt: run.approved_at,
+    lines: (lines || []).map(l => ({ id: l.id, empId: l.employee_id, code: l.employee_no || '', name: l.full_name,
+      role: l.job_title || '', branchId: l.branch_id, salary: Number(l.base_salary || 0), allowances: Number(l.allowances || 0),
+      overtime: Number(l.overtime || 0), deductions: Number(l.deductions || 0), net: Number(l.net || 0) })) };
+}
+async function loadStaffServer(cid) {
+  STAFF_SRV.cid = cid; STAFF_SRV.loading = true; STAFF_SRV.error = '';
+  try {
+    const period = activePeriodKey();
+    const [emps, pay] = await Promise.all([
+      CostraAPI.api(`/v1/c/${cid}/employees`),
+      CostraAPI.api(`/v1/c/${cid}/payroll/${period}`).catch(() => ({ run: null, lines: [] })),
+    ]);
+    STAFF_SRV.employees = (emps.items || []).map(mapEmpRow);
+    // the screens not yet moved (attendance, the cashier's staff picker) read DB.employees,
+    // so they get a projection of the server list instead of a list of their own
+    DB.employees = STAFF_SRV.employees.map(e => ({ id: e.id, code: e.code, name: e.name, role: e.role,
+      branchId: e.branchId, companyId: cid, hireDate: e.hireDate, salary: e.salary, allowances: 0, deductions: 0, active: e.active }));
+    STAFF_SRV.run = pay && pay.run ? mapPayrollRun(pay.run, pay.lines, period) : null;
+    STAFF_SRV.totals = (pay && pay.totals) || null;
+  } catch (e) { STAFF_SRV.error = arErr(e, 'تعذر تحميل الموظفين'); }
+  STAFF_SRV.loading = false;
+  renderStaff();
+}
 function renderStaff() {
   if (STAFF.view === 'run' && STAFF.run) return renderPayrollRun();
   if (STAFF.view === 'payslips' && STAFF.printRun) return renderPayslips();
   const cid = STAFF.company || (UI.company !== 'all' ? UI.company : (DB.companies[0] || {}).id);
   STAFF.company = cid;
-  const emps = (DB.employees || []).filter(e => e.companyId === cid && branchOk(e.branchId)).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+  if (STAFF_SRV.cid !== cid && !STAFF_SRV.loading) loadStaffServer(cid);
+  const emps = (STAFF_SRV.employees || []).filter(e => branchOk(e.branchId)).sort((a, b) => String(a.code).localeCompare(String(b.code)));
   const active = emps.filter(e => e.active !== false);
   const monthly = active.reduce((s, e) => s + empNet(e), 0);
   const pid = activePeriodKey();
-  const run = payrollFor(cid, pid);
-  const runs = (DB.payrolls || []).filter(r => r.companyId === cid).sort((a, b) => (a.period < b.period ? 1 : -1));
-  const e0 = STAFF.edit ? (DB.employees || []).find(x => x.id === STAFF.edit) : null;
+  const run = STAFF_SRV.run;
+  const runs = run ? [run] : [];
+  const e0 = STAFF.edit ? (STAFF_SRV.employees || []).find(x => x.id === STAFF.edit) : null;
   const brs = scopeBranches().filter(b => b.companyId === cid);
   const fBranch = (e0 && e0.branchId) || (brs[0] || {}).id || '';
   $('#page-staff').innerHTML = `
@@ -4961,90 +4993,70 @@ function saveEmployee(e) {
   const b = branch(branchId);
   if (!name) return toast('اكتب اسم الموظف'), false;
   if (!b) return toast('اختر الفرع'), false;
-  const rec = { name, code: ($('#emCode').value || '').trim() || nextEmpCode(), role: ($('#emRole').value || '').trim(),
-    branchId, companyId: b.companyId, hireDate: $('#emHire').value || '', salary: +$('#emSalary').value || 0,
-    shiftStart: ($('#emShiftStart') || {}).value || '09:00', shiftEnd: ($('#emShiftEnd') || {}).value || '17:00',
-    grace: $('#emGrace') ? (+$('#emGrace').value || 0) : 10,
-    allowances: +$('#emAllow').value || 0, deductions: +$('#emDeduct').value || 0,
-    active: $('#emActive') ? $('#emActive').checked : true };
-  DB.employees = DB.employees || [];
-  if (STAFF.edit) {
-    const ex = DB.employees.find(x => x.id === STAFF.edit);
-    if (!ex) return toast('الموظف مش موجود'), false;
-    Object.assign(ex, rec);
-    STAFF.edit = null;
-    toast('تم حفظ التعديل');
-  } else {
-    DB.employees.push(Object.assign({ id: uid('E') }, rec));
-    toast('تم إضافة الموظف');
-  }
-  logAudit(STAFF.edit ? 'تعديل موظف' : 'إضافة موظف', rec.name || '');
-  saveDB(); renderStaff();
+  const body = {
+    employee_no: ($('#emCode').value || '').trim() || nextEmpCode(),
+    full_name: name, job_title: ($('#emRole').value || '').trim(),
+    branch_id: branchId, hire_date: $('#emHire').value || null,
+    base_salary: +$('#emSalary').value || 0,
+    active: $('#emActive') ? $('#emActive').checked : true,
+  };
+  const cid = b.companyId;
+  const req = STAFF.edit
+    ? CostraAPI.api(`/v1/c/${cid}/employees/${STAFF.edit}`, { method: 'PATCH', body: JSON.stringify(body) })
+    : CostraAPI.api(`/v1/c/${cid}/employees`, { method: 'POST', body: JSON.stringify(body) });
+  req.then(() => { STAFF.edit = null; STAFF_SRV.cid = null; toast('اتحفظ الموظف على السيرفر'); renderStaff(); })
+     .catch(err => toast(arErr(err, 'تعذر حفظ الموظف')));
   return false;
 }
 function toggleEmployee(id) {
   if (!guard()) return;
-  const e = (DB.employees || []).find(x => x.id === id); if (!e) return;
-  e.active = e.active === false;
-  saveDB(); renderStaff(); toast(e.active === false ? 'تم إيقاف الموظف' : 'تم تفعيل الموظف');
+  const e = (STAFF_SRV.employees || []).find(x => x.id === id); if (!e) return;
+  CostraAPI.api(`/v1/c/${STAFF.company}/employees/${id}`, { method: 'PATCH', body: JSON.stringify({ active: e.active === false }) })
+    .then(() => { STAFF_SRV.cid = null; renderStaff(); toast(e.active === false ? 'تم تفعيل الموظف' : 'تم إيقاف الموظف'); })
+    .catch(err => toast(arErr(err, 'تعذر التعديل')));
 }
 function delEmployee(id) {
   if (!guard()) return;
-  const e = (DB.employees || []).find(x => x.id === id); if (!e) return;
-  const used = (DB.payrolls || []).some(r => (r.lines || []).some(l => l.empId === id));
-  if (used) return toast('الموظف داخل في مسير — أوقفه بدل الحذف');
-  if (!confirm('حذف الموظف ' + e.name + '؟')) return;
-  DB.employees = DB.employees.filter(x => x.id !== id);
-  if (STAFF.edit === id) STAFF.edit = null;
-  saveDB(); renderStaff(); toast('تم الحذف');
+  const e = (STAFF_SRV.employees || []).find(x => x.id === id); if (!e) return;
+  toast('الموظف مش بيتحذف — أوقفه بدل الحذف');
 }
 function createPayroll() {
   if (!guard()) return;
   if (!canEditModule('hr')) return toast('مش عندك صلاحية تعديل وحدة الموظفين');
   const cid = STAFF.company, pid = activePeriodKey();
-  const ex = payrollFor(cid, pid);
-  if (ex) { STAFF.run = ex.id; STAFF.view = 'run'; return renderStaff(); }
-  const emps = (DB.employees || []).filter(e => e.companyId === cid && e.active !== false);
-  if (!emps.length) return toast('مفيش موظفين نشطين في الشركة');
-  const run = { id: uid('PY'), companyId: cid, period: pid, status: 'draft', createdAt: new Date().toISOString(),
-    createdBy: (currentUser() || {}).name || '',
-    lines: emps.map(e => ({ empId: e.id, code: e.code, name: e.name, role: e.role, branchId: e.branchId,
-      salary: +e.salary || 0, allowances: +e.allowances || 0, deductions: +e.deductions || 0, net: empNet(e) })) };
-  DB.payrolls = DB.payrolls || []; DB.payrolls.push(run);
-  saveDB(); STAFF.run = run.id; STAFF.view = 'run'; renderStaff(); toast('تم إنشاء المسير');
+  CostraAPI.api(`/v1/c/${cid}/payroll/${pid}/generate`, { method: 'POST', body: '{}' })
+    .then(() => { STAFF_SRV.cid = null; renderStaff(); toast('اتعمل المسير على السيرفر'); })
+    .catch(err => toast(arErr(err, 'تعذر إنشاء المسير')));
 }
 function openRun(id) { STAFF.run = id; STAFF.view = 'run'; renderStaff(); }
 function recalcPayroll(id) {
   if (!guard()) return;
-  const run = (DB.payrolls || []).find(r => r.id === id); if (!run) return;
-  if (run.status !== 'draft') return toast('المسير معتمد — مينفعش يتعدل');
-  const emps = (DB.employees || []).filter(e => e.companyId === run.companyId && e.active !== false);
-  if (!emps.length) return toast('مفيش موظفين نشطين');
-  run.lines = emps.map(e => ({ empId: e.id, code: e.code, name: e.name, role: e.role, branchId: e.branchId,
-    salary: +e.salary || 0, allowances: +e.allowances || 0, deductions: +e.deductions || 0, net: empNet(e) }));
-  saveDB(); renderStaff(); toast('تم إعادة الحساب من بيانات الموظفين');
+  const cid = STAFF.company, pid = activePeriodKey();
+  CostraAPI.api(`/v1/c/${cid}/payroll/${pid}/generate`, { method: 'POST', body: '{}' })
+    .then(() => { STAFF_SRV.cid = null; renderStaff(); toast('اتعاد الحساب من بيانات الموظفين على السيرفر'); })
+    .catch(err => toast(arErr(err, 'تعذر إعادة الحساب')));
 }
 function setPayrollStatus(id, status) {
   if (!guard()) return;
   if (!canEditModule('hr')) return toast('مش عندك صلاحية تعديل وحدة الموظفين');
-  const run = (DB.payrolls || []).find(r => r.id === id); if (!run) return;
-  const by = (currentUser() || {}).name || '';
-  const at = new Date().toISOString();
-  if (status === 'approved') { if (run.status !== 'draft') return; run.status = 'approved'; run.approvedAt = at; run.approvedBy = by; }
-  else if (status === 'paid') { if (run.status !== 'approved') return toast('اعتمد المسير الأول'); run.status = 'paid'; run.paidAt = at; run.paidBy = by; }
-  else if (status === 'draft') { if (run.status !== 'approved') return; run.status = 'draft'; run.approvedAt = null; run.approvedBy = ''; }
-  saveDB(); renderStaff(); toast('الحالة: ' + PAY_STATUS[run.status]);
+  const cid = STAFF.company, pid = activePeriodKey();
+  if (status === 'draft') return toast('المسير ما بيرجعش مسودة بعد الاعتماد');
+  const path = status === 'approved' ? 'approve' : 'pay';
+  CostraAPI.api(`/v1/c/${cid}/payroll/${pid}/${path}`, { method: 'POST', body: '{}' })
+    .then(r => {
+      STAFF_SRV.cid = null;
+      if (status === 'paid' && r && r.posted === false) toast('المسير ما اتصرفش: ' + (r.reason || 'سبب غير معروف'));
+      else toast(status === 'approved' ? 'اتعتمد المسير' : 'اتصرف المسير واتقيد في الحسابات');
+      renderStaff();
+    })
+    .catch(err => toast(arErr(err, 'تعذر تغيير حالة المسير')));
 }
 function delPayroll(id) {
   if (!guard()) return;
-  const run = (DB.payrolls || []).find(r => r.id === id); if (!run) return;
-  if (run.status !== 'draft') return toast('مينفعش تحذف مسير معتمد');
-  if (!confirm('حذف مسير ' + run.period + '؟')) return;
-  DB.payrolls = DB.payrolls.filter(r => r.id !== id);
-  STAFF.run = null; STAFF.view = 'main'; saveDB(); renderStaff(); toast('تم الحذف');
+  toast('المسير ما بيتحذفش — القيود بتتعكس مش بتتمسح');
 }
 function renderPayrollRun() {
-  const run = (DB.payrolls || []).find(r => r.id === STAFF.run);
+  const run = STAFF_SRV.run;
   if (!run) { STAFF.view = 'main'; return renderStaff(); }
   const T = payrollTotals(run);
   const co = company(run.companyId) || {};
@@ -5103,7 +5115,7 @@ function payslipHTML(run, l) {
   </div>`;
 }
 function renderPayslips() {
-  const run = (DB.payrolls || []).find(r => r.id === STAFF.printRun);
+  const run = STAFF_SRV.run;
   if (!run) { STAFF.view = 'main'; return renderStaff(); }
   const T = payrollTotals(run);
   $('#page-staff').innerHTML = `
@@ -5120,7 +5132,7 @@ function printPayslips(id) {
   setTimeout(() => { fillPrintHead(); window.print(); }, 80);
 }
 function exportPayroll(id) {
-  const run = (DB.payrolls || []).find(r => r.id === id); if (!run) return;
+  const run = STAFF_SRV.run; if (!run) return;
   const co = company(run.companyId) || {};
   const T = payrollTotals(run);
   const rows = [['الكود', 'الموظف', 'الوظيفة', 'الفرع', 'الراتب', 'البدلات', 'الخصومات', 'الصافي'],
