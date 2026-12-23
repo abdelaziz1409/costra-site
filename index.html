@@ -4378,6 +4378,18 @@ function dtInput(id, isoExpr, extra) {
   return `<input type="text" class="dtf" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" value="${fmtDMY(isoExpr)}" onchange="dtSet(this)${extra || ''}"${id ? ` data-target="${id}"` : ''}>`
        + (id ? `<input type="hidden" id="${id}" value="${isoExpr}">` : '');
 }
+const ORDER_TYPE_LABEL = { dine_in: 'تناول', takeaway: 'تيك أواي', delivery: 'توصيل', pickup: 'استلام' };
+function orderTypeLabel(k) { return ORDER_TYPE_LABEL[k] || k || ''; }
+function fmtRelDay(days) {
+  if (days === null || days === undefined) return '';
+  const n = Number(days);
+  if (!isFinite(n)) return '';
+  if (n <= 0) return 'النهاردة';
+  if (n === 1) return 'امبارح';
+  if (n === 2) return 'قبل يومين';
+  if (n <= 10) return `قبل ${n} أيام`;
+  return `قبل ${n} يوم`;
+}
 function fmtDate(v) {
   if (!v) return '';
   const s = String(v);
@@ -6797,7 +6809,7 @@ function drawCrmCustomers() {
         ${CUST.list.map(c => `<tr onclick="openCustomer('${c.id}')" style="cursor:pointer">
           <td class="wrapcell">${esc(c.name || '—')}<div class="mini">${esc(c.phone || '')}</div></td>
           <td class="num">${n0(c.visits)}</td>
-          <td class="mini">${c.last_visit ? fmtDate(c.last_visit) + (c.days_since !== null ? ` <span class="mini">· قبل ${n0(c.days_since)} يوم</span>` : '') : '—'}</td>
+          <td class="mini">${c.last_visit ? fmtDate(c.last_visit) + (c.days_since !== null ? ` <span class="mini">· ${esc(fmtRelDay(c.days_since))}</span>` : '') : '—'}</td>
           <td class="num">${money2(c.spend)}</td>
           <td class="num">${c.visits ? money2(c.avg_basket) : '—'}</td>
           <td><span class="badge">${esc(CUST_SEG[c.segment] || c.segment || '')}</span></td></tr>`).join('')}
@@ -6822,7 +6834,7 @@ async function openCustomer(id) {
       <div class="sep"></div>
       <h3>الأوردرات</h3>
       ${(d.orders || []).length ? `<div class="tw"><table class="tight"><thead><tr><th>رقم</th><th>النوع</th><th>التاريخ</th><th class="num">القيمة</th><th>الحالة</th></tr></thead><tbody>
-        ${d.orders.map(o => `<tr><td class="mini">${esc(o.order_no || '')}</td><td class="mini">${esc(o.order_type || '')}</td>
+        ${d.orders.map(o => `<tr><td class="mini">${esc(o.order_no || '')}</td><td class="mini">${esc(orderTypeLabel(o.order_type))}</td>
           <td class="mini">${fmtDate(o.closed_at || o.opened_at)}</td><td class="num">${money2(o.total)}</td>
           <td><span class="badge ${o.status === 'closed' ? 'good' : ''}">${esc(o.status === 'closed' ? 'مقفول' : o.status)}</span></td></tr>`).join('')}
       </tbody></table></div>` : '<div class="empty">مفيش أوردرات للعميل ده.</div>'}
