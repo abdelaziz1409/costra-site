@@ -234,6 +234,7 @@
     'delivery.refusedBody': ['الشاشة دي بتفتح لمين عنده صلاحية الإعدادات. اطلب من المدير يوسّع صلاحياتك.', 'This screen opens for people with the settings permission. Ask an admin to widen your permissions.'],
     'drawer.salesImport': ['استيراد مبيعات', 'Sales import'],
     'drawer.salesReports': ['تقارير المبيعات', 'Sales reports'],
+    'drawer.moreReports': ['تقارير إضافية', 'More reports'],
     'drawer.stock': ['المخزون', 'Stock'],
     'drawer.stockMoves': ['حركات المخزون', 'Stock movements'],
     'drawer.purchases': ['المشتريات', 'Purchases'],

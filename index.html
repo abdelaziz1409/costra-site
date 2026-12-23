@@ -539,6 +539,7 @@ body.auth-locked>*:not(#loginCard){display:none!important}
   <section class="page" id="page-modifiers"></section>
   <section class="page" id="page-pricelists"></section>
   <section class="page" id="page-menuengineering"></section>
+  <section class="page" id="page-more"></section>
   <section class="page" id="page-breakeven"></section>
   <section class="page" id="page-item"></section>
   <section class="page" id="page-materials"></section>
@@ -1663,12 +1664,90 @@ function setPage(page) {
   renderPage();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+const MORE = { tab: 'compare', data: null, err: '', q: '', from: '', to: '' };
+function renderMoreReports() {
+  const el = $('#page-more'); if (!el) return;
+  const co = repCompany();
+  el.innerHTML = `<h2 class="ptitle">تقارير إضافية</h2>
+    <p class="pdesc">مقارنة سعر البيع بتكلفة الصنف وبسعر شراء خاماته، والأصناف اللي اتباعت بأكتر من سعر، وبحث في الحركات.</p>
+    <div class="card"><div class="chips">
+      ${[['compare', 'أسعار البيع والشراء'], ['prices', 'مبيعات الأصناف بالسعر'], ['search', 'بحث الحركات']].map(([k, l]) => `<button class="${MORE.tab === k ? 'on' : ''}" onclick="MORE.tab='${k}'; renderMoreReports()">${l}</button>`).join('')}
+    </div></div>
+    <div id="moreBody"><div class="card muted">بنجهز الأرقام…</div></div>`;
+  loadMoreReports(co);
+}
+async function loadMoreReports(co) {
+  const body = $('#moreBody'); if (!body) return;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    body.innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  try {
+    if (!REP.periods.length) await loadPeriods();
+    const period = REP.period || (REP.periods[0] && (REP.periods[0].id || REP.periods[0].key)) || '';
+    const br = UI.branch === 'all' ? 'all' : UI.branch;
+    if (MORE.tab === 'compare') {
+      MORE.data = await CostraAPI.api(`/v1/c/${co}/reports/price-compare?period=${encodeURIComponent(period)}&branch_id=${encodeURIComponent(br)}`);
+    } else if (MORE.tab === 'prices') {
+      MORE.data = await CostraAPI.api(`/v1/c/${co}/reports/item-prices?period=${encodeURIComponent(period)}&branch_id=${encodeURIComponent(br)}`);
+    } else {
+      MORE.data = await CostraAPI.api(`/v1/c/${co}/reports/transactions?branch_id=${encodeURIComponent(br)}&q=${encodeURIComponent(MORE.q)}&from=${encodeURIComponent(MORE.from)}&to=${encodeURIComponent(MORE.to)}`);
+    }
+    MORE.err = '';
+  } catch (e) { MORE.err = arErr(e, 'تعذر تحميل التقرير'); }
+  drawMoreReports();
+}
+function drawMoreReports() {
+  const body = $('#moreBody'); if (!body) return;
+  if (MORE.err) { body.innerHTML = `<div class="card">${errBox(MORE.err, 'renderMoreReports()')}</div>`; return; }
+  const d = MORE.data; if (!d) return;
+  if (MORE.tab === 'compare') {
+    const rows = d.rows || [];
+    body.innerHTML = `<div class="card"><h3>مقارنة أسعار البيع والشراء <span class="pill">${esc(d.period || '')}</span></h3>
+      ${rows.length ? `<div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th class="num">الكمية</th><th class="num">متوسط سعر البيع</th><th class="num">تكلفة البيع</th><th class="num">متوسط سعر الشراء</th><th class="num">الهامش</th><th class="num">%</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td class="wrapcell">${esc(r.name)}<div class="mini">${esc(r.code)}</div></td>
+        <td class="num">${n0(r.qty)}</td>
+        <td class="num">${r.sell_price === null ? '—' : money2(r.sell_price)}</td>
+        <td class="num">${r.sale_unit_cost === null ? '<span class="mini">بدون تكلفة</span>' : money2(r.sale_unit_cost)}</td>
+        <td class="num">${r.buy_unit_cost === null ? '—' : money2(r.buy_unit_cost)}</td>
+        <td class="num">${r.margin === null ? '—' : money2(r.margin)}</td>
+        <td class="num">${r.margin_pct === null ? '—' : r.margin_pct + '%'}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">مفيش مبيعات في الفترة دي.</div>'}
+      <div class="note" style="margin-top:8px">تكلفة البيع هي تكلفة الصنف وقت البيع. متوسط سعر الشراء هو متوسط ما اتدفع فعلاً في خامات الصنف خلال الفترة، ولو الصنف ما اتحركتش خاماته يبقى شرطة مش صفر.</div></div>`;
+  } else if (MORE.tab === 'prices') {
+    const items = d.items || [];
+    body.innerHTML = `<div class="card"><h3>مبيعات الأصناف بالسعر <span class="pill">${items.filter(i => i.multi).length} صنف بأكتر من سعر</span></h3>
+      ${items.length ? `<div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th class="num">السعر</th><th class="num">الكمية</th><th class="num">القيمة</th><th class="num">أيام</th></tr></thead><tbody>
+      ${items.map(i => i.prices.map((p, idx) => `<tr>${idx === 0 ? `<td class="wrapcell" rowspan="${i.prices.length}">${esc(i.name)}<div class="mini">${esc(i.code)}${i.multi ? ' · أكتر من سعر' : ''}</div></td>` : ''}
+        <td class="num">${money2(p.price)}</td><td class="num">${n0(p.qty)}</td><td class="num">${money2(p.net)}</td><td class="num">${n0(p.days)}</td></tr>`).join('')).join('')}
+      </tbody></table></div>` : '<div class="empty">مفيش مبيعات في الفترة دي.</div>'}
+      <div class="note" style="margin-top:8px">الصنف اللي بيتباع بأكتر من سعر بيبان هنا بسطر لكل سعر — ده الفرق بين سعر المنيو والخصم.</div></div>`;
+  } else {
+    const rows = d.rows || [];
+    const kindLabel = { sale: 'بيع', purchase: 'شراء', journal: 'قيد' };
+    body.innerHTML = `<div class="card"><h3>بحث الحركات</h3>
+      <div class="row">
+        <div><label>كلمة</label><input id="mq" value="${esc(MORE.q)}" placeholder="اسم صنف أو خامة أو مورد أو بيان"></div>
+        <div><label>من</label><input type="date" id="mfrom" value="${esc(MORE.from)}"></div>
+        <div><label>إلى</label><input type="date" id="mto" value="${esc(MORE.to)}"></div>
+        <div style="flex:0 0 auto"><button class="btn" onclick="MORE.q=($('#mq')||{}).value||''; MORE.from=($('#mfrom')||{}).value||''; MORE.to=($('#mto')||{}).value||''; loadMoreReports(repCompany())">ابحث</button></div>
+      </div>
+      <div class="sep"></div>
+      ${rows.length ? `<div class="tw"><table class="tight"><thead><tr><th>النوع</th><th>التاريخ</th><th>البيان</th><th class="num">الكمية</th><th class="num">القيمة</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td><span class="badge">${esc(kindLabel[r.kind] || r.kind)}</span></td><td class="mini">${fmtDate(r.doc_date)}</td>
+        <td class="wrapcell">${esc(r.title || '')}<div class="mini">${esc(r.ref || '')}</div></td>
+        <td class="num">${r.qty === null || r.qty === undefined ? '—' : n0(r.qty)}</td>
+        <td class="num">${r.amount === null || r.amount === undefined ? '—' : money2(r.amount)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">مفيش حركات مطابقة.</div>'}
+      <div class="note" style="margin-top:8px">البحث بيغطي المبيعات والمشتريات والقيود. القيمة في القيد هي إجمالي المدين.</div></div>`;
+  }
+}
 function renderPage() {
   document.body.classList.toggle('ro', !canEdit());
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, zones: renderZones, modifiers: renderModifiers, pricelists: renderPriceLists, menuengineering: renderMenuEngineering, breakeven: renderBreakEven, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
+    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, zones: renderZones, modifiers: renderModifiers, pricelists: renderPriceLists, menuengineering: renderMenuEngineering, breakeven: renderBreakEven, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, more: renderMoreReports, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -3085,7 +3164,7 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
-const PAGE_SECTION = { returns: 'pos', zones: 'pos', modifiers: 'pos', pricelists: 'pos', menuengineering: 'costing', breakeven: 'costing', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
+const PAGE_SECTION = { returns: 'pos', zones: 'pos', modifiers: 'pos', pricelists: 'pos', menuengineering: 'costing', breakeven: 'costing', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', more: 'reports', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
 function pageSectionPerm(pg) {
   const u = currentUser();
   const sec = PAGE_SECTION[pg];
@@ -6360,6 +6439,7 @@ const DW_GROUPS = [
   { key: 'reports', label: 'drawer.reports', ic: 'reports', items: [
     { label: 'drawer.reports', ic: 'reports', page: 'reports' },
     { label: 'drawer.salesReports', ic: 'reports', page: 'salesrep' },
+    { label: 'drawer.moreReports', ic: 'reports', page: 'more' },
   ] },
   { key: 'setup', label: 'drawer.settings', ic: 'settings', items: [
     { label: 'drawer.settings', ic: 'settings', page: 'settings' },
