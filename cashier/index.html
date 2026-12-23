@@ -2252,7 +2252,7 @@ function renderSales() {
   <div class="card">
     <h3>أحدث التسجيلات</h3>
     <div class="tw"><table class="tight"><thead><tr><th>التاريخ</th><th>الفرع</th><th>الصنف</th><th class="num">كمية</th><th class="num">سعر</th><th></th></tr></thead><tbody>
-    ${recent.map(r => `<tr><td>${esc(r.date)}</td><td>${esc((branch(r.branchId) || {}).name || '')}</td><td>${esc((item(r.itemId) || {}).name || '')}</td>
+    ${recent.map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc((branch(r.branchId) || {}).name || '')}</td><td>${esc((item(r.itemId) || {}).name || '')}</td>
       <td class="num">${n0(r.qty)}</td><td class="num">${n1(r.price)}</td><td class="no-ro">${canEdit() ? `<button class="x" onclick="delSale('${r.id}')">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">لا يوجد</td></tr>'}
     </tbody></table></div>
   </div>`;
@@ -2528,7 +2528,7 @@ function renderPurchases() {
   <div class="card">
     <h3>أحدث سجلات الشراء</h3>
     <div class="tw"><table class="tight"><thead><tr><th>التاريخ</th><th>الفرع</th><th>المخزن</th><th>المادة</th><th class="num">كمية</th><th class="num">سعر</th><th></th></tr></thead><tbody>
-    ${recent.map(r => `<tr><td>${esc(r.date)}</td><td>${esc((branch(r.branchId) || {}).name || '')}</td><td>${esc(whName(r.whId))}</td><td>${esc((mat(r.matId) || {}).name || '')}</td>
+    ${recent.map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc((branch(r.branchId) || {}).name || '')}</td><td>${esc(whName(r.whId))}</td><td>${esc((mat(r.matId) || {}).name || '')}</td>
       <td class="num">${n1(r.qty)}</td><td class="num">${n2(r.price)}</td>
       <td><button class="x" onclick="delPurchase('${r.id}')">✕</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">لا يوجد</td></tr>'}
     </tbody></table></div>
@@ -2762,7 +2762,7 @@ function renderTransferDoc(id) {
   <div class="card">
     <div class="row" style="margin-bottom:10px">
       <div><label>رقم المستند</label><div>${esc(t.no)}</div></div>
-      <div><label>التاريخ</label><div>${esc(t.date)}</div></div>
+      <div><label>التاريخ</label><div>${fmtDate(t.date)}</div></div>
       <div><label>من</label><div>${esc(fb.name || '')} · ${esc(whName(t.fromWhId))}</div></div>
       <div><label>إلى</label><div>${esc(tb.name || '')} · ${esc(whName(t.toWhId))}</div></div>
     </div>
@@ -2823,7 +2823,7 @@ function renderWarehouses() {
   <div class="card edit-card">
     <h3>مستند تحويل بين المخازن</h3>
     <div class="row">
-      <div><label>التاريخ</label><input type="date" id="trDate" value="${esc(d.date)}" onchange="trSet('date',this.value)"></div>
+      <div><label>التاريخ</label><input type="date" id="trDate" value="${d.date}" onchange="trSet('date',this.value)"></div>
       <div><label>من فرع</label><select onchange="trSet('fromBranchId',this.value)">${opts(scopeBranches(), 'id', 'name', d.fromBranchId)}</select></div>
       <div><label>من مخزن</label><select onchange="trSet('fromWhId',this.value)">${opts(fromWhs, 'id', 'name', d.fromWhId)}</select></div>
       <div><label>إلى فرع</label><select onchange="trSet('toBranchId',this.value)">${opts(scopeBranches(), 'id', 'name', d.toBranchId)}</select></div>
@@ -2844,7 +2844,7 @@ function renderWarehouses() {
   <div class="card">
     <h3>مستندات التحويل <span class="pill">${n0(trs.length)}</span></h3>
     <div class="tw"><table class="tight"><thead><tr><th>المستند</th><th>التاريخ</th><th>من</th><th>إلى</th><th class="num">بنود</th><th class="num">القيمة</th><th></th></tr></thead><tbody>
-    ${trs.slice(0, 30).map(t => { const val = (t.lines || []).reduce((s2, l) => s2 + l.qty * materialCost(l.matId), 0); return `<tr><td>${esc(t.no)}</td><td>${esc(t.date)}</td>
+    ${trs.slice(0, 30).map(t => { const val = (t.lines || []).reduce((s2, l) => s2 + l.qty * materialCost(l.matId), 0); return `<tr><td>${esc(t.no)}</td><td>${fmtDate(t.date)}</td>
       <td>${esc(whLabel(t.fromWhId))}</td><td>${esc(whLabel(t.toWhId))}</td><td class="num">${n0((t.lines || []).length)}</td><td class="num">${n0(val)}</td>
       <td class="acts"><button class="btn ghost sm" onclick="trView('${t.id}')">عرض</button><button class="x" onclick="trDelete('${t.id}')">✕</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">لا مستندات في الفترة</td></tr>'}
     </tbody></table></div>
@@ -2886,7 +2886,7 @@ function renderProduction() {
   <div class="card">
     <h3>أحدث سجلات التصنيع</h3>
     <div class="tw"><table class="tight"><thead><tr><th>التاريخ</th><th>الفرع</th><th>التحضير</th><th class="num">فعلي</th><th></th></tr></thead><tbody>
-    ${recent.map(r => `<tr><td>${esc(r.date)}</td><td>${esc((branch(r.branchId) || {}).name || '')}</td><td>${esc((mat(r.matId) || {}).name || '')}</td>
+    ${recent.map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc((branch(r.branchId) || {}).name || '')}</td><td>${esc((mat(r.matId) || {}).name || '')}</td>
       <td class="num">${n1(r.qtyActual)}</td><td><button class="x" onclick="delProduction('${r.id}')">✕</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">لا يوجد</td></tr>'}
     </tbody></table></div>
   </div>`;
@@ -3497,7 +3497,7 @@ function renderImport() {
     ${unmatched.length ? '<div class="note" style="margin-bottom:10px">صفوف بأكواد مش موجودة في أصناف الشركة. اختار الصنف الصح لكل كود، والاختيار بيتحفظ للمرات الجاية.</div>' : ''}
     <div class="tw"><table class="tight"><thead><tr><th>التاريخ</th><th>الكود</th><th class="num">الكمية</th><th>الفرع</th><th>الصنف</th></tr></thead><tbody>
       ${res.slice(0, 30).map(r => `<tr>
-        <td>${esc(r.date)}</td><td class="mini">${esc(r.code)}</td><td class="num">${n1(r.qty)}</td>
+        <td>${fmtDate(r.date)}</td><td class="mini">${esc(r.code)}</td><td class="num">${n1(r.qty)}</td>
         <td class="mini">${esc((branch(r.branchId) || {}).name || '—')}</td>
         <td>${r.itemId ? esc((item(r.itemId) || {}).name || '') + (r.dup ? ' <span class="badge demo">مكرر</span>' : '') : `<select onchange="mapPosRow(${r.i},this.value)"><option value="">— اختر صنف —</option>${opts(itemsForBranch(r.branchId), 'id', 'name')}</select>`}</td>
       </tr>`).join('')}
@@ -4220,7 +4220,7 @@ async function renderAccountsServer(cid) {
     <h3>أحدث القيود</h3>
     <div class="tw"><table class="tight"><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th class="num">المبلغ</th><th></th></tr></thead><tbody>
     ${entries.slice(0, 20).map(en => { const l = en.lines || []; const d = l.filter(x => Number(x.debit) > 0).map(x => x.account_name).join('، '); const c = l.filter(x => Number(x.credit) > 0).map(x => x.account_name).join('، '); const amt = l.reduce((s, x) => s + (Number(x.debit) || 0), 0);
-      return `<tr><td>${esc(en.entry_date)}</td><td class="wrap">${esc(en.memo || '')}<div class="mini">${esc(en.source || '')}</div></td>
+      return `<tr><td>${fmtDate(en.entry_date)}</td><td class="wrap">${esc(en.memo || '')}<div class="mini">${esc(en.source || '')}</div></td>
         <td class="mini wrap">${esc(d)}</td><td class="mini wrap">${esc(c)}</td><td class="num">${n0(amt)}</td>
         <td class="no-ro">${en.reversed_at ? '<span class="badge warn">ملغي</span>' : (en.source === 'reversal' ? '<span class="mini">عكس</span>' : `<button class="btn sm ghost" onclick="voidEntry('${en.id}')">إلغاء</button>`)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">لا قيود بعد</td></tr>'}
     </tbody></table></div>
@@ -4729,7 +4729,7 @@ function renderPunch() {
   el.innerHTML = `<div class="punch-card">
     <div id="punchBrand" style="text-align:center"></div>
     <div class="punch-name">${esc(emp.name)}<div class="mini">${esc(emp.code || '')} · ${esc((branch(emp.branchId) || {}).name || '')} · وردية ${esc(sh.s)}–${esc(sh.en)}</div></div>
-    <div class="punch-day">${esc(date)} · <b>${esc(st.t)}</b></div>
+    <div class="punch-day">${fmtDate(date)} · <b>${esc(st.t)}</b></div>
     <div class="punch-times">
       <div><span>حضور</span><b>${rec && rec.inAt ? hm(rec.inAt) : '—'}</b></div>
       <div><span>انصراف</span><b>${rec && rec.outAt ? hm(rec.outAt) : '—'}</b></div>
@@ -4862,13 +4862,13 @@ function renderAttendance() {
   <div class="kpis">
     <div class="kpi"><div class="k">حاضر النهارده</div><div class="v">${n0(present)}</div><div class="s">${t('att.ofEmployees', { n: n0(emps.length) })}</div></div>
     <div class="kpi"><div class="k">متأخر</div><div class="v">${n0(lateN)}</div><div class="s">بعد سماح التأخير</div></div>
-    <div class="kpi"><div class="k">غائب</div><div class="v">${n0(absent)}</div><div class="s">${esc(date)}</div></div>
+    <div class="kpi"><div class="k">غائب</div><div class="v">${n0(absent)}</div><div class="s">${fmtDate(date)}</div></div>
     <div class="kpi"><div class="k">ساعات اليوم</div><div class="v">${(+dayHours.toFixed(1))}</div><div class="s">مجموع الفريق</div></div>
   </div>
   <div class="card">
-    <h3>يوم ${esc(date)}</h3>
+    <h3>يوم ${fmtDate(date)}</h3>
     <div class="row">
-      <div><label>التاريخ</label><input type="date" value="${esc(date)}" onchange="AT.date=this.value;renderAttendance()"></div>
+      <div><label>التاريخ</label><input type="date" value="${date}" onchange="AT.date=this.value;renderAttendance()"></div>
       <div><label>الشركة</label><select onchange="STAFF.company=this.value;renderAttendance()">${opts(DB.companies, 'id', 'name', cid)}</select></div>
       <div style="flex:0 0 auto"><button class="btn ghost" onclick="AT.date=localToday();renderAttendance()">النهارده</button></div>
     </div>
@@ -4964,7 +4964,7 @@ function renderStaff() {
     <h3>الموظفون <span class="pill">${emps.length}</span></h3>
     <div class="tw"><table class="tight"><thead><tr><th>الموظف</th><th class="num">الراتب</th><th class="num">الصافي</th><th></th></tr></thead><tbody>
     ${emps.map(e => `<tr><td class="wrapcell">${esc(e.name)} ${e.active === false ? '<span class="badge demo">موقوف</span>' : ''}
-        <div class="mini">${esc(e.code || '')}${e.role ? ' · ' + esc(e.role) : ''}<br>${esc((branch(e.branchId) || {}).name || '')}${e.hireDate ? ' · ' + esc(e.hireDate) : ''}</div></td>
+        <div class="mini">${esc(e.code || '')}${e.role ? ' · ' + esc(e.role) : ''}<br>${esc((branch(e.branchId) || {}).name || '')}${e.hireDate ? ' · ' + fmtDate(e.hireDate) : ''}</div></td>
       <td class="num">${n0(e.salary)}<div class="mini">+${n0(e.allowances)} / −${n0(e.deductions)}</div></td>
       <td class="num"><b>${n0(empNet(e))}</b></td>
       <td class="acts"><button class="btn ghost sm" onclick="STAFF.edit='${e.id}';renderStaff()">تعديل</button>
@@ -5602,7 +5602,7 @@ function varLogHTML() {
       const done = r.entries.filter(e => e.done).length;
       const missing = items.filter(i => !r.entries.some(e => e.itemId === i.id && e.done));
       const photos = r.entries.filter(e => e.photoId).length;
-      return `<tr><td>${esc(r.date)}</td><td class="mini">${esc((branch(r.branchId) || {}).name || '')}</td>
+      return `<tr><td>${fmtDate(r.date)}</td><td class="mini">${esc((branch(r.branchId) || {}).name || '')}</td>
         <td>${r.type === 'open' ? '<span class="badge">فتح</span>' : '<span class="badge">تقفيل</span>'}</td>
         <td class="mini wrap">${esc(r.by || '—')}<div class="mini">${esc((r.at || '').slice(11, 16))}</div></td>
         <td class="num">${done}/${items.length}</td>
@@ -7045,7 +7045,7 @@ function renderStockServer() {
         <div class="card"><h3>فواتير المشتريات</h3>
           ${STK.invoices.length ? `<div class="tw"><table class="tight"><thead><tr><th>رقم</th><th>المورد</th><th class="num">قبل الضريبة</th><th class="num">ضريبة</th><th class="num">الإجمالي</th><th>الدفع</th><th>التاريخ</th></tr></thead><tbody>
             ${STK.invoices.map(i => `<tr><td>${esc(i.doc_no)}</td><td class="mini">${esc(i.supplier || '')}</td>
-              <td class="num">${money2(i.subtotal)}</td><td class="num">${money2(i.tax_total)}</td><td class="num"><b>${money2(i.total)}</b></td><td class="mini">${purchPayLabel(i.payment_method)}</td><td class="mini">${esc(i.doc_date)}</td></tr>`).join('')}
+              <td class="num">${money2(i.subtotal)}</td><td class="num">${money2(i.tax_total)}</td><td class="num"><b>${money2(i.total)}</b></td><td class="mini">${purchPayLabel(i.payment_method)}</td><td class="mini">${fmtDate(i.doc_date)}</td></tr>`).join('')}
           </tbody></table></div>` : '<div class="empty">مفيش فواتير بعد.</div>'}
           <div class="sep"></div>
           <h3>فاتورة شراء جديدة</h3>
@@ -7067,7 +7067,7 @@ function renderStockServer() {
       ${STK.tab === 'transfers' ? `
         <div class="card"><h3>التحويلات</h3>
           ${STK.transfers.length ? `<div class="tw"><table class="tight"><thead><tr><th>رقم</th><th class="num">أسطر</th><th>التاريخ</th></tr></thead><tbody>
-            ${STK.transfers.map(t => `<tr><td>${esc(t.doc_no)}</td><td class="num">${t.line_count}</td><td class="mini">${esc(t.doc_date)}</td></tr>`).join('')}
+            ${STK.transfers.map(t => `<tr><td>${esc(t.doc_no)}</td><td class="num">${t.line_count}</td><td class="mini">${fmtDate(t.doc_date)}</td></tr>`).join('')}
           </tbody></table></div>` : '<div class="empty">مفيش تحويلات.</div>'}
           <div class="sep"></div>
           <h3>تحويل بين المخازن</h3>
@@ -7106,6 +7106,23 @@ function renderStockServer() {
   })();
 }
 function purchPayLabel(k) { return ({ credit: 'آجل — موردين', cash: 'نقدي', card: 'فيزا', bank: 'تحويل بنكي' }[k] || 'آجل — موردين'); }
+function fmtDate(v) {
+  if (!v) return '';
+  const s = String(v);
+  if (window.Ldate) return Ldate(s);
+  const d = new Date(s.length === 10 ? s + 'T00:00:00' : s);
+  if (isNaN(d)) return s;
+  return d.toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' });
+}
+function fmtDT(v) {
+  if (!v) return '';
+  const s = String(v);
+  if (window.LdateTime) return LdateTime(s);
+  const d = new Date(s);
+  if (isNaN(d)) return s;
+  return fmtDate(s) + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+}
+function fmtAt(iso) { return fmtDT(iso); }
 function moveLabel(k) { return ({ purchase: 'شراء (دخول)', sale: 'بيع (خروج)', transfer_in: 'تحويل داخل', transfer_out: 'تحويل خارج', count: 'تسوية جرد', waste: 'تلف', opening: 'رصيد افتتاحي' }[k] || k); }
 async function savePurchaseInvoice() {
   const lines = [{ material_id: ($('#piMat') || {}).value, qty: Number(($('#piQty') || {}).value || 0), unit_price: Number(($('#piPrice') || {}).value || 0), tax_id: ($('#piTax') || {}).value || null }];
