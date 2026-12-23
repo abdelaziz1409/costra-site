@@ -774,7 +774,7 @@ async function bootServer() {
     const m = (sess.memberships || [])[0] || {};
     DB.users = [{
       id: sess.user.id, name: sess.user.full_name || sess.user.email, email: sess.user.email,
-      role: m.role || 'viewer', scopeType: m.scope_type || 'all',
+      role: m.role || 'viewer', roleKey: m.role_key || null, scopeType: m.scope_type || 'all',
       branchId: (m.branches && m.branches[0] && m.branches[0].id) || null,
       branchIds: (m.branches || []).map(b => b.id),
       sections: m.sections || null,
@@ -2975,7 +2975,7 @@ function renderBrand() {
   if (s) s.innerHTML = '<img class="splash-lockup" src="assets/costra-lockup.png" alt="Costra">';
 }
 
-const ROLES = { admin: 'مدير النظام', accountant: 'محاسب', branch: 'مدير فرع', viewer: 'مشاهدة فقط' };
+const ROLES = { admin: 'مدير النظام', manager: 'مدير', cost_controller: 'مراقب تكاليف', cashier: 'كاشير', accountant: 'محاسب', branch: 'مدير فرع', viewer: 'مشاهدة فقط' };
 const ROLE_KEYS = ['admin', 'accountant', 'branch', 'viewer'];
 
 /* ---------------- الوحدات والصلاحيات ---------------- */
@@ -3102,7 +3102,7 @@ function updateUserChip() {
   const u = currentUser(), el = $('#userChip');
   if (!el) return;
   if (!u) { el.innerHTML = ''; el.removeAttribute('title'); return; }
-  el.innerHTML = `<b>${esc(u.name.split(' ')[0])}</b> <span>· ${esc(roleName(u.role))}</span>`;
+  el.innerHTML = `<b>${esc(u.name.split(' ')[0])}</b> <span>· ${esc(roleName(u.roleKey || u.role))}</span>`;
 }
 
 /* شاشة الدخول / اختيار الوضع */
@@ -6370,7 +6370,7 @@ function renderDrawer() {
   }
   markDrawer();
   const who = document.getElementById('dwWho');
-  if (who) { const u = currentUser(); who.textContent = u ? (u.name + ' · ' + roleName(u.role)) : ''; }
+  if (who) { const u = currentUser(); who.textContent = u ? (u.name + ' · ' + roleName(u.roleKey || u.role)) : ''; }
   const dc = document.getElementById('dwCompany'), db = document.getElementById('dwBranch');
   const sc = document.getElementById('fCompany'), sb = document.getElementById('fBranch');
   if (dc && sc) { dc.innerHTML = sc.innerHTML; dc.value = UI.company; }
