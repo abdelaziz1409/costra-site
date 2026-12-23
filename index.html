@@ -1891,6 +1891,7 @@ async function loadItemCard() {
   const br = UI.branch && UI.branch !== 'all' ? UI.branch : '';
   try {
     ITEMC.data = await CostraAPI.api(`/v1/c/${co}/items/${ITEMC.id}/card${br ? '?branch_id=' + br : ''}`);
+    await loadCategories(co);
     ITEMC.err = '';
   } catch (e) {
     ITEMC.err = arErr(e, 'مش قادر أجيب البيانات، حاول تاني');
@@ -1939,7 +1940,7 @@ function itemTabGeneral(d) {
       </div>
       <div style="flex:1 1 auto">
         <label>الاسم</label><input type="text" id="icName" value="${esc(it.name)}">
-        <label>التصنيف</label><input type="text" id="icCat" value="${esc(it.category || '')}">
+        <label>التصنيف</label><select id="icCat">${catOpts(it.category)}</select>
         <label>سعر البيع</label><input type="number" id="icPrice" min="0" step="0.5" value="${price}">
         <label>الوصف <span class="mini" id="icCount">${(it.description || '').length}/600</span></label>
         <textarea id="icDesc" rows="3" maxlength="600" oninput="document.getElementById('icCount').textContent=this.value.length+'/600'">${esc(it.description || '')}</textarea>
@@ -6884,6 +6885,29 @@ function renderCategories() {
         </tbody></table></div></div>` : ''}`;
   })();
 }
+// The list of categories, kept once per company so every item form offers the
+// same names instead of letting each screen invent its own spelling.
+const CAT_CACHE = { co: null, rows: [] };
+async function loadCategories(co) {
+  co = co || costCompany();
+  try {
+    const d = await CostraAPI.api(`/v1/c/${co}/categories`);
+    CAT_CACHE.co = co; CAT_CACHE.rows = (d && d.categories) || [];
+  } catch (e) { CAT_CACHE.co = co; CAT_CACHE.rows = CAT_CACHE.rows || []; }
+  return CAT_CACHE.rows;
+}
+// active categories are the ones a new item may take; a category the item already
+// carries stays in the list even after it is archived, marked, so saving the item
+// never silently drops it.
+function catOpts(selected) {
+  const sel = (selected || '').trim();
+  const rows = (CAT_CACHE.rows || []);
+  const live = rows.filter(c => c.active);
+  const known = live.some(c => c.name === sel);
+  const stale = sel && !known ? `<option value="${esc(sel)}" selected>${esc(sel)} (مؤرشفة)</option>` : '';
+  return `<option value="">بدون تصنيف</option>` + stale +
+    live.map(c => `<option value="${esc(c.name)}"${c.name === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+}
 async function addCategory() {
   const co = repCompany();
   const name = (($('#catName') || {}).value || '').trim();
@@ -6931,7 +6955,7 @@ function renderItemsServer() {
     return;
   }
   (async () => {
-    try { await loadCosting(); await loadRecipe(); } catch (e) { COST.error = arErr(e, 'تعذر تحميل التكاليف'); }
+    try { await loadCosting(); await loadRecipe(); await loadCategories(costCompany()); } catch (e) { COST.error = arErr(e, 'تعذر تحميل التكاليف'); }
     const d = COST.data || { items: [], materials: [], target_food_cost: null, currency: 'EGP' };
     const target = Number(d.target_food_cost || 0);
     const items = d.items || [];
@@ -6959,11 +6983,11 @@ function renderItemsServer() {
         </tbody></table></div>` : '<div class="empty">مفيش أصناف. ضيف صنف من الفورم تحت.</div>'}
       </div>
       <div class="card">
-        <h3>إضافة صنف</h3>
+        <h3>إضافة صنف <button class="btn ghost sm" style="float:left" onclick="setPage('categories')">إدارة الفئات</button></h3>
         <div class="row">
           <div><label>اسم الصنف</label><input type="text" id="sName" placeholder="برجر لحم"></div>
           <div><label>الكود</label><input type="text" id="sCode" placeholder="1001"></div>
-          <div><label>التصنيف</label><input type="text" id="sCat" placeholder="ساندوتشات"></div>
+          <div><label>التصنيف</label><select id="sCat">${catOpts('')}</select></div>
           <div><label>سعر البيع</label><input type="number" id="sPrice" min="0" step="0.5" value="0"></div>
           <div style="flex:0 0 auto"><button class="btn" onclick="addItemServer()">إضافة صنف</button></div>
         </div>
@@ -7022,7 +7046,7 @@ async function addItemServer() {
   if (!name) return toast('اكتب اسم الصنف');
   try {
     await CostraAPI.api(`/v1/c/${costCompany()}/items`, { method: 'POST', body: JSON.stringify({
-      name, code: (($('#sCode') || {}).value || '').trim() || ('IT' + Date.now()), category: (($('#sCat') || {}).value || '').trim() || 'عام',
+      name, code: (($('#sCode') || {}).value || '').trim() || ('IT' + Date.now()), category: (($('#sCat') || {}).value || '').trim() || null,
       price: Number(($('#sPrice') || {}).value || 0), active: true }) });
     toast('تمت إضافة الصنف'); await refreshCosting();
   } catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
