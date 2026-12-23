@@ -527,6 +527,7 @@ body.auth-locked>*:not(#loginCard){display:none!important}
   <section class="page" id="page-pos"></section>
   <section class="page" id="page-import"></section>
   <section class="page" id="page-items"></section>
+  <section class="page" id="page-categories"></section>
   <section class="page" id="page-stoplist"></section>
   <section class="page" id="page-item"></section>
   <section class="page" id="page-materials"></section>
@@ -1656,7 +1657,7 @@ function renderPage() {
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, stoplist: renderStopList, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
+    close: renderClose, settings: renderSettings, stoplist: renderStopList, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -3022,7 +3023,7 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
-const PAGE_SECTION = { stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
+const PAGE_SECTION = { categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
 function pageSectionPerm(pg) {
   const u = currentUser();
   const sec = PAGE_SECTION[pg];
@@ -6284,6 +6285,7 @@ const DW_GROUPS = [
   ] },
   { key: 'cost', label: 'drawer.costing', ic: 'items', items: [
     { label: 'drawer.items', ic: 'items', page: 'items' },
+    { label: 'drawer.categories', ic: 'items', page: 'categories' },
     { label: 'drawer.stops', ic: 'items', page: 'stoplist' },
     { label: 'drawer.materials', ic: 'inventory', page: 'materials' },
     { label: 'drawer.production', ic: 'tools', page: 'production' },
@@ -6833,6 +6835,90 @@ async function clearStop(id) {
     toast('رجعت للبيع');
     renderStopList();
   } catch (e) { toast(arErr(e, 'تعذر الإرجاع')); }
+}
+
+// ---------------------------------------------------------------- الفئات
+// A category is a row now, not free text on the item. Renaming carries the items
+// with it. Archiving hides it from new items but leaves it on the items that
+// already have it, and the button says how many those are before it is pressed.
+function renderCategories() {
+  const el = $('#page-categories');
+  const co = repCompany();
+  el.innerHTML = `<h2 class="ptitle">فئات الأصناف</h2>
+    <p class="pdesc">الفئة هنا بند واحد بيتكرر على الأصناف. تغيير الاسم بيمشي على الأصناف اللي فيها، والأرشفة بتخفيها من الأصناف الجديدة وبسيبها زي ما هي على الأصناف القديمة.</p>
+    <div id="catBody"><div class="card muted">بنجهز الفئات…</div></div>`;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    $('#catBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">الفئات محفوظة على السيرفر. سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  (async () => {
+    let data;
+    try { data = await CostraAPI.api(`/v1/c/${co}/categories`); }
+    catch (e) { $('#catBody').innerHTML = `<div class="card">${errBox(arErr(e, 'تعذر تحميل الفئات'), 'renderCategories()')}</div>`; return; }
+    const cats = (data && data.categories) || [];
+    const live = cats.filter(c => c.active);
+    const arch = cats.filter(c => !c.active);
+    $('#catBody').innerHTML = `
+      <div class="card">
+        <h3>إضافة فئة <span class="pill">${live.length} فئة</span></h3>
+        <div class="row">
+          <input id="catName" placeholder="اسم الفئة — مثلاً مشويات" style="flex:2 1 260px">
+          <button class="btn" onclick="addCategory()">إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>الفئات</h3>
+        ${live.length ? `<div class="tw"><table class="tight"><thead><tr><th>الفئة</th><th class="num">أصناف</th><th></th></tr></thead><tbody>
+          ${live.map(c => `<tr><td><b>${esc(c.name)}</b></td><td class="num">${c.items}</td>
+            <td class="no-ro" style="white-space:nowrap">
+              <button class="btn ghost sm" data-cat="${esc(c.id)}" data-name="${esc(c.name)}" onclick="renameCategory(this)">تغيير الاسم</button>
+              <button class="btn ghost sm" data-cat="${esc(c.id)}" data-items="${c.items}" data-name="${esc(c.name)}" onclick="archiveCategory(this)">أرشفة${c.items ? ' · ' + c.items + ' صنف' : ''}</button>
+            </td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">مفيش فئات لسه. ضيف واحدة من فوق.</div>'}
+      </div>
+      ${arch.length ? `<div class="card"><h3>مؤرشفة <span class="pill">${arch.length}</span></h3>
+        <p class="pdesc">مش بتظهر للأصناف الجديدة، ولسه ظاهرة على الأصناف اللي فيها.</p>
+        <div class="tw"><table class="tight"><thead><tr><th>الفئة</th><th class="num">أصناف</th><th></th></tr></thead><tbody>
+        ${arch.map(c => `<tr><td class="mini">${esc(c.name)}</td><td class="num">${c.items}</td>
+          <td class="no-ro"><button class="btn ghost sm" onclick="restoreCategory('${esc(c.id)}')">رجّع</button></td></tr>`).join('')}
+        </tbody></table></div></div>` : ''}`;
+  })();
+}
+async function addCategory() {
+  const co = repCompany();
+  const name = (($('#catName') || {}).value || '').trim();
+  if (!name) return toast('اكتب اسم الفئة');
+  try { await CostraAPI.api(`/v1/c/${co}/categories`, { method: 'POST', body: JSON.stringify({ name }) }); toast('اتضافت'); renderCategories(); }
+  catch (e) { toast(arErr(e, 'تعذر الإضافة')); }
+}
+async function renameCategory(btn) {
+  const co = repCompany();
+  const id = btn.getAttribute('data-cat');
+  const current = btn.getAttribute('data-name') || '';
+  const name = (window.prompt('الاسم الجديد للفئة', current) || '').trim();
+  if (!name || name === current) return;
+  try {
+    const r = await CostraAPI.api(`/v1/c/${co}/categories/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) });
+    toast(r && r.items_renamed ? `اتغيرت على ${r.items_renamed} صنف` : 'اتغير الاسم');
+    renderCategories();
+  } catch (e) { toast(arErr(e, 'تعذر التغيير')); }
+}
+async function archiveCategory(btn) {
+  const co = repCompany();
+  const id = btn.getAttribute('data-cat');
+  const items = Number(btn.getAttribute('data-items') || 0);
+  const name = btn.getAttribute('data-name') || '';
+  const msg = items
+    ? `أرشفة «${name}»؟ فيها ${items} صنف. هتفضل زي ما هي على الأصناف دي، ومش هتظهر لأي صنف جديد.`
+    : `أرشفة «${name}»؟ مفيش أصناف فيها.`;
+  if (!window.confirm(msg)) return;
+  try { await CostraAPI.api(`/v1/c/${co}/categories/${id}`, { method: 'PATCH', body: JSON.stringify({ active: false }) }); toast('اتأرشفت'); renderCategories(); }
+  catch (e) { toast(arErr(e, 'تعذر الأرشفة')); }
+}
+async function restoreCategory(id) {
+  const co = repCompany();
+  try { await CostraAPI.api(`/v1/c/${co}/categories/${id}`, { method: 'PATCH', body: JSON.stringify({ active: true }) }); toast('رجعت'); renderCategories(); }
+  catch (e) { toast(arErr(e, 'تعذر الإرجاع')); }
 }
 
 function renderItemsServer() {
