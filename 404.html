@@ -5315,43 +5315,100 @@ async function toggleTaxInCost(on) {
 
 
 /* ---------------- العملاء ---------------- */
-let CUST = { list: [], error: '', busy: false };
+let CUST = { list: [], counts: {}, total: 0, q: '', segment: '', error: '', busy: false };
 function custCompany() { return UI.company === 'all' ? (DB.companies[0] || {}).id : UI.company; }
 function renderCustomers() {
   const el = $('#page-customers');
   el.innerHTML = `<h2 class="ptitle">العملاء</h2>
-    <p class="pdesc">اسم وتليفون لكل عميل، عشان طلبات الدليفري تتحسب لصاحبها وتقدر ترجع له.</p>
+    <p class="pdesc">كل عميل بتليفونه، وتاريخه محسوب من أوردرات الكاشير نفسه: زيارات، آخر زيارة، إجمالي، ومتوسط الفاتورة.</p>
     <div id="custBody"><div class="card muted">بنجهز العملاء…</div></div>`;
   if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
-    $('#custBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">العملاء بتتحفظ على السيرفر. سجّل الدخول الأول.</div></div>`;
+    $('#custBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">العملاء بيتحفظوا على السيرفر. سجّل الدخول الأول.</div></div>`;
     return;
   }
-  (async () => {
-    try {
-      const out = await CostraAPI.api(`/v1/c/${custCompany()}/customers`);
-      CUST.list = out.items || []; CUST.error = '';
-    } catch (e) { CUST.error = (e && e.message) || 'تعذر تحميل العملاء'; }
-    $('#custBody').innerHTML = `
-      ${CUST.error ? `<div class="card"><div class="note">${esc(CUST.error)}</div></div>` : ''}
-      <div class="card">
-        <h3>إضافة عميل</h3>
-        <div class="row">
-          <div><label>الاسم</label><input type="text" id="cName" placeholder="اسم العميل"></div>
-          <div><label>التليفون</label><input type="tel" id="cPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>
-          <div><label>ملاحظة</label><input type="text" id="cNote" placeholder="العنوان أو أي ملاحظة"></div>
-          <div style="flex:0 0 auto"><button class="btn" onclick="addCustomer()">إضافة</button></div>
-        </div>
+  loadCrmCustomers();
+}
+async function loadCrmCustomers() {
+  const body = $('#custBody'); if (!body) return;
+  try {
+    const out = await CostraAPI.api(`/v1/c/${custCompany()}/crm/customers?q=${encodeURIComponent(CUST.q || '')}&segment=${encodeURIComponent(CUST.segment || '')}`);
+    CUST.list = out.customers || []; CUST.counts = out.counts || {}; CUST.total = out.total || 0; CUST.error = '';
+  } catch (e) { CUST.error = arErr(e, 'تعذر تحميل العملاء'); }
+  drawCrmCustomers();
+}
+const CUST_SEG = { new: 'لسه من غير أوردر', occasional: 'عادي', regular: 'منتظم', lapsed: 'بعيد', big: 'كبير' };
+function drawCrmCustomers() {
+  const body = $('#custBody'); if (!body) return;
+  if (CUST.error) { body.innerHTML = `<div class="card">${errBox(CUST.error, 'renderCustomers()')}</div>`; return; }
+  const chips = ['', 'regular', 'big', 'lapsed', 'new', 'occasional'];
+  body.innerHTML = `
+    <div class="card">
+      <h3>إضافة عميل</h3>
+      <div class="row">
+        <div><label>الاسم</label><input type="text" id="cName" placeholder="اسم العميل"></div>
+        <div><label>التليفون</label><input type="tel" id="cPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+        <div><label>ملاحظة</label><input type="text" id="cNote" placeholder="العنوان أو أي ملاحظة"></div>
+        <div style="flex:0 0 auto"><button class="btn" onclick="addCustomer()">إضافة</button></div>
       </div>
-      <div class="card">
-        <h3>قائمة العملاء <span class="pill">${CUST.list.length}</span></h3>
-        ${CUST.list.length ? `<div class="tw"><table class="tight"><thead><tr><th>الاسم</th><th>التليفون</th><th>ملاحظة</th><th></th></tr></thead><tbody>
-          ${CUST.list.map(c => `<tr><td>${esc(c.name)}</td><td class="mini">${esc(c.phone || '')}</td><td class="mini">${esc(c.note || '')}</td>
-            <td class="no-ro"><button class="x" onclick="deleteCustomer('${c.id}')">✕</button></td></tr>`).join('')}
-        </tbody></table></div>` : '<div class="empty">مفيش عملاء بعد.</div>'}
-      </div>`;
-  })();
+      <div class="mini" style="margin-top:8px">العميل بيتعرّف بتليفونه: نفس الرقم ما بيعملش عميل تاني، والاسم بيتكتب مرة واحدة.</div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div><label>بحث</label><input id="cq" value="${esc(CUST.q || '')}" placeholder="اسم أو تليفون" oninput="CUST.q=this.value; clearTimeout(window.__cq); window.__cq=setTimeout(()=>loadCrmCustomers(), 350)"></div>
+        <div style="flex:0 0 auto;align-self:end"><button class="btn ghost" onclick="CUST.q='';CUST.segment='';renderCustomers()">مسح</button></div>
+      </div>
+      <div class="chips" style="margin-top:10px">
+        ${chips.map(s => `<button class="${(CUST.segment || '') === s ? 'on' : ''}" onclick="CUST.segment='${s}'; loadCrmCustomers()">${s ? esc(CUST_SEG[s]) + ' (' + (CUST.counts[s] || 0) + ')' : 'الكل (' + (CUST.total || 0) + ')'}</button>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <h3>العملاء <span class="pill">${CUST.list.length}</span></h3>
+      ${CUST.list.length ? `<div class="tw"><table class="tight"><thead><tr><th>العميل</th><th class="num">زيارات</th><th>آخر زيارة</th><th class="num">إجمالي</th><th class="num">متوسط الفاتورة</th><th>التصنيف</th></tr></thead><tbody>
+        ${CUST.list.map(c => `<tr onclick="openCustomer('${c.id}')" style="cursor:pointer">
+          <td class="wrapcell">${esc(c.name || '—')}<div class="mini">${esc(c.phone || '')}</div></td>
+          <td class="num">${n0(c.visits)}</td>
+          <td class="mini">${c.last_visit ? fmtDate(c.last_visit) + (c.days_since !== null ? ` <span class="mini">· قبل ${n0(c.days_since)} يوم</span>` : '') : '—'}</td>
+          <td class="num">${money2(c.spend)}</td>
+          <td class="num">${c.visits ? money2(c.avg_basket) : '—'}</td>
+          <td><span class="badge">${esc(CUST_SEG[c.segment] || c.segment || '')}</span></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">مفيش عملاء مطابقين.</div>'}
+    </div>
+    <div id="custProfile"></div>`;
+}
+async function openCustomer(id) {
+  const box = $('#custProfile'); if (!box) return;
+  box.innerHTML = `<div class="card muted">بنجهز ملف العميل…</div>`;
+  try {
+    const d = await CostraAPI.api(`/v1/c/${custCompany()}/crm/customers/${id}`);
+    const c = d.customer || {};
+    box.innerHTML = `<div class="card">
+      <h3>${esc(c.name || 'عميل')} <span class="pill">${esc(c.phone || '')}</span></h3>
+      <div class="kpis">
+        <div class="kpi"><div class="k">زيارات</div><div class="v">${n0(d.visits)}</div></div>
+        <div class="kpi"><div class="k">إجمالي</div><div class="v">${money2(d.spend)}</div></div>
+        <div class="kpi"><div class="k">متوسط الفاتورة</div><div class="v">${d.visits ? money2(d.spend / d.visits) : '—'}</div></div>
+      </div>
+      ${(d.top_items || []).length ? `<div class="note">أكتر حاجة بيطلبها: ${esc(d.top_items[0].name)} (${n0(d.top_items[0].qty)})</div>` : ''}
+      <div class="sep"></div>
+      <h3>الأوردرات</h3>
+      ${(d.orders || []).length ? `<div class="tw"><table class="tight"><thead><tr><th>رقم</th><th>النوع</th><th>التاريخ</th><th class="num">القيمة</th><th>الحالة</th></tr></thead><tbody>
+        ${d.orders.map(o => `<tr><td class="mini">${esc(o.order_no || '')}</td><td class="mini">${esc(o.order_type || '')}</td>
+          <td class="mini">${fmtDate(o.closed_at || o.opened_at)}</td><td class="num">${money2(o.total)}</td>
+          <td><span class="badge ${o.status === 'closed' ? 'good' : ''}">${esc(o.status === 'closed' ? 'مقفول' : o.status)}</span></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">مفيش أوردرات للعميل ده.</div>'}
+    </div>`;
+  } catch (e) { box.innerHTML = `<div class="card">${errBox(arErr(e, 'تعذر تحميل ملف العميل'), 'openCustomer()')}</div>`; }
 }
 async function addCustomer() {
+  const name = (($('#cName') || {}).value || '').trim();
+  const phone = (($('#cPhone') || {}).value || '').trim();
+  if (!phone) return toast('التليفون هو اللي بيعرّف العميل — اكتبه');
+  try {
+    await CostraAPI.api(`/v1/c/${custCompany()}/crm/customers`, { method: 'POST', body: JSON.stringify({ name, phone, notes: (($('#cNote') || {}).value || '').trim() || null }) });
+    toast('اتحفظ العميل'); renderCustomers();
+  } catch (e) { toast(arErr(e, 'تعذر إضافة العميل')); }
+}
+async function addCustomerOld() {
   const name = (($('#cName') || {}).value || '').trim();
   if (!name) return toast('اكتب اسم العميل');
   try {
