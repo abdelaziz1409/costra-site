@@ -1931,7 +1931,7 @@ function renderItemCard() {
   if (!d) { el.innerHTML = `<h2 class="ptitle">الصنف</h2><div class="card"><div class="note">بيتحمّل…</div></div>`; return; }
   const it = d.item;
   const created = (it.created_at || '').slice(0, 10);
-  const tabs = [['general', 'عام'], ['recipe', 'الوصفة'], ['props', 'الخصائص'], ['prices', 'الأسعار'], ['addons', 'الإضافات']];
+  const tabs = [['general', 'عام'], ['branches', 'الفروع'], ['recipe', 'الوصفة'], ['props', 'الخصائص'], ['prices', 'الأسعار'], ['addons', 'الإضافات']];
   el.innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
       <button class="btn ghost sm" onclick="setPage('items')">→ رجوع للأصناف</button>
@@ -1943,6 +1943,7 @@ function renderItemCard() {
     <div id="itemTabBody"></div>`;
   const body = $('#itemTabBody');
   if (ITEMC.tab === 'general') body.innerHTML = itemTabGeneral(d);
+  else if (ITEMC.tab === 'branches') body.innerHTML = itemTabBranches(d);
   else if (ITEMC.tab === 'recipe') body.innerHTML = itemTabRecipe(d);
   else if (ITEMC.tab === 'props') body.innerHTML = itemTabProps(d);
   else if (ITEMC.tab === 'prices') body.innerHTML = itemTabPrices(d);
@@ -2031,13 +2032,46 @@ function itemTabProps(d) {
   </div>`;
 }
 
+// Where the item is sold. One item for the company; this only decides which tills show it.
+function itemTabBranches(d) {
+  const rows = (d.branches || []).map((b) => `
+    <tr>
+      <td><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" class="ib-on" data-branch="${esc(b.id)}" ${b.sells ? 'checked' : ''}> ${esc(b.name)}</label></td>
+      <td class="num">${Number(b.sales_count || 0) ? n0(b.sales_count) + ' مبيعة' : '—'}</td>
+    </tr>`).join('');
+  return `<div class="card">
+    <h3>الفروع <span class="pill">${(d.branches || []).filter((b) => b.sells).length} من ${(d.branches || []).length}</span></h3>
+    <div class="note" style="margin-bottom:8px">الصنف واحد للشركة، والخانة دي بتحدد الفروع اللي بيظهر فيها على الكاشير. الفرع اللي مش متحدد مش هيشوفه، وسعره في القوائم مش هيتحسب.</div>
+    <div class="tw"><table class="tight"><thead><tr><th>الفرع</th><th class="num">مبيعات مسجلة</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div style="margin-top:10px"><button class="btn" onclick="saveItemBranches()">حفظ الفروع</button></div>
+  </div>`;
+}
+async function saveItemBranches() {
+  const d = ITEMC.data; if (!d) return;
+  const co = repCompany();
+  const boxes = Array.from(document.querySelectorAll('.ib-on'));
+  const wanted = boxes.filter((b) => b.checked).map((b) => b.dataset.branch);
+  if (!wanted.length) return toast('الصنف لازم يظهر في فرع واحد على الأقل');
+  // say it while it is being removed, not after: a branch with sales keeps its history
+  // in the reports, but the person should not lose sight of that quietly
+  const losing = (d.branches || []).filter((b) => b.sells && !wanted.includes(b.id) && Number(b.sales_count || 0) > 0);
+  if (losing.length) {
+    const names = losing.map((b) => `${b.name} (${n0(b.sales_count)} مبيعة)`).join('، ');
+    if (!confirm(`هتشيل الصنف من: ${names}.\nالمبيعات القديمة هتفضل في تقارير الفروع دي، بس الصنف مش هيظهر على الكاشير فيها. تحفظ؟`)) return;
+  }
+  try {
+    await CostraAPI.api(`/v1/c/${co}/items/${d.item.id}/branches`, { method: 'POST', body: JSON.stringify({ branch_ids: wanted }) });
+    toast('اتحفظت الفروع'); await loadItemCard();
+  } catch (e) { toast(arErr(e, 'تعذر حفظ الفروع')); }
+}
+
 function itemTabPrices(d) {
   return `<div class="card">
     <h3>الأسعار <span class="pill">سعر لكل فرع</span></h3>
     <div class="tw"><table class="tight"><thead><tr><th>الفرع</th><th class="num">السعر</th><th class="num">ضريبة %</th></tr></thead><tbody>
       ${d.branches.map((b) => {
         const row = d.branch_prices.find((p) => p.branch_id === b.id) || {};
-        return `<tr><td>${esc(b.name)}</td>
+        return `<tr><td>${esc(b.name)}${b.sells ? '' : ' <span class="mini">مش متاح هنا</span>'}</td>
           <td class="num"><input type="number" min="0" step="0.5" class="bp-price" data-branch="${esc(b.id)}" value="${row.price === undefined ? '' : row.price}" placeholder="${money2(d.item.price)}" style="width:110px"></td>
           <td class="num"><input type="number" min="0" max="100" step="0.5" class="bp-vat" data-branch="${esc(b.id)}" value="${row.vat_rate === undefined ? 14 : row.vat_rate}" style="width:86px"></td></tr>`;
       }).join('')}
