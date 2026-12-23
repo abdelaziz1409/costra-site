@@ -466,6 +466,7 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
    last person's name and screens are not sitting behind it */
 body.auth-locked>*:not(#loginCard){display:none!important}
 </style>
+<style id="scope-banner-css">.scope-banner{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(224,179,74,.12);border:1px solid rgba(224,179,74,.45);color:#0b1b2b;font-size:13px}.scope-banner b{font-weight:700}</style>
 </head>
 <body>
 <div class="splash" id="splash">
@@ -7948,6 +7949,24 @@ async function loadReports() {
   ]);
   REP.summary = sum; REP.variance = vari;
 }
+// What the report actually covered, said where the person chose it. A branch manager
+// who asks for everything gets their own branch, and the screen has to say so: a
+// number that quietly comes from one branch reads as a wrong number, not a permission.
+function scopeNote(resp) {
+  const sc = resp && resp.scope;
+  if (!sc) return '';
+  const b = (DB.branches || []).find(x => String(x.id) === String(sc.branch_id)) || {};
+  const name = b.name || 'الفرع';
+  if (sc.all_branches === false) {
+    const n = (sc.allowed || []).length;
+    return `<div class="scope-banner">بتشوف <b>${esc(name)}</b> بس — ده الفرع المسموح لك${n > 1 ? ' من ' + n + ' فروع' : ''}.</div>`;
+  }
+  if (sc.asked === 'all' || sc.narrowed) {
+    return `<div class="scope-banner">التقرير ده لفرع واحد: <b>${esc(name)}</b>. اختار فرع تاني من فوق لو عايز غيره.</div>`;
+  }
+  return '';
+}
+
 function renderReportsServer() {
   const el = $('#page-reports');
   el.innerHTML = `<h2 class="ptitle">التقارير والانحرافات</h2>
@@ -7976,6 +7995,7 @@ function renderReportsServer() {
           </select></div>
         </div>
         ${frozen ? `<div class="note" style="margin-top:8px">أرقام مجمّدة: الفترة مقفولة، والتقرير بيقرأ من لقطة وقت التقفيل.</div>` : ''}
+        ${scopeNote(REP.summary)}
       </div>
       <div class="kpis">
         <div class="kpi"><div class="k">صافي المبيعات</div><div class="v">${money2(s.sales_value)}</div><div class="s">${esc(s.units || 0)} وحدة</div></div>
