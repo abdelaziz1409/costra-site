@@ -7961,6 +7961,9 @@ function scopeNote(resp) {
   if (!sc) return '';
   const b = (DB.branches || []).find(x => String(x.id) === String(sc.branch_id)) || {};
   const name = b.name || 'الفرع';
+  if (sc.every_branch) {
+    return `<div class="scope-banner">الأرقام دي على <b>كل الفروع</b>.</div>`;
+  }
   if (sc.all_branches === false) {
     const n = (sc.allowed || []).length;
     return `<div class="scope-banner">بتشوف <b>${esc(name)}</b> بس — ده الفرع المسموح لك${n > 1 ? ' من ' + n + ' فروع' : ''}.</div>`;
