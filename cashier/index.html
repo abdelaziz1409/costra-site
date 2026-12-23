@@ -6962,14 +6962,15 @@ function renderStockServer() {
         </div>` : ''}
       ${STK.tab === 'purchases' ? `
         <div class="card"><h3>فواتير المشتريات</h3>
-          ${STK.invoices.length ? `<div class="tw"><table class="tight"><thead><tr><th>رقم</th><th>المورد</th><th class="num">قبل الضريبة</th><th class="num">ضريبة</th><th class="num">الإجمالي</th><th>التاريخ</th></tr></thead><tbody>
+          ${STK.invoices.length ? `<div class="tw"><table class="tight"><thead><tr><th>رقم</th><th>المورد</th><th class="num">قبل الضريبة</th><th class="num">ضريبة</th><th class="num">الإجمالي</th><th>الدفع</th><th>التاريخ</th></tr></thead><tbody>
             ${STK.invoices.map(i => `<tr><td>${esc(i.doc_no)}</td><td class="mini">${esc(i.supplier || '')}</td>
-              <td class="num">${money2(i.subtotal)}</td><td class="num">${money2(i.tax_total)}</td><td class="num"><b>${money2(i.total)}</b></td><td class="mini">${esc(i.doc_date)}</td></tr>`).join('')}
+              <td class="num">${money2(i.subtotal)}</td><td class="num">${money2(i.tax_total)}</td><td class="num"><b>${money2(i.total)}</b></td><td class="mini">${payLabel(i.payment_method)}</td><td class="mini">${esc(i.doc_date)}</td></tr>`).join('')}
           </tbody></table></div>` : '<div class="empty">مفيش فواتير بعد.</div>'}
           <div class="sep"></div>
           <h3>فاتورة شراء جديدة</h3>
           <div class="row">
             <div><label>المخزن</label><select id="piWh">${whs.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select></div>
+            <div><label>طريقة الدفع</label><select id="piPay"><option value="credit" selected>آجل (على الموردين)</option><option value="cash">نقدي</option><option value="card">فيزا</option><option value="bank">تحويل بنكي</option></select></div>
             <div><label>المورد</label><input id="piSupplier" placeholder="اسم المورد"></div>
             <div><label>رقم الفاتورة</label><input id="piNo" placeholder="A-100"></div>
             <div><label>التاريخ</label><input type="date" id="piDate" value="${new Date().toISOString().slice(0,10)}"></div>
@@ -7023,14 +7024,18 @@ function renderStockServer() {
         </div>` : ''}`;
   })();
 }
+function payLabel(k) { return ({ credit: 'آجل — موردين', cash: 'نقدي', card: 'فيزا', bank: 'تحويل بنكي' }[k] || 'آجل — موردين'); }
 function moveLabel(k) { return ({ purchase: 'شراء (دخول)', sale: 'بيع (خروج)', transfer_in: 'تحويل داخل', transfer_out: 'تحويل خارج', count: 'تسوية جرد', waste: 'تلف', opening: 'رصيد افتتاحي' }[k] || k); }
 async function savePurchaseInvoice() {
   const lines = [{ material_id: ($('#piMat') || {}).value, qty: Number(($('#piQty') || {}).value || 0), unit_price: Number(($('#piPrice') || {}).value || 0), tax_id: ($('#piTax') || {}).value || null }];
   try {
     const out = await CostraAPI.api(`/v1/c/${stkCompany()}/purchases/invoice`, { method: 'POST', body: JSON.stringify({
       branch_id: stkBranch(), warehouse_id: ($('#piWh') || {}).value, doc_date: ($('#piDate') || {}).value,
-      supplier: ($('#piSupplier') || {}).value || null, invoice_no: ($('#piNo') || {}).value || null, lines }) });
+      supplier: ($('#piSupplier') || {}).value || null, invoice_no: ($('#piNo') || {}).value || null,
+      payment_method: ($('#piPay') || {}).value || 'credit', lines }) });
     toast(`تم حفظ الفاتورة ${out.invoice.doc_no} — الإجمالي ${money2(out.total)}`);
+    if (out.posting && out.posting.ok) toast(`اتقيدت في الحسابات — ${payLabel(out.invoice.payment_method)}`);
+    else toast(`الفاتورة اتحفظت بس مأثرتش في الحسابات (${(out.posting && out.posting.reason) || 'خطأ'})`);
     await loadStock(); await loadStockTab(); renderStockServer();
   } catch (e) { toast(arErr(e, 'تعذر حفظ الفاتورة')); }
 }
