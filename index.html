@@ -539,6 +539,7 @@ body.auth-locked>*:not(#loginCard){display:none!important}
   <section class="page" id="page-modifiers"></section>
   <section class="page" id="page-pricelists"></section>
   <section class="page" id="page-menuengineering"></section>
+  <section class="page" id="page-breakeven"></section>
   <section class="page" id="page-item"></section>
   <section class="page" id="page-materials"></section>
   <section class="page" id="page-purchases"></section>
@@ -1667,7 +1668,7 @@ function renderPage() {
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, zones: renderZones, modifiers: renderModifiers, pricelists: renderPriceLists, menuengineering: renderMenuEngineering, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
+    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, zones: renderZones, modifiers: renderModifiers, pricelists: renderPriceLists, menuengineering: renderMenuEngineering, breakeven: renderBreakEven, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -3084,7 +3085,7 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
-const PAGE_SECTION = { returns: 'pos', zones: 'pos', modifiers: 'pos', pricelists: 'pos', menuengineering: 'costing', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
+const PAGE_SECTION = { returns: 'pos', zones: 'pos', modifiers: 'pos', pricelists: 'pos', menuengineering: 'costing', breakeven: 'costing', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
 function pageSectionPerm(pg) {
   const u = currentUser();
   const sec = PAGE_SECTION[pg];
@@ -6356,6 +6357,7 @@ const DW_GROUPS = [
     { label: 'drawer.production', ic: 'tools', page: 'production' },
     { label: 'drawer.variance', ic: 'reports', page: 'variance' },
     { label: 'drawer.menueng', ic: 'reports', page: 'menuengineering' },
+    { label: 'drawer.breakeven', ic: 'reports', page: 'breakeven' },
     { label: 'drawer.checklists', ic: 'trans', page: 'var' },
   ] },
   { key: 'money', label: 'drawer.money', ic: 'cash', items: [
@@ -7548,6 +7550,77 @@ function drawMenuEngineering() {
       <div class="note" style="margin-bottom:8px">${QUAD[k].action}</div>
       ${table(q[k] || [])}
     </div>`).join('')}`;
+}
+
+// ---------------------------------------------------------------- نقطة التعادل
+// الثابت من البنود اللي هو علّم عليها في الحسابات، والهامش من نفس الفترة ونفس الفرع.
+const BE = { period: null, branch: null, data: null, err: '' };
+function renderBreakEven() {
+  const el = $('#page-breakeven');
+  const co = repCompany();
+  el.innerHTML = `<h2 class="ptitle">نقطة التعادل</h2>
+    <p class="pdesc">الثابت بيتجمع من الحسابات اللي علّمت عليها «مصروف أساسي / ثابت» في شجرة الحسابات، والهامش من نفس الفترة ونفس الفرع. من غير حساب متعلّم مفيش رقم.</p>
+    <div id="beBody"><div class="card muted">بنحسب…</div></div>`;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    $('#beBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  (async () => {
+    try {
+      if (!REP.periods.length) await loadPeriods();
+      if (!BE.period) BE.period = REP.period || (REP.periods[0] && (REP.periods[0].id || REP.periods[0].key));
+      const br = BE.branch || (UI.branch === 'all' ? 'all' : UI.branch);
+      BE.data = await CostraAPI.api(`/v1/c/${co}/reports/break-even?period=${encodeURIComponent(BE.period || '')}&branch_id=${encodeURIComponent(br)}`);
+      BE.err = '';
+    } catch (e) { BE.err = arErr(e, 'تعذر حساب نقطة التعادل'); }
+    drawBreakEven();
+  })();
+}
+function drawBreakEven() {
+  const d = BE.data;
+  if (BE.err) { $('#beBody').innerHTML = `<div class="card">${errBox(BE.err, 'renderBreakEven()')}</div>`; return; }
+  if (!d) return;
+  const periodName = ((REP.periods || []).find(p => String(p.id || p.key) === String(d.period.id)) || {}).name || d.period.key;
+  const branchName = d.branch_id ? ((DB.branches || []).find(b => String(b.id) === String(d.branch_id)) || {}).name || '—' : 'كل الفروع';
+  const head = `<div class="card">
+      <div class="row">
+        <div><label>الفترة</label><select onchange="BE.period=this.value; renderBreakEven()">
+          ${(REP.periods || []).map(p => `<option value="${esc(p.id || p.key)}" ${String(BE.period) === String(p.id || p.key) ? 'selected' : ''}>${esc(p.name || p.key)}${p.status === 'closed' ? ' · مقفولة' : ''}</option>`).join('')}
+        </select></div>
+        <div><label>الفرع</label><select onchange="BE.branch=this.value; renderBreakEven()">
+          ${UI.branch === 'all' ? `<option value="all" ${(BE.branch || 'all') === 'all' ? 'selected' : ''}>كل الفروع</option>` : ''}
+          ${scopeBranches().map(b => `<option value="${esc(b.id)}" ${BE.branch === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
+        </select></div>
+      </div>
+      ${scopeNote(d)}
+      <div class="note" style="margin-top:8px">الحساب على: <b>${esc(periodName)}</b> · <b>${esc(branchName)}</b> · هامش ${d.margin_ratio}%</div>
+    </div>`;
+  if (!d.computable) {
+    $('#beBody').innerHTML = head + `<div class="card">
+      <h3>مش جاهزة تتحسب</h3>
+      <div class="note">${d.reason === 'no_fixed_accounts'
+        ? 'مفيش حساب متعلّم «مصروف أساسي / ثابت» في الفترة دي. علّم الحسابات الثابتة (إيجار، كهربا…) من شجرة الحسابات وارجع.'
+        : 'مفيش هامش مساهمة في الفترة دي — يا إما مفيش مبيعات، يا إما الأصناف اللي اتباعت من غير تكلفة. كمّل التكلفة الأول.'}</div>
+    </div>`;
+    return;
+  }
+  const positive = d.gap >= 0;
+  $('#beBody').innerHTML = head + `
+    <div class="kpis">
+      <div class="kpi"><div class="k">الثابت</div><div class="v">${money2(d.fixed.total)}</div><div class="s">${d.fixed.accounts.length} حساب متعلّم</div></div>
+      <div class="kpi"><div class="k">مبيعات الفترة</div><div class="v">${money2(d.sales)}</div><div class="s">هامش ${money2(d.contribution)}</div></div>
+      <div class="kpi"><div class="k">نقطة التعادل</div><div class="v">${money2(d.break_even_sales)}</div><div class="s">الثابت ÷ ${d.margin_ratio}%</div></div>
+      <div class="kpi ${positive ? 'good' : 'bad'}"><div class="k">${positive ? 'فوق التعادل' : 'تحت التعادل'}</div><div class="v">${money2(Math.abs(d.gap))}</div>
+        <div class="s">${d.covered_on ? 'غطيت الثابت يوم ' + esc(d.covered_on) : 'لسه ما غطيتش الثابت'}</div></div>
+    </div>
+    <div class="card">
+      <h3>الحسابات اللي اتجمعت <span class="pill">${d.fixed.accounts.length}</span></h3>
+      ${d.fixed.accounts.length ? `<div class="tw"><table class="tight"><thead><tr><th>الكود</th><th>الحساب</th><th class="num">المبلغ</th></tr></thead><tbody>
+        ${d.fixed.accounts.map(a => `<tr><td class="mini">${esc(a.code || '')}</td><td>${esc(a.name)}</td><td class="num">${money2(a.amount)}</td></tr>`).join('')}
+        <tr><th colspan="2">الإجمالي</th><th class="num">${money2(d.fixed.total)}</th></tr></tbody></table></div>`
+        : '<div class="empty">مفيش حسابات متعلّمة.</div>'}
+      <div class="note" style="margin-top:8px">الحساب ده بيقرا البنود اللي انت دخلتها بس. مفيش سحب من الرواتب ولا قيود بتتولد لوحدها.</div>
+    </div>`;
 }
 
 function renderItemsServer() {
