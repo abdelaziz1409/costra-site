@@ -532,6 +532,7 @@ body.auth-locked>*:not(#loginCard){display:none!important}
   <section class="page" id="page-returns"></section>
   <section class="page" id="page-zones"></section>
   <section class="page" id="page-modifiers"></section>
+  <section class="page" id="page-pricelists"></section>
   <section class="page" id="page-item"></section>
   <section class="page" id="page-materials"></section>
   <section class="page" id="page-purchases"></section>
@@ -1660,7 +1661,7 @@ function renderPage() {
   const map = {
     dashboard: renderDashboard, sales: renderSales, pos: renderPos, import: renderImport, items: renderItems, materials: renderMaterials, purchases: renderPurchases, accounts: renderAccounts, var: renderVar, admin: renderAdmin, warehouses: renderWarehouses, staff: renderStaff, founder: renderFounderServer, attendance: renderAttendance,
     inventory: renderInventory, production: renderProduction, variance: renderVariance,
-    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, zones: renderZones, modifiers: renderModifiers, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
+    close: renderClose, settings: renderSettings, stoplist: renderStopList, returns: renderReturns, zones: renderZones, modifiers: renderModifiers, pricelists: renderPriceLists, categories: renderCategories, taxes: renderTaxes, stock: renderStockServer, reports: renderReportsServer, salesrep: renderSalesRep, item: renderItemCard, close: renderCloseServer, customers: renderCustomers, notifications: renderNotifications, tools: renderTools, profile: renderProfile, users: renderUsersServer, roles: renderRolesServer
   };
   try {
     (map[UI.page] || renderDashboard)();
@@ -3043,7 +3044,7 @@ function canEditModule(mid) { const u = currentUser(); return !!u && u.active !=
 function isFounder() { const u = currentUser(); return !!u && u.active !== false && u.founder === true; }
 function myModules(u) { return MODULES.filter(m => canViewModule(m.id, u)); }
 function firstPageOfModule(mid) { const m = MODULES.find(x => x.id === mid); return m ? m.pages[0] : null; }
-const PAGE_SECTION = { returns: 'pos', zones: 'pos', modifiers: 'pos', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
+const PAGE_SECTION = { returns: 'pos', zones: 'pos', modifiers: 'pos', pricelists: 'pos', categories: 'costing', stoplist: 'pos', pos: 'pos', sales: 'sales', import: 'sales', stock: 'inventory', purchases: 'inventory', warehouses: 'inventory', production: 'costing', items: 'costing', materials: 'costing', variance: 'costing', reports: 'reports', close: 'close', taxes: 'settings', accounts: 'settings', staff: 'settings', attendance: 'settings', users: 'settings', roles: 'settings', settings: 'settings', founder: 'settings', var: 'settings', customers: 'pos', notifications: 'reports', tools: 'settings', profile: 'reports', dashboard: 'reports', salesrep: 'reports', item: 'costing' };
 function pageSectionPerm(pg) {
   const u = currentUser();
   const sec = PAGE_SECTION[pg];
@@ -6328,6 +6329,7 @@ const DW_GROUPS = [
     { label: 'drawer.attendance', ic: 'staff', page: 'attendance' },
     { label: 'drawer.zones', ic: 'trans', page: 'zones' },
     { label: 'drawer.modifiers', ic: 'items', page: 'modifiers' },
+    { label: 'drawer.pricelists', ic: 'items', page: 'pricelists' },
     { label: 'drawer.founder', ic: 'reports', page: 'founder' },
   ] },
   { key: 'me', label: 'drawer.me', ic: 'staff', items: [
@@ -7253,6 +7255,160 @@ async function toggleModifier(id, active) {
   const co = repCompany();
   try { await CostraAPI.api(`/v1/c/${co}/pos/modifiers/${id}`, { method: 'PATCH', body: JSON.stringify({ active }) }); toast(active ? 'رجع' : 'اتأرشف'); renderModifiers(); }
   catch (e) { toast(arErr(e, 'تعذر التغيير')); }
+}
+
+// ---------------------------------------------------------------- قوائم الأسعار
+// A price list is a name, an optional branch, an optional channel, the date it
+// starts, and a price per item. The server resolves which price wins; this screen
+// only writes the lists and shows what is in them.
+const PL = { lists: [], branches: [], channels: [] };
+let PL_DRAFT = [];
+function renderPriceLists() {
+  const el = $('#page-pricelists');
+  const co = repCompany();
+  PL_DRAFT = [];
+  el.innerHTML = `<h2 class="ptitle">قوائم الأسعار</h2>
+    <p class="pdesc">قائمة الأسعار: اسم، وفرع أو كل الفروع، وقناة أو كل القنوات، وتاريخ تبدأ منه، وسعر لكل صنف. الكاشير بياخد الأخص: فرع وقناة، ثم فرع، ثم قناة، ثم سعر الفرع للصنف، ثم سعر الصنف.</p>
+    <div id="plBody"><div class="card muted">بنجهز القوائم…</div></div>`;
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    $('#plBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">القوائم محفوظة على السيرفر. سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  (async () => {
+    try {
+      const [l, b, c] = await Promise.all([
+        CostraAPI.api(`/v1/c/${co}/price-lists`),
+        CostraAPI.api(`/v1/c/${co}/branches`),
+        CostraAPI.api(`/v1/c/${co}/pos/channels`),
+      ]);
+      PL.lists = (l && l.lists) || [];
+      PL.branches = (b && b.items) || [];
+      PL.channels = (c && c.channels) || [];
+    } catch (e) { $('#plBody').innerHTML = `<div class="card">${errBox(arErr(e, 'تعذر تحميل القوائم'), 'renderPriceLists()')}</div>`; return; }
+    drawPriceLists();
+  })();
+}
+function plScope(l) {
+  const b = PL.branches.find(x => String(x.id) === String(l.branch_id));
+  const c = PL.channels.find(x => String(x.id) === String(l.channel_id));
+  return `${b ? esc(b.name) : 'كل الفروع'} · ${c ? esc(c.name_ar) : 'كل القنوات'}`;
+}
+function plItems() {
+  const co = repCompany();
+  return (DB.items || []).filter(i => !i.companyId || String(i.companyId) === String(co));
+}
+function drawPriceLists() {
+  const items = plItems();
+  const opts = items.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('');
+  $('#plBody').innerHTML = `
+    <div class="card">
+      <h3>قائمة جديدة <span class="pill">${PL.lists.length} قائمة</span></h3>
+      <div class="row">
+        <div style="flex:1 1 200px"><label>الاسم</label><input id="plName" placeholder="أسعار التوصيل"></div>
+        <div style="flex:0 0 170px"><label>الفرع</label><select id="plBranch"><option value="all">كل الفروع</option>${PL.branches.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select></div>
+        <div style="flex:0 0 170px"><label>القناة</label><select id="plChannel"><option value="">كل القنوات</option>${PL.channels.map(c => `<option value="${esc(c.id)}">${esc(c.name_ar)}</option>`).join('')}</select></div>
+        <div style="flex:0 0 160px"><label>تبدأ من</label><input id="plFrom" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1 1 240px"><label>الصنف</label><select id="plItem"><option value="">اختار صنف</option>${opts}</select></div>
+        <div style="flex:0 0 120px"><label>السعر</label><input id="plPrice" type="number" min="0" step="0.5" value="0"></div>
+        <div style="flex:0 0 auto"><button class="btn ghost" onclick="plAddDraft()">ضيف للقائمة</button></div>
+      </div>
+      <div id="plDraft"></div>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:0 0 auto"><button class="btn" onclick="plCreate()">حفظ القائمة</button></div>
+        <div class="note">من غير فرع = كل الفروع، ومن غير قناة = كل القنوات. القائمة بتحل مكان اللي أقل منها في التحديد.</div>
+      </div>
+    </div>
+    ${PL.lists.map(l => `<div class="card">
+      <h3>${esc(l.name)} <span class="pill">${(l.items || []).length} صنف</span>
+        <span class="mini" style="margin-inline-start:8px">${plScope(l)} · من ${esc(l.effective_from)}${l.active ? '' : ' · <span class="badge">مؤرشفة</span>'}</span></h3>
+      ${(l.items || []).length ? `<div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th>الكود</th><th class="num">السعر</th><th></th></tr></thead><tbody>
+        ${l.items.map(it => `<tr><td>${esc(it.item_name)}</td><td class="mini">${esc(it.code || '')}</td><td class="num">${money2(it.price)}</td>
+          <td class="no-ro"><button class="btn ghost sm" onclick="plDropItem('${esc(l.id)}','${esc(it.item_id)}')">شيل</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">مفيش أصناف في القائمة دي.</div>'}
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1 1 220px"><label>ضيف صنف</label><select id="plIt-${esc(l.id)}"><option value="">اختار صنف</option>${opts}</select></div>
+        <div style="flex:0 0 110px"><label>السعر</label><input id="plPr-${esc(l.id)}" type="number" min="0" step="0.5" value="0"></div>
+        <div style="flex:0 0 auto"><button class="btn ghost sm" onclick="plAddTo('${esc(l.id)}')">ضيف</button></div>
+        <div style="flex:0 0 auto"><button class="btn ghost sm" onclick="plToggle('${esc(l.id)}',${l.active ? 'false' : 'true'})">${l.active ? 'أرشفة' : 'رجّع'}</button></div>
+        <div style="flex:0 0 auto"><button class="btn ghost sm" onclick="plDelete('${esc(l.id)}')">امسح</button></div>
+      </div>
+    </div>`).join('') || '<div class="card"><div class="empty">مفيش قوائم لسه.</div></div>'}`;
+  plDrawDraft();
+}
+function plDrawDraft() {
+  const box = $('#plDraft');
+  if (!box) return;
+  box.innerHTML = PL_DRAFT.length ? `<div class="tw" style="margin-top:8px"><table class="tight"><thead><tr><th>الصنف</th><th class="num">السعر</th><th></th></tr></thead><tbody>
+    ${PL_DRAFT.map((d, i) => `<tr><td>${esc(d.name)}</td><td class="num">${money2(d.price)}</td>
+      <td class="no-ro"><button class="btn ghost sm" onclick="plDropDraft(${i})">شيل</button></td></tr>`).join('')}
+  </tbody></table></div>` : '';
+}
+function plAddDraft() {
+  const itemId = (($('#plItem') || {}).value || '');
+  const price = Number((($('#plPrice') || {}).value) || 0);
+  if (!itemId) return toast('اختار صنف');
+  const it = plItems().find(i => String(i.id) === String(itemId)) || {};
+  PL_DRAFT = PL_DRAFT.filter(d => String(d.item_id) !== String(itemId));
+  PL_DRAFT.push({ item_id: itemId, price, name: it.name || '' });
+  plDrawDraft();
+}
+function plDropDraft(i) { PL_DRAFT.splice(i, 1); plDrawDraft(); }
+async function plCreate() {
+  const co = repCompany();
+  const name = (($('#plName') || {}).value || '').trim();
+  if (!name) return toast('اكتب اسم القائمة');
+  if (!PL_DRAFT.length) return toast('ضيف صنف واحد على الأقل');
+  const branch = (($('#plBranch') || {}).value || 'all');
+  const channel = (($('#plChannel') || {}).value || '');
+  const body = {
+    name,
+    channel_id: channel || null,
+    effective_from: (($('#plFrom') || {}).value || '') || undefined,
+    items: PL_DRAFT.map(d => ({ item_id: d.item_id, price: d.price })),
+  };
+  if (branch === 'all') body.all_branches = true; else body.branch_id = branch;
+  try {
+    await CostraAPI.api(`/v1/c/${co}/price-lists`, { method: 'POST', body: JSON.stringify(body) });
+    toast('اتحفظت القائمة'); PL_DRAFT = []; renderPriceLists();
+  } catch (e) { toast(arErr(e, 'تعذر حفظ القائمة')); }
+}
+async function plAddTo(id) {
+  const co = repCompany();
+  const list = PL.lists.find(l => String(l.id) === String(id));
+  if (!list) return;
+  const itemId = (($('#plIt-' + id) || {}).value || '');
+  const price = Number((($('#plPr-' + id) || {}).value) || 0);
+  if (!itemId) return toast('اختار صنف');
+  const items = (list.items || []).map(it => ({ item_id: it.item_id, price: Number(it.price) }));
+  const at = items.findIndex(x => String(x.item_id) === String(itemId));
+  if (at >= 0) items[at].price = price; else items.push({ item_id: itemId, price });
+  try {
+    await CostraAPI.api(`/v1/c/${co}/price-lists/${id}`, { method: 'PATCH', body: JSON.stringify({ items }) });
+    toast('اتضاف'); renderPriceLists();
+  } catch (e) { toast(arErr(e, 'تعذر الإضافة')); }
+}
+async function plDropItem(id, itemId) {
+  const co = repCompany();
+  const list = PL.lists.find(l => String(l.id) === String(id));
+  if (!list) return;
+  const items = (list.items || []).filter(it => String(it.item_id) !== String(itemId)).map(it => ({ item_id: it.item_id, price: Number(it.price) }));
+  try {
+    await CostraAPI.api(`/v1/c/${co}/price-lists/${id}`, { method: 'PATCH', body: JSON.stringify({ items }) });
+    toast('اتشال'); renderPriceLists();
+  } catch (e) { toast(arErr(e, 'تعذر الحذف')); }
+}
+async function plToggle(id, active) {
+  const co = repCompany();
+  try { await CostraAPI.api(`/v1/c/${co}/price-lists/${id}`, { method: 'PATCH', body: JSON.stringify({ active }) }); toast(active ? 'رجعت' : 'اتأرشفت'); renderPriceLists(); }
+  catch (e) { toast(arErr(e, 'تعذر التغيير')); }
+}
+async function plDelete(id) {
+  const co = repCompany();
+  if (!confirm('تمسح القائمة دي؟')) return;
+  try { await CostraAPI.api(`/v1/c/${co}/price-lists/${id}`, { method: 'DELETE' }); toast('اتمسحت'); renderPriceLists(); }
+  catch (e) { toast(arErr(e, 'تعذر الحذف')); }
 }
 
 function renderItemsServer() {

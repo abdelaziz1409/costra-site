@@ -255,6 +255,7 @@
     'drawer.returns': ['المرتجعات', 'Returns'],
     'drawer.zones': ['مناطق وأوقات التوصيل', 'Delivery zones & times'],
     'drawer.modifiers': ['الإضافات', 'Modifiers'],
+    'drawer.pricelists': ['قوائم الأسعار', 'Price lists'],
     'drawer.categories': ['فئات الأصناف', 'Categories'],
     'drawer.staff': ['الموظفون', 'Employees'],
     'drawer.attendance': ['الحضور', 'Attendance'],
