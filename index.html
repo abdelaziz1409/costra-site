@@ -7046,7 +7046,7 @@ async function addItemServer() {
   if (!name) return toast('اكتب اسم الصنف');
   try {
     await CostraAPI.api(`/v1/c/${costCompany()}/items`, { method: 'POST', body: JSON.stringify({
-      name, code: (($('#sCode') || {}).value || '').trim() || ('IT' + Date.now()), category: (($('#sCat') || {}).value || '').trim() || null,
+      name, code: (($('#sCode') || {}).value || '').trim() || ('IT' + Date.now()), category: (($('#sCat') || {}).value || '').trim() || 'عام',
       price: Number(($('#sPrice') || {}).value || 0), active: true }) });
     toast('تمت إضافة الصنف'); await refreshCosting();
   } catch (e) { toast(arErr(e, 'تعذر الحفظ')); }
