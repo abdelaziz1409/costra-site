@@ -1814,8 +1814,24 @@ const SREP_LABEL = { dine_in: 'تناول', takeaway: 'تيك أواي', deliver
 
 // Never let a raw technical message reach a screen: anything that is not already
 // in Arabic becomes the plain Arabic line, and the detail goes to the console.
+// The server answers in codes; these are the ones a person can act on. Anything
+// else falls back, because an English sentence is worse than a plain Arabic one.
+const ERR_TEXT = {
+  manager_pin_required: 'المرتجع محتاج رقم سر مدير',
+  manager_pin_rejected: 'رقم السر مش بتاع مدير',
+  over_return: 'الكمية دي أكتر من اللي اتباع، بعد المرتجعات اللي قبله',
+  category_archived: 'التصنيف ده مؤرشف — اختار تصنيف تاني أو رجّعه',
+  read_only: 'دورك ده بيعرض بس، مش بيعدّل',
+  license_expired: 'الاشتراك خلص — القراءة والتصدير شغالين',
+  item_stopped: 'الصنف ده موقوف',
+  sale_not_found: 'الطلب مش موجود',
+  no_lines: 'اختار سطر وكمية الأول',
+  bad_method: 'اختار طريقة الرد',
+};
 function arErr(e, fb) {
-  try { if (e) console.warn('[costra]', (e && (e.code || '')) || '', (e && e.message) || e); } catch (_) {}
+  const code = String((e && e.code) || '');
+  try { if (e) console.warn('[costra]', code, (e && e.message) || e); } catch (_) {}
+  if (code && ERR_TEXT[code]) return ERR_TEXT[code];
   const m = String((e && (e.message || e.code)) || e || '');
   if (!m) return fb;
   if (/[A-Za-z]{3,}/.test(m)) return fb;
