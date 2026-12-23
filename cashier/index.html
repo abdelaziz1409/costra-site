@@ -1688,6 +1688,8 @@ async function loadMoreReports(co) {
 }
 function drawMoreReports() {
   const body = $('#moreBody'); if (!body) return;
+  // the chips follow the open tab even when the tab changed from code, not from a click
+  $$('#page-more .chips button').forEach((b, i) => b.classList.toggle('on', ['compare', 'prices', 'search'][i] === MORE.tab));
   if (MORE.err) { body.innerHTML = `<div class="card">${errBox(MORE.err, 'renderMoreReports()')}</div>`; return; }
   const d = MORE.data; if (!d) return;
   if (MORE.tab === 'compare') {
@@ -1717,8 +1719,8 @@ function drawMoreReports() {
     body.innerHTML = `<div class="card"><h3>بحث الحركات</h3>
       <div class="row">
         <div><label>كلمة</label><input id="mq" value="${esc(MORE.q)}" placeholder="اسم صنف أو خامة أو مورد أو بيان"></div>
-        <div><label>من</label><input type="date" id="mfrom" value="${esc(MORE.from)}"></div>
-        <div><label>إلى</label><input type="date" id="mto" value="${esc(MORE.to)}"></div>
+        <div><label>من</label><input type="date" lang="ar-EG" id="mfrom" value="${esc(MORE.from)}"></div>
+        <div><label>إلى</label><input type="date" lang="ar-EG" id="mto" value="${esc(MORE.to)}"></div>
         <div style="flex:0 0 auto"><button class="btn" onclick="MORE.q=($('#mq')||{}).value||''; MORE.from=($('#mfrom')||{}).value||''; MORE.to=($('#mto')||{}).value||''; loadMoreReports(repCompany())">ابحث</button></div>
       </div>
       <div class="sep"></div>
@@ -2311,7 +2313,7 @@ function renderSales() {
     <form onsubmit="return addSale(event)">
       <div class="row">
         <div><label>الفرع</label><select id="sBranch" onchange="refreshSaleItems()">${branchOpts(firstBranch)}</select></div>
-        <div><label>التاريخ</label><input type="date" id="sDate" value="${period().end}"></div>
+        <div><label>التاريخ</label><input type="date" lang="ar-EG" id="sDate" value="${period().end}"></div>
         <div><label>الصنف</label><select id="sItem" onchange="syncPrice()">${opts(itemsForBranch(firstBranch), 'id', 'name')}</select></div>
         <div><label>الكمية</label><input type="number" id="sQty" min="1" step="1" value="1"></div>
         <div><label>سعر البيع</label><input type="number" id="sPrice" min="0" step="0.5" value="${(itemsForBranch(firstBranch)[0] || {}).price || 0}"></div>
@@ -2590,7 +2592,7 @@ function renderPurchases() {
     <form onsubmit="return addPurchase(event)"><div class="row">
       <div><label>الفرع</label><select id="puBranch" onchange="refreshPurchaseMats()">${branchOpts()}</select></div>
       <div><label>المخزن</label><select id="puWh">${opts(whsOf(scopeBranches()[0] ? scopeBranches()[0].id : DB.branches[0].id), 'id', 'name')}</select></div>
-      <div><label>التاريخ</label><input type="date" id="puDate" value="${period().end}"></div>
+      <div><label>التاريخ</label><input type="date" lang="ar-EG" id="puDate" value="${period().end}"></div>
       <div><label>المادة</label><select id="puMat">${opts(matsForBranch(scopeBranches()[0] ? scopeBranches()[0].id : DB.branches[0].id, 'raw'), 'id', 'name')}</select></div>
       <div><label>الكمية</label><input type="number" id="puQty" min="0" step="0.1" value="1"></div>
       <div><label>سعر الوحدة</label><input type="number" id="puPrice" min="0" step="0.01" value="0"></div>
@@ -2901,7 +2903,7 @@ function renderWarehouses() {
   <div class="card edit-card">
     <h3>مستند تحويل بين المخازن</h3>
     <div class="row">
-      <div><label>التاريخ</label><input type="date" id="trDate" value="${d.date}" onchange="trSet('date',this.value)"></div>
+      <div><label>التاريخ</label><input type="date" lang="ar-EG" id="trDate" value="${d.date}" onchange="trSet('date',this.value)"></div>
       <div><label>من فرع</label><select onchange="trSet('fromBranchId',this.value)">${opts(scopeBranches(), 'id', 'name', d.fromBranchId)}</select></div>
       <div><label>من مخزن</label><select onchange="trSet('fromWhId',this.value)">${opts(fromWhs, 'id', 'name', d.fromWhId)}</select></div>
       <div><label>إلى فرع</label><select onchange="trSet('toBranchId',this.value)">${opts(scopeBranches(), 'id', 'name', d.toBranchId)}</select></div>
@@ -2955,7 +2957,7 @@ function renderProduction() {
     <h3>تسجيل تصنيع</h3>
     <form onsubmit="return addProduction(event)"><div class="row">
       <div><label>الفرع</label><select id="prBranch" onchange="refreshProdMats()">${branchOpts()}</select></div>
-      <div><label>التاريخ</label><input type="date" id="prDate" value="${period().end}"></div>
+      <div><label>التاريخ</label><input type="date" lang="ar-EG" id="prDate" value="${period().end}"></div>
       <div><label>التحضير</label><select id="prMat">${opts(matsForBranch(scopeBranches()[0] ? scopeBranches()[0].id : DB.branches[0].id, 'prep'), 'id', 'name')}</select></div>
       <div><label>الكمية المنتجة</label><input type="number" id="prQty" min="0" step="0.1" value="0"></div>
       <div style="flex:0 0 auto"><button class="btn" type="submit">إضافة</button></div>
@@ -4201,7 +4203,7 @@ async function renderAccountsServer(cid) {
   <div class="card edit-card">
     <h3>قيد يومية</h3>
     <form onsubmit="return addJournal(event)"><div class="row">
-      <div><label>التاريخ</label><input type="date" id="jDate" value="${period().end}"></div>
+      <div><label>التاريخ</label><input type="date" lang="ar-EG" id="jDate" value="${period().end}"></div>
       <div><label>البيان</label><input type="text" id="jMemo" placeholder="وصف القيد"></div>
       <div><label>الحساب المدين</label><select id="jDr"><option value="">— اختار حساب —</option>${optA(leaves)}</select></div>
       <div><label>الحساب الدائن</label><select id="jCr"><option value="">— اختار حساب —</option>${optA(leaves)}</select></div>
@@ -4831,7 +4833,7 @@ function renderAttendance() {
   <div class="card">
     <h3>يوم ${fmtDate(date)}</h3>
     <div class="row">
-      <div><label>التاريخ</label><input type="date" value="${date}" onchange="AT.date=this.value;renderAttendance()"></div>
+      <div><label>التاريخ</label><input type="date" lang="ar-EG" value="${date}" onchange="AT.date=this.value;renderAttendance()"></div>
       <div><label>الشركة</label><select onchange="STAFF.company=this.value;renderAttendance()">${opts(DB.companies, 'id', 'name', cid)}</select></div>
       <div style="flex:0 0 auto"><button class="btn ghost" onclick="AT.date=localToday();renderAttendance()">النهارده</button></div>
     </div>
@@ -4943,7 +4945,7 @@ function renderStaff() {
       <div><label>الكود</label><input type="text" id="emCode" value="${esc(e0 ? e0.code : nextEmpCode())}"></div>
       <div><label>الوظيفة</label><input type="text" id="emRole" value="${esc(e0 ? e0.role : '')}" placeholder="مثال: كاشير"></div>
       <div><label>الفرع</label><select id="emBranch">${opts(brs, 'id', 'name', fBranch)}</select></div>
-      <div><label>تاريخ التعيين</label><input type="date" id="emHire" value="${esc(e0 ? (e0.hireDate || '') : todayISO())}"></div>
+      <div><label>تاريخ التعيين</label><input type="date" lang="ar-EG" id="emHire" value="${esc(e0 ? (e0.hireDate || '') : todayISO())}"></div>
       <div><label>بداية الوردية</label><input type="time" id="emShiftStart" value="${esc(e0 && e0.shiftStart ? e0.shiftStart : '09:00')}"></div>
       <div><label>نهاية الوردية</label><input type="time" id="emShiftEnd" value="${esc(e0 && e0.shiftEnd ? e0.shiftEnd : '17:00')}"></div>
       <div><label>سماح التأخير (دقائق)</label><input type="number" id="emGrace" min="0" step="5" value="${e0 && e0.grace !== undefined ? e0.grace : 10}"></div>
@@ -5481,7 +5483,7 @@ function varRunHTML() {
     <h3>تنفيذ إجراءات ${t === 'open' ? 'الفتح' : 'التقفيل'}</h3>
     <div class="row">
       <div><label>الفرع</label><select onchange="varSet('branchId',this.value)">${opts(scopeBranches(), 'id', 'name', b)}</select></div>
-      <div><label>التاريخ</label><input type="date" value="${esc(d)}" onchange="varSet('date',this.value)"></div>
+      <div><label>التاريخ</label><input type="date" lang="ar-EG" value="${esc(d)}" onchange="varSet('date',this.value)"></div>
       <div><label>النوع</label><select onchange="varSet('type',this.value)">
         <option value="open" ${t === 'open' ? 'selected' : ''}>فتح</option>
         <option value="close" ${t === 'close' ? 'selected' : ''}>تقفيل</option></select></div>
@@ -5820,7 +5822,7 @@ function renderFounder() {
           <select id="lic-${c.id}" style="font-size:11px;padding:4px">
             ${[['trial', 'تجربة'], ['active', 'مفعّل'], ['expired', 'منتهي'], ['suspended', 'موقوف']].map(([k, t]) => `<option value="${k}" ${lic.status === k ? 'selected' : ''}>${t}</option>`).join('')}
           </select>
-          <input type="date" id="licexp-${c.id}" value="${esc(lic.expiry || '')}" style="font-size:11px;padding:4px;margin-top:4px">
+          <input type="date" lang="ar-EG" id="licexp-${c.id}" value="${esc(lic.expiry || '')}" style="font-size:11px;padding:4px;margin-top:4px">
           <button class="btn ghost sm" style="margin-top:4px" onclick="setCompanyLicence('${c.id}')">حفظ</button>
         </td>
         <td class="no-ro acts">
@@ -7028,7 +7030,7 @@ function renderStockServer() {
             <div><label>طريقة الدفع</label><select id="piPay"><option value="credit" selected>آجل (على الموردين)</option><option value="cash">نقدي</option><option value="card">فيزا</option><option value="bank">تحويل بنكي</option></select></div>
             <div><label>المورد</label><input id="piSupplier" placeholder="اسم المورد"></div>
             <div><label>رقم الفاتورة</label><input id="piNo" placeholder="A-100"></div>
-            <div><label>التاريخ</label><input type="date" id="piDate" value="${new Date().toISOString().slice(0,10)}"></div>
+            <div><label>التاريخ</label><input type="date" lang="ar-EG" id="piDate" value="${new Date().toISOString().slice(0,10)}"></div>
           </div>
           <div class="row" style="margin-top:8px">
             <div><label>المادة</label><select id="piMat">${mats.map(m => `<option value="${m.id}">${esc(m.name)} (${esc(m.unit)})</option>`).join('')}</select></div>
