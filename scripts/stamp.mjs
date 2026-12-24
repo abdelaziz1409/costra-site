@@ -6,7 +6,7 @@
 // it), or with --check to fail a build whose stamps are stale.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,8 +29,10 @@ let edited = 0;
 for (const rel of htmlFiles) {
   const abs = join(root, rel);
   if (!existsSync(abs)) continue;
-  const dir = dirname(abs);
   const before = readFileSync(abs, 'utf8');
+  // a page may declare <base href>; relative src values resolve against that, not the folder
+  const baseM = before.match(/<base\s[^>]*href="([^"]+)"/i);
+  const dir = baseM ? resolve(dirname(abs), baseM[1]) : dirname(abs);
   const after = before.replace(scriptRe, (whole, open, src, _v, close) => {
     if (/^(https?:)?\/\//.test(src)) return whole;
     const target = join(dir, src);
