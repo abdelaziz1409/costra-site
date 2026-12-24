@@ -21,7 +21,9 @@
      header and on the total line, and every line item and grid cell stays a bare
      number. Repeating the symbol on 40 rows is noise over the digits he reads. */
   const tillCur = () => (typeof curOf === 'function' ? curOf(S.branchId) : 'EGP');
-  const money = (n) => Lmoney(n);
+  /* bare, but in the currency's own decimals: a 3-decimal currency must not
+     print line items to 2 and the total to 3 */
+  const money = (n) => (typeof LmoneyNum === 'function' ? LmoneyNum(n, tillCur()) : Lmoney(n));
   const moneyCur = (n) => (typeof LmoneyCur === 'function' ? bdi(LmoneyCur(n, tillCur())) : Lmoney(n));
   const clock = (iso) => Ltime(iso);
   const TYPE = { dine_in: 'till.type.dine_in', takeaway: 'till.type.takeaway', delivery: 'till.type.delivery' };

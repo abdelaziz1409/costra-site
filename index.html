@@ -1,9 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta name="costra-commit" content="7360e7d 2026-12-24T15:07:28+02:00">
-<script>window.COSTRA_COMMIT='7360e7d';</script>
-
 <script>window.COSTRA_BUILD='2026-12-23.2';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -56,10 +53,6 @@ select,input[type=text],input[type=number],input[type=date]{
   color:#fff;font-size:13px;padding:7px 8px;
 }
 .filters select option{color:#111}
-/* English labels are longer than the Arabic ones: two filters to a row instead of
-   three, so a company name like "RAMP Food and Beverage" is not cut in the field */
-html[dir="ltr"] .filters label{flex:1 1 45%;min-width:140px}
-html[dir="ltr"] .filters select{font-size:12.5px}
 main{padding:14px 12px 20px;max-width:1080px;margin:0 auto}
 .tabs{
   position:fixed;bottom:0;right:0;left:0;z-index:40;background:#fff;border-top:1px solid var(--line);
@@ -130,7 +123,6 @@ button.x{border:0;background:transparent;color:var(--bad);font-size:14px;cursor:
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
 .sep{height:1px;background:var(--line);margin:10px 0}
 .mini{font-size:11.5px;color:var(--muted)}
-.curtag{font-size:15px;color:var(--muted);font-weight:600;letter-spacing:.2px}
 td .neg{color:var(--bad);font-weight:600}
 td bdi{white-space:nowrap}
 .tw table.tight th,.tw table.tight td{padding:5px 3px;font-size:11px}
@@ -591,9 +583,9 @@ html[dir="ltr"] #cType{min-width:215px}
 
 <div class="toast" id="toast"></div>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"https://geylznrykatnkphjekgu.supabase.co","anon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdleWx6bnJ5a2F0bmtwaGpla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5OTQsImV4cCI6MjExMzIwNjk5NH0.QGo_1_Tt0ILrjxbEh1IUwLNhkK4RKJouvHr1y8Vdrxk"};</script>
-<script src="i18n.js?v=364ae57f51d1"></script>
-<script src="api.js?v=fe3a1c684557"></script>
-<script src="pos.js?v=b76a539d09ad"></script>
+<script src="i18n.js?v=1797931079883"></script>
+<script src="api.js?v=1797931079883"></script>
+<script src="pos.js?v=1797931079883"></script>
 <script>
 /* ============================================================
    نظام التكاليف — نسخة تجريبية (ملف واحد، بيانات محفوظة في المتصفح)
@@ -1698,7 +1690,7 @@ function renderMoreReports() {
     <div class="card"><div class="chips">
       ${[['compare', 'أسعار البيع والشراء'], ['prices', 'مبيعات الأصناف بالسعر'], ['search', 'بحث الحركات']].map(([k, l]) => `<button class="${MORE.tab === k ? 'on' : ''}" onclick="MORE.tab='${k}'; renderMoreReports()">${l}</button>`).join('')}
     </div></div>
-    <div id="moreBody"><div class="card muted">بنجهز الأرقام…</div></div>`;
+    <div id="moreBody"><div class="card muted" data-i18n="بنجهز الأرقام…">بنجهز الأرقام…</div></div>`;
   loadMoreReports(co);
 }
 async function loadMoreReports(co) {
@@ -1774,7 +1766,7 @@ function renderCrmB2B() {
   const el = $('#page-crmb2b'); if (!el) return;
   el.innerHTML = `<h2 class="ptitle">عملاء الشركات (B2B)</h2>
     <p class="pdesc">شركات وجهات اتصال، وفرص بمرحلة وقيمة، وأنشطة بميعاد ومسؤول، وعروض سعر بتتحول لأوردر.</p>
-    <div id="b2bBody"><div class="card muted">بنجهز البيانات…</div></div>`;
+    <div id="b2bBody"><div class="card muted" data-i18n="بنجهز البيانات…">بنجهز البيانات…</div></div>`;
   loadB2B();
 }
 async function loadB2B() {
@@ -1821,10 +1813,10 @@ function drawB2B() {
         <div><label>الشركة</label><select id="opAcc">${B2B.acc.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
         <div><label>الفرصة</label><input id="opTitle" placeholder="مثال: كاترينج 200 فرد"></div>
         <div><label>القيمة</label><input id="opValue" type="number" min="0" step="100" value="0"></div>
-        <div><label>المرحلة</label><select id="opStage">${Object.keys(B2B_STAGE).map(k => `<option value="${k}">${B2B_STAGE[k]}</option>`).join('')}</select></div>
+        <div><label>المرحلة</label><select id="opStage">${Object.keys(B2B_STAGE).map(k => `<option value="${k}" data-i18n="${B2B_STAGE[k]}">${B2B_STAGE[k]}</option>`).join('')}</select></div>
         <div style="flex:0 0 auto"><button class="btn" onclick="addOpp()">إضافة</button></div>
       </div>
-      ${B2B.acc.length ? '' : '<div class="mini" style="margin-top:8px">أضف شركة الأول من تبويب الشركات.</div>'}
+      ${B2B.acc.length ? '' : '<div class="mini" style="margin-top:8px" data-i18n="أضف شركة الأول من تبويب الشركات.">أضف شركة الأول من تبويب الشركات.</div>'}
     </div>
     <div class="card"><h3>الفرص</h3>
       ${B2B.opps.length ? `<div class="tw"><table class="tight"><thead><tr><th>الفرصة</th><th>الشركة</th><th>المرحلة</th><th class="num">القيمة (${curTag()})</th><th>الأنشطة</th><th>الإغلاق المتوقع</th></tr></thead><tbody>
@@ -1918,7 +1910,7 @@ async function openQuote(id) {
       <div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">القيمة</th></tr></thead><tbody>
         ${lines.map(l => `<tr><td class="wrapcell">${esc(l.item_name || l.description || '')}</td>
           <td class="num">${n0(l.qty)}</td><td class="num">${money2(l.unit_price)}</td><td class="num">${money2(l.amount)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">مفيش بنود</td></tr>'}
-        <tr><td colspan="3"><b>الإجمالي</b></td><td class="num"><b>${money2(total)}</b></td></tr>
+        <tr><td colspan="3"><b data-i18n="الإجمالي">الإجمالي</b></td><td class="num"><b>${money2(total)}</b></td></tr>
       </tbody></table></div>
       <div class="mini" style="margin-top:6px">صالح لحد ${q.valid_until ? fmtDate(q.valid_until) : '—'}</div>`;
   } catch (e) { box.innerHTML = `<div class="card">${errBox(arErr(e, 'تعذر تحميل العرض'), 'openQuote()')}</div>`; }
@@ -2721,7 +2713,7 @@ function renderItems() {
       <select onchange="pickRecipe(this.value)">${opts(list, 'id', 'name', recipeTarget)}</select></div></div>
     ${rec ? `<div class="tw"><table class="tight"><thead><tr><th>المادة</th><th>النوع</th><th class="num">الكمية</th><th class="num">فاقد %</th><th class="num">التكلفة</th><th></th></tr></thead><tbody>
       ${lines.map((l, i) => { const m = mat(l.matId) || { name: '—', unit: '', kind: 'raw' }; const q = l.qty / (1 - (l.waste || 0) / 100); return `<tr>
-        <td>${esc(m.name)}</td><td class="mini">${m.kind === 'prep' ? 'تحضير' : 'خام'}</td>
+        <td>${esc(m.name)}</td><td class="mini">${m.kind === 'prep' ? '<span data-i18n="تحضير">تحضير</span>' : '<span data-i18n="خام">خام</span>'}</td>
         <td class="num">${n1(l.qty)} ${esc(m.unit)}</td><td class="num">${n1(l.waste || 0)}</td><td class="num">${n1(q * materialCost(l.matId))}</td>
         <td class="no-ro">${canEdit() ? `<button class="x" onclick="delRecipeLine('${recipeTarget}',${i})">✕</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">لا توجد مكونات — أضف من الأسفل</td></tr>'}
       <tr><td colspan="4"><b>إجمالي تكلفة الوحدة</b></td><td class="num"><b>${n1(itemCost(recipeTarget))}</b></td><td></td></tr>
@@ -2806,7 +2798,7 @@ function renderMaterials() {
       <div><label>الاسم</label><input type="text" id="mName" placeholder="مثال: لحم بقري مفروم"></div>
       <div><label>الكود</label><input type="text" id="mCode" placeholder="A-116"></div>
       <div><label>الوحدة</label><input type="text" id="mUnit" placeholder="كجم"></div>
-      <div><label>النوع</label><select id="mKind"><option value="raw">مادة خام</option><option value="prep">تحضير</option></select></div>
+      <div><label>النوع</label><select id="mKind"><option value="raw" data-i18n="مادة خام">مادة خام</option><option value="prep" data-i18n="تحضير">تحضير</option></select></div>
       <div><label>كمية الدفعة (للتحضير)</label><input type="number" id="mYield" step="0.1" min="0" value="1"></div>
       <div style="flex:0 0 auto"><button class="btn" type="submit">إضافة</button></div>
     </div></form>
@@ -3208,7 +3200,7 @@ function renderWarehouses() {
     ${rows.map(r => `<tr><td>${esc(r.w.name)}<div class="mini">${esc((branch(r.w.branchId) || {}).name || '')}${r.w.code ? ' · ' + esc(r.w.code) : ''}</div></td>
       <td class="num">${n0(r.mats)}</td><td class="num">${n0(r.val)}</td>
       <td><span class="badge ${r.w.active === false ? 'demo' : 'good'}">${r.w.active === false ? t('common.suspended') : t('common.active')}</span></td>
-      <td class="acts"><button class="btn ghost sm" onclick="toggleWarehouse('${r.w.id}')">${r.w.active === false ? 'تفعيل' : 'إيقاف'}</button>
+      <td class="acts"><button class="btn ghost sm" onclick="toggleWarehouse('${r.w.id}')">${r.w.active === false ? '<span data-i18n="تفعيل">تفعيل</span>' : '<span data-i18n="إيقاف">إيقاف</span>'}</button>
         <button class="x" onclick="delWarehouse('${r.w.id}')">✕</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">لا مخازن</td></tr>'}
     </tbody></table></div>
   </div>
@@ -3320,7 +3312,7 @@ function renderVariance() {
   <div class="kpis">
     <div class="kpi"><div class="k">التكلفة النظرية</div><div class="v">${n0(theo)}</div><div class="s">${s.net ? pct(theo / s.net * 100) : '0%'} من المبيعات</div></div>
     <div class="kpi"><div class="k">التكلفة الفعلية</div><div class="v">${n0(act)}</div><div class="s">${s.net ? pct(act / s.net * 100) : '0%'} من المبيعات</div></div>
-    <div class="kpi wide ${act - theo > 0 ? 'bad' : 'good'}"><div class="k">إجمالي الانحراف</div><div class="v">${n0(act - theo)}</div><div class="s">${theo ? pct((act - theo) / theo * 100) : '0%'}</div></div>
+    <div class="kpi wide ${act - theo > 0 ? 'bad' : 'good'}"><div class="k" data-i18n="إجمالي الانحراف">إجمالي الانحراف</div><div class="v">${n0(act - theo)}</div><div class="s">${theo ? pct((act - theo) / theo * 100) : '0%'}</div></div>
   </div>
   <div class="card">
     <h3>الانحراف بالفروع</h3>
@@ -3335,7 +3327,7 @@ function renderVariance() {
     ${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${n2(r.cost)}</td><td class="num">${n1(r.theoQty)}</td><td class="num">${n1(r.actQty)}</td>
       <td class="num"><span class="${r.diffQty > 0 ? 'neg' : 'pos'}">${sgn1(r.diffQty)}</span><div class="mini">${r.pctDiff == null ? '' : pct(r.pctDiff)}</div></td>
       <td class="num"><span class="${r.diffVal > 0 ? 'neg' : 'pos'}">${n0(r.diffVal)}</span></td></tr>`).join('') || '<tr><td colspan="6" class="empty">لا بيانات</td></tr>'}
-    <tr><td colspan="5"><b>إجمالي الانحراف</b></td><td class="num"><b>${n0(act - theo)}</b></td></tr>
+    <tr><td colspan="5"><b data-i18n="إجمالي الانحراف">إجمالي الانحراف</b></td><td class="num"><b>${n0(act - theo)}</b></td></tr>
     </tbody></table></div>
   </div>`;
 }
@@ -3551,7 +3543,7 @@ function moduleSectionNone(mid) {
 function renderModuleChooser() {
   const sel = $('#loginUser');
   if (sel) sel.innerHTML = DB.users.filter(u => u.active !== false)
-    .map(u => `<option value="${u.id}" ${u.id === DB.currentUserId ? 'selected' : ''}>${esc(u.name)} — ${esc(roleName(u.role))}${u.founder ? ' ★' : ''}</option>`).join('');
+    .map(u => `<option value="${u.id}" ${u.id === DB.currentUserId ? 'selected' : ''}>${esc(u.name)} — ${esc(ROLES[u.role] || '')}${u.founder ? ' ★' : ''}</option>`).join('');
   const pw = $('#pinWrap'); if (pw) pw.style.display = pinSet() ? 'block' : 'none';
   const u = DB.users.find(x => x.id === (sel ? sel.value : DB.currentUserId)) || currentUser();
   const grid = $('#modGrid');
@@ -3876,7 +3868,7 @@ function renderImport() {
   $('#page-import').innerHTML = `
   <h2 class="ptitle">استيراد مبيعات الكاشير</h2>
   <p class="pdesc">الصق تصدير الكاشير (CSV أو نص من إكسل) أو ارفع الملف، اربط الأعمدة، طابق الأكواد، وبعدها تتسجل الكميات في المبيعات.</p>
-  <div class="banner">الربط المباشر بالكاشير (API) محتاج النسخة المستضافة. هنا بناخد تصدير جاهز من الكاشير ونستورده يدوياً.</div>
+  <div class="banner" data-i18n="الربط المباشر بالكاشير (API) محتاج النسخة المستضافة. هنا بناخد تصدير جاهز من الكاشير ونستورده يدوياً.">الربط المباشر بالكاشير (API) محتاج النسخة المستضافة. هنا بناخد تصدير جاهز من الكاشير ونستورده يدوياً.</div>
 
   <div class="card edit-card">
     <h3>١) مصدر البيانات</h3>
@@ -4504,7 +4496,7 @@ async function renderAccountsServer(cid) {
   <div class="kpis">
     <div class="kpi"><div class="k">إجمالي المدين</div><div class="v">${n0(totD)}</div></div>
     <div class="kpi"><div class="k">إجمالي الدائن</div><div class="v">${n0(totC)}</div></div>
-    <div class="kpi ${balanced ? 'good' : 'bad'}"><div class="k">الميزان</div><div class="v">${balanced ? 'متوازن' : 'غير متوازن'}</div><div class="s">الفرق ${n0(totD - totC)}</div></div>
+    <div class="kpi ${balanced ? 'good' : 'bad'}"><div class="k">الميزان</div><div class="v">${balanced ? '<span data-i18n="متوازن">متوازن</span>' : '<span data-i18n="غير متوازن">غير متوازن</span>'}</div><div class="s">الفرق ${n0(totD - totC)}</div></div>
     <div class="kpi"><div class="k">قيود اليومية</div><div class="v">${n0(entries.length)}</div></div>
   </div>
   <div class="card" id="pmCard">
@@ -4522,7 +4514,7 @@ async function renderAccountsServer(cid) {
         <td class="no-ro"><button class="btn sm ${a.is_fixed ? '' : 'ghost'}" onclick="toggleFixed('${a.id}', ${a.is_fixed ? 'true' : 'false'})">${a.is_fixed ? 'ثابت' : 'علّم ثابت'}</button></td>
         <td class="num">${b.d ? n0(b.d) : '—'}</td><td class="num">${b.c ? n0(b.c) : '—'}</td>
         <td class="num">${b.d || b.c ? n0(Math.abs(net)) + ' ' + (net >= 0 ? 'مدين' : 'دائن') : '—'}</td></tr>`; }).join('')}
-    <tr><td colspan="4"><b>الإجمالي</b></td><td class="num"><b>${n0(totD)}</b></td><td class="num"><b>${n0(totC)}</b></td><td></td></tr>
+    <tr><td colspan="4"><b data-i18n="الإجمالي">الإجمالي</b></td><td class="num"><b>${n0(totD)}</b></td><td class="num"><b>${n0(totC)}</b></td><td></td></tr>
     </tbody></table></div>
     <div class="note" style="margin-top:8px">علّم «ثابت» على المصروفات اللي بتتحسب في نقطة التعادل. نقطة التعادل بتقراها من هنا.</div>
   </div>
@@ -4532,7 +4524,7 @@ async function renderAccountsServer(cid) {
       <div><label>الحساب الأب</label><select id="acParent"><option value="">— بدون —</option>${optA(accs)}</select></div>
       <div><label>الكود</label><input type="text" id="acCode" placeholder="1121"></div>
       <div><label>الاسم</label><input type="text" id="acName" placeholder="اسم الحساب"></div>
-      <div><label>النوع</label><select id="acType">${Object.keys(ACC_TYPES).map(k => `<option value="${k}">${ACC_TYPES[k]}</option>`).join('')}</select></div>
+      <div><label>النوع</label><select id="acType">${Object.keys(ACC_TYPES).map(k => `<option value="${k}" data-i18n="${ACC_TYPES[k]}">${ACC_TYPES[k]}</option>`).join('')}</select></div>
       <div style="flex:0 0 auto"><button class="btn" type="submit">إضافة</button></div>
     </div></form>
   </div>
@@ -5339,7 +5331,7 @@ function renderStaff() {
         ? `<button class="btn" onclick="openRun('${run.id}')">فتح مسير ${esc(run.period)}</button>`
         : `<button class="btn" onclick="createPayroll()">${t('staff.createPayroll', { p: esc(activePeriodKey()) })}</button>`}</div>
     </div>
-    <div class="mini" style="margin-top:8px">المسير بيتكوّن من الموظفين النشطين في الشركة، والفترة بتتحدد من فلتر السنة والشهر فوق.</div>
+    <div class="mini" style="margin-top:8px" data-i18n="المسير بيتكوّن من الموظفين النشطين في الشركة، والفترة بتتحدد من فلتر السنة والشهر فوق.">المسير بيتكوّن من الموظفين النشطين في الشركة، والفترة بتتحدد من فلتر السنة والشهر فوق.</div>
   </div>
   <div class="card edit-card">
     <h3>${e0 ? 'تعديل موظف' : 'إضافة موظف'}</h3>
@@ -5568,11 +5560,11 @@ function renderAdmin() {
   <div class="card">
     <h3>حالة النظام</h3>
     <div class="tw"><table class="tight"><tbody>
-      <tr><td>الترخيص</td><td>${licenseStrip()}</td></tr>
-      <tr><td>رمز الدخول</td><td><span class="badge ${pinSet() ? 'good' : ''}">${pinSet() ? 'مفعّل' : 'غير مفعّل'}</span></td></tr>
-      <tr><td>الشركات / الفروع</td><td class="num"><bdi dir="ltr">${counts.companies} / ${counts.branches}</bdi></td></tr>
-      <tr><td>الأصناف / المواد</td><td class="num">${n0(counts.items)} / ${n0(counts.materials)}</td></tr>
-      <tr><td>الوضع</td><td><span class="badge demo">${isHosted() ? 'مستضاف' : 'نسخة ملف'}</span></td></tr>
+      <tr><td data-i18n="الترخيص">الترخيص</td><td>${licenseStrip()}</td></tr>
+      <tr><td data-i18n="رمز الدخول">رمز الدخول</td><td><span class="badge ${pinSet() ? 'good' : ''}">${pinSet() ? '<span data-i18n="مفعّل">مفعّل</span>' : '<span data-i18n="غير مفعّل">غير مفعّل</span>'}</span></td></tr>
+      <tr><td data-i18n="الشركات / الفروع">الشركات / الفروع</td><td class="num"><bdi dir="ltr">${counts.companies} / ${counts.branches}</bdi></td></tr>
+      <tr><td data-i18n="الأصناف / المواد">الأصناف / المواد</td><td class="num">${n0(counts.items)} / ${n0(counts.materials)}</td></tr>
+      <tr><td data-i18n="الوضع">الوضع</td><td><span class="badge demo">${isHosted() ? '<span data-i18n="مستضاف">مستضاف</span>' : '<span data-i18n="نسخة ملف">نسخة ملف</span>'}</span></td></tr>
     </tbody></table></div>
   </div>
   <div class="card">
@@ -5627,13 +5619,13 @@ function licenseMode() {
 function licenseSummary() {
   const m = licenseMode(), l = lic();
   if (m === 'active') return l.expiresAt ? 'مفعّل حتى ' + String(l.expiresAt).slice(0, 10) : 'مفعّل — ترخيص دائم';
-  if (m === 'trial') return 'تجربة: باقي ' + trialDaysLeft() + ' يوم من ' + TRIAL_DAYS;
+  if (m === 'trial') return t('lic.trialLeft', { n: trialDaysLeft(), d: TRIAL_DAYS });
   return 'انتهت التجربة — التفعيل مطلوب';
 }
 function licenseStrip() {
   const m = licenseMode();
   const cls = m === 'active' ? 'good' : (m === 'trial' ? 'demo' : 'bad');
-  const label = m === 'active' ? 'مفعّل' : (m === 'trial' ? 'نسخة تجريبية' : 'منتهية');
+  const label = m === 'active' ? t('lic.active') : (m === 'trial' ? t('lic.trial') : t('lic.expired'));
   return `<div class="lic">
     <span class="badge ${cls}">${label}</span>
     <span class="mini">${esc(licenseSummary())}${m === 'active' && lic().key ? ' · ' + esc(lic().key) : ''}</span>
@@ -5747,7 +5739,7 @@ function codeManagerHTML() {
     <h3>إدارة أكواد التفعيل <span class="pill">${list.length} كود</span></h3>
     <div class="note">أكواد محلية للنسخة دي: بتتخزن على المتصفح، فالكود اللي تنشئه هنا مش هيشتغل على جهاز تاني لحد ما يبقى فيه سيرفر. التفعيل نفسه على مستوى المتصفح وممكن يتجاوزه حد عنده الملف.</div>
     <form onsubmit="return createLicCode(event)"><div class="row" style="margin-top:10px">
-      <div><label>مدة الكود</label><select id="licPlan">${Object.keys(PLANS).map(k => `<option value="${k}">${PLANS[k].label}</option>`).join('')}</select></div>
+      <div><label>مدة الكود</label><select id="licPlan">${Object.keys(PLANS).map(k => `<option value="${k}" data-i18n="${PLANS[k].label}">${PLANS[k].label}</option>`).join('')}</select></div>
       <div style="flex:0 0 auto"><button class="btn" type="submit">إنشاء كود</button></div>
     </div></form>
     <div class="tw" style="margin-top:10px"><table class="tight"><thead><tr><th>الكود</th><th>المدة</th><th>الحالة</th><th>الاستخدام</th><th></th></tr></thead><tbody>
@@ -6170,7 +6162,7 @@ function toggleClose() {
 function userRows() {
   return DB.users.map(u => `<tr>
     <td class="wrap">${esc(u.name)}${u.id === DB.currentUserId ? ' <span class="badge">الحالي</span>' : ''}<div class="mini">${esc(scopeLabel(u))} · ${t('users.lastEdited', { d: esc((u.updatedAt || '').slice(0, 10)) })}</div></td>
-    <td class="mini wrap">${esc(roleName(u.role))}</td>
+    <td class="mini wrap">${esc(ROLES[u.role] || u.role)}</td>
     <td><span class="badge ${u.active === false ? 'bad' : 'good'}">${u.active === false ? 'موقوف' : 'نشط'}</span></td>
     <td class="no-ro acts">${canManage() ? `<button class="btn ghost sm" onclick="editUser('${u.id}')">تعديل</button><button class="btn sm ${u.active === false ? '' : 'warn'}" style="margin-top:3px" onclick="toggleUserActive('${u.id}')">${u.active === false ? 'تنشيط' : 'إيقاف'}</button>` : '<span class="mini">—</span>'}</td>
   </tr>`).join('');
@@ -6181,8 +6173,8 @@ let FP = { userId: null };
 function permsEditorHTML(prefix, u) {
   return `<div class="perms">${MODULES.map(m => {
     const lvl = (u && u.id) ? permOf(m.id, u) : ((ROLE_PERMS[(u && u.role) || 'admin'] || {})[m.id] || 'none');
-    return `<div class="permrow"><span>${esc(m.name)}</span>
-      <select id="${prefix}${m.id}">${['none', 'view', 'edit'].map(k => `<option value="${k}" ${k === lvl ? 'selected' : ''}>${PERM_LEVELS[k]}</option>`).join('')}</select></div>`;
+    return `<div class="permrow"><span data-i18n="${esc(m.name)}">${esc(m.name)}</span>
+      <select id="${prefix}${m.id}">${['none', 'view', 'edit'].map(k => `<option value="${k}" ${k === lvl ? 'selected' : ''}>${permName(k)}</option>`).join('')}</select></div>`;
   }).join('')}</div>`;
 }
 function readPerms(prefix) {
@@ -6260,8 +6252,8 @@ function renderFounder() {
     <h3>المستخدمون وصلاحيات الوحدات</h3>
     <div class="tw"><table class="tight"><thead><tr><th>المستخدم</th><th>الصلاحيات</th><th></th></tr></thead><tbody>
     ${DB.users.map(u => `<tr>
-      <td class="wrapcell">${esc(u.name)} ${u.founder ? '<span class="badge good">مؤسس</span>' : ''}${u.id === DB.currentUserId ? ' <span class="badge">الحالي</span>' : ''}
-        <div class="mini">${esc(roleName(u.role))} · ${esc(scopeLabel(u))} · ${u.active === false ? 'موقوف' : 'نشط'}</div></td>
+      <td class="wrapcell">${esc(u.name)} ${u.founder ? '<span class="badge good">مؤسس</span>' : ''}${u.id === DB.currentUserId ? ' <span class="badge" data-i18n="الحالي">الحالي</span>' : ''}
+        <div class="mini">${esc(ROLES[u.role] || u.role)} · ${esc(scopeLabel(u))} · ${u.active === false ? 'موقوف' : 'نشط'}</div></td>
       <td class="mini wrapcell">${esc(permSummary(u))}</td>
       <td class="no-ro acts">
         <button class="btn ghost sm" onclick="editUserPerms('${u.id}')">صلاحيات</button>
@@ -6280,7 +6272,7 @@ function renderFounder() {
     <div class="sep"></div>
     <form onsubmit="return fAddUser(event)"><div class="row">
       <div><label>مستخدم جديد</label><input type="text" id="fuName" placeholder="الاسم"></div>
-      <div><label>الدور</label><select id="fuRole">${ROLE_KEYS.map(k => `<option value="${k}">${roleName(k)}</option>`).join('')}</select></div>
+      <div><label>الدور</label><select id="fuRole">${ROLE_KEYS.map(k => `<option value="${k}">${ROLES[k]}</option>`).join('')}</select></div>
       <div style="flex:0 0 auto"><button class="btn" type="submit">إضافة</button></div>
     </div></form>
   </div>
@@ -6408,16 +6400,16 @@ function renderSettings() {
       <tbody>${userRows()}</tbody></table></div>
     <div class="row" style="margin-top:10px">
       <div><label>المستخدم الحالي (لتجربة الصلاحيات)</label>
-        <select onchange="switchUser(this.value)">${activeUsers.map(u => `<option value="${u.id}" ${u.id === DB.currentUserId ? 'selected' : ''}>${esc(u.name)} — ${esc(roleName(u.role))}</option>`).join('')}</select></div>
+        <select onchange="switchUser(this.value)">${activeUsers.map(u => `<option value="${u.id}" ${u.id === DB.currentUserId ? 'selected' : ''}>${esc(u.name)} — ${esc(ROLES[u.role] || '')}</option>`).join('')}</select></div>
     </div>
     <div class="sep"></div>
     ${canManage() ? `
     <form onsubmit="return saveUser(event)">
       <div class="row">
         <div><label>الاسم</label><input type="text" id="uName" placeholder="اسم المستخدم"></div>
-        <div><label>الدور</label><select id="uRole">${ROLE_KEYS.map(k => `<option value="${k}">${roleName(k)}</option>`).join('')}</select></div>
+        <div><label>الدور</label><select id="uRole">${ROLE_KEYS.map(k => `<option value="${k}">${ROLES[k]}</option>`).join('')}</select></div>
         <div><label>نطاق الفروع</label><select id="uScope" onchange="onScopeChange()">
-          <option value="all">${t('scope.allBranches')}</option><option value="company">شركة محددة</option><option value="branch">فرع محدد</option></select></div>
+          <option value="all">${t('scope.allBranches')}</option><option value="company" data-i18n="شركة محددة">شركة محددة</option><option value="branch" data-i18n="فرع محدد">فرع محدد</option></select></div>
       </div>
       <div class="row" style="margin-top:8px">
         <div id="uCompanyWrap" style="display:none"><label>الشركة</label><select id="uCompany">${opts(DB.companies, 'id', 'name')}</select></div>
@@ -6488,7 +6480,7 @@ function renderSettings() {
     <div class="row" style="margin-top:8px">
       <div style="flex:0 0 auto"><button class="btn ghost" onclick="driveUnavailable()">رفع على Google Drive</button></div>
     </div>
-    <div class="mini" style="margin-top:6px">زر Drive متوقف لحد ما النسخة تتنشر ويتوصل حساب جوجل — مفيش رفع حقيقي في نسخة الملف.</div>
+    <div class="mini" style="margin-top:6px" data-i18n="زر Drive متوقف لحد ما النسخة تتنشر ويتوصل حساب جوجل — مفيش رفع حقيقي في نسخة الملف.">زر Drive متوقف لحد ما النسخة تتنشر ويتوصل حساب جوجل — مفيش رفع حقيقي في نسخة الملف.</div>
     <div class="sep"></div>
     <div class="row">
       <div style="flex:0 0 auto"><button class="btn ghost" onclick="loadDemo()">تحميل البيانات التجريبية</button></div>
@@ -6512,23 +6504,23 @@ function renderSettings() {
   <div class="card">
     <h3>بيشتغل بعد النشر فقط</h3>
     <div class="tw"><table class="tight"><thead><tr><th>الميزة</th><th>الحالة</th></tr></thead><tbody>
-      <tr><td class="wrap">رفع النسخ على Google Drive</td><td><span class="badge demo">بعد النشر</span></td></tr>
-      <tr><td class="wrap">ربط مباشر بالكاشير (API)</td><td><span class="badge demo">بعد النشر</span></td></tr>
-      <tr><td class="wrap">مستخدمون وصلاحيات حقيقية على السيرفر</td><td><span class="badge demo">بعد النشر</span></td></tr>
-      <tr><td class="wrap">تثبيت كتطبيق (PWA) وأوفلاين</td><td><span class="badge demo">بعد النشر</span></td></tr>
-      <tr><td class="wrap">ترخيص وتفعيل حقيقي</td><td><span class="badge demo">بعد النشر</span></td></tr>
+      <tr><td class="wrap" data-i18n="رفع النسخ على Google Drive">رفع النسخ على Google Drive</td><td><span class="badge demo" data-i18n="بعد النشر">بعد النشر</span></td></tr>
+      <tr><td class="wrap" data-i18n="ربط مباشر بالكاشير (API)">ربط مباشر بالكاشير (API)</td><td><span class="badge demo" data-i18n="بعد النشر">بعد النشر</span></td></tr>
+      <tr><td class="wrap" data-i18n="مستخدمون وصلاحيات حقيقية على السيرفر">مستخدمون وصلاحيات حقيقية على السيرفر</td><td><span class="badge demo" data-i18n="بعد النشر">بعد النشر</span></td></tr>
+      <tr><td class="wrap" data-i18n="تثبيت كتطبيق (PWA) وأوفلاين">تثبيت كتطبيق (PWA) وأوفلاين</td><td><span class="badge demo" data-i18n="بعد النشر">بعد النشر</span></td></tr>
+      <tr><td class="wrap" data-i18n="ترخيص وتفعيل حقيقي">ترخيص وتفعيل حقيقي</td><td><span class="badge demo" data-i18n="بعد النشر">بعد النشر</span></td></tr>
     </tbody></table></div>
   </div>
 
   <div class="card">
     <h3>ما هو غير حقيقي في النسخة دي</h3>
     <ul class="mini" style="margin:0;padding-inline-start:18px;line-height:1.9">
-      <li>المستخدمون والصلاحيات والقفل بالرمز للعرض فقط: كل البيانات على المتصفح، وأي حد عنده الملف يقدر يقرا ملف البيانات.</li>
-      <li>مفيش قاعدة بيانات سحابية ولا مزامنة بين الفروع، ومفيش رفع على Drive.</li>
-      <li>الربط بالكاشير استيراد ملف فقط، مفيش اتصال مباشر.</li>
-      <li>التفعيل شكلي محلي، مفيش ترخيص حقيقي.</li>
-      <li>التثبيت على الشاشة الرئيسية في نسخة الملف اختصار فقط.</li>
-      <li>مستوى تحضير واحد فقط (خام ← تحضير ← صنف).</li>
+      <li data-i18n="المستخدمون والصلاحيات والقفل بالرمز للعرض فقط: كل البيانات على المتصفح، وأي حد عنده الملف يقدر يقرا ملف البيانات.">المستخدمون والصلاحيات والقفل بالرمز للعرض فقط: كل البيانات على المتصفح، وأي حد عنده الملف يقدر يقرا ملف البيانات.</li>
+      <li data-i18n="مفيش قاعدة بيانات سحابية ولا مزامنة بين الفروع، ومفيش رفع على Drive.">مفيش قاعدة بيانات سحابية ولا مزامنة بين الفروع، ومفيش رفع على Drive.</li>
+      <li data-i18n="الربط بالكاشير استيراد ملف فقط، مفيش اتصال مباشر.">الربط بالكاشير استيراد ملف فقط، مفيش اتصال مباشر.</li>
+      <li data-i18n="التفعيل شكلي محلي، مفيش ترخيص حقيقي.">التفعيل شكلي محلي، مفيش ترخيص حقيقي.</li>
+      <li data-i18n="التثبيت على الشاشة الرئيسية في نسخة الملف اختصار فقط.">التثبيت على الشاشة الرئيسية في نسخة الملف اختصار فقط.</li>
+      <li data-i18n="مستوى تحضير واحد فقط (خام ← تحضير ← صنف).">مستوى تحضير واحد فقط (خام ← تحضير ← صنف).</li>
     </ul>
   </div>`;
 }
@@ -6975,8 +6967,8 @@ function renderTaxes() {
           <div><label>تُطبق على</label>
             <select id="taxMode" onchange="taxMode(this.value)">
               <option value="all" ${m === 'all' ? 'selected' : ''}>كل الأصناف</option>
-              <option value="category" ${m === 'category' ? 'selected' : ''}>تصنيفات معينة</option>
-              <option value="items" ${m === 'items' ? 'selected' : ''}>أصناف بعينها</option>
+              <option value="category" data-i18n="تصنيفات معينة" ${m === 'category' ? 'selected' : ''}>تصنيفات معينة</option>
+              <option value="items" data-i18n="أصناف بعينها" ${m === 'items' ? 'selected' : ''}>أصناف بعينها</option>
             </select></div>
           <div id="taxTargetBox" style="flex:1 1 240px">
             ${m === 'category' ? `<label>التصنيفات</label><input type="text" id="taxCats" placeholder="ساندوتشات، مشروبات (بفاصلة)">` : ''}
@@ -7067,7 +7059,7 @@ function drawCrmCustomers() {
         <div><label>ملاحظة</label><input type="text" id="cNote" placeholder="العنوان أو أي ملاحظة"></div>
         <div style="flex:0 0 auto"><button class="btn" onclick="addCustomer()">إضافة</button></div>
       </div>
-      <div class="mini" style="margin-top:8px">العميل بيتعرّف بتليفونه: نفس الرقم ما بيعملش عميل تاني، والاسم بيتكتب مرة واحدة.</div>
+      <div class="mini" style="margin-top:8px" data-i18n="العميل بيتعرّف بتليفونه: نفس الرقم ما بيعملش عميل تاني، والاسم بيتكتب مرة واحدة.">العميل بيتعرّف بتليفونه: نفس الرقم ما بيعملش عميل تاني، والاسم بيتكتب مرة واحدة.</div>
     </div>
     <div class="card">
       <div class="row">
@@ -7190,7 +7182,7 @@ function renderNotifications() {
   if (noPrice.length) notes.push({ kind: 'warn', t: 'أصناف بدون سعر بيع', d: `${noPrice.length} صنف سعره صفر`, page: 'items' });
   const cur = new Date().toISOString().slice(0, 7);
   const closed = (DB.close && DB.close.periods) || {};
-  if (!closed[cur]) notes.push({ kind: 'warn', t: 'تقفيل الشهر', d: `${t('notif.monthOpen', { m: cur })}`, page: 'close' });
+  if (!closed[cur]) notes.push({ kind: 'warn', t: t('notif.closeMonth'), d: `${t('notif.monthOpen', { m: cur })}`, page: 'close' });
   const target = (DB.settings || {}).targetFoodCost;
   if (!target) notes.push({ kind: 'warn', t: 'نسبة التكلفة المستهدفة', d: 'مش محددة في الإعدادات', page: 'settings' });
   if (!notes.length) notes.push({ kind: 'good', t: 'كل حاجة تمام', d: 'مفيش حاجة محتاجة انتباهك دلوقتي', page: 'dashboard' });
@@ -7363,7 +7355,7 @@ function renderStopList() {
         ${items.length ? `<div class="row">
           <select id="stopItem" style="flex:1 1 220px">${items.map(i => `<option value="${esc(i.id)}">${esc(i.name)}${i.code ? ' · ' + esc(i.code) : ''}</option>`).join('')}</select>
           <input id="stopReason" placeholder="السبب (اختياري) — مثلاً خلص" style="flex:2 1 240px">
-          <button class="btn" onclick="stopItemNow()">إيقاف</button>
+          <button class="btn" data-i18n="إيقاف" onclick="stopItemNow()">إيقاف</button>
         </div>` : '<div class="empty">مفيش أصناف في الشركة دي.</div>'}
       </div>
       <div class="card">
@@ -7974,7 +7966,7 @@ function renderMenuEngineering() {
   const co = repCompany();
   el.innerHTML = `<h2 class="ptitle">هندسة المنيو</h2>
     <p class="pdesc">كل صنف بمبيعاته وهامشه، مقسّم على متوسطات المنيو نفسه: نجوم وخيول وألغاز وكلاب. الأصناف اللي من غير تكلفة مش بتاخد هامش — بتتعدّ وتتصلّح.</p>
-    <div id="meBody"><div class="card muted">بنجهز الأرقام…</div></div>`;
+    <div id="meBody"><div class="card muted" data-i18n="بنجهز الأرقام…">بنجهز الأرقام…</div></div>`;
   if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
     $('#meBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">سجّل الدخول الأول.</div></div>`;
     return;
@@ -8049,7 +8041,7 @@ function renderBreakEven() {
   const co = repCompany();
   el.innerHTML = `<h2 class="ptitle">نقطة التعادل</h2>
     <p class="pdesc">الثابت بيتجمع من الحسابات اللي علّمت عليها «مصروف أساسي / ثابت» في شجرة الحسابات، والهامش من نفس الفترة ونفس الفرع. من غير حساب متعلّم مفيش رقم.</p>
-    <div id="beBody"><div class="card muted">بنحسب…</div></div>`;
+    <div id="beBody"><div class="card muted" data-i18n="بنحسب…">بنحسب…</div></div>`;
   if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
     $('#beBody').innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">سجّل الدخول الأول.</div></div>`;
     return;
@@ -8191,7 +8183,7 @@ function renderItemsServer() {
         <h3>المواد الخام والتحضيرات <span class="pill">${raws.length} خام · ${preps.length} تحضير</span></h3>
         ${mats.length ? `<div class="tw"><table class="tight"><thead><tr><th>المادة</th><th>النوع</th><th class="num">تكلفة الوحدة</th><th></th></tr></thead><tbody>
           ${mats.map(m => `<tr><td class="wrap">${esc(m.name)}<div class="mini">${esc(m.unit)}${m.kind === 'prep' && m.batch_yield ? ' · دفعة ' + Number(m.batch_yield) : ''}</div></td>
-            <td class="mini">${m.kind === 'prep' ? 'تحضير' : 'خام'}</td>
+            <td class="mini">${m.kind === 'prep' ? '<span data-i18n="تحضير">تحضير</span>' : '<span data-i18n="خام">خام</span>'}</td>
             <td class="num">${money2(m.unit_cost)}</td>
             <td class="no-ro">${m.kind === 'prep' ? `<button class="x" title="وصفة التحضير" onclick="pickRecipeFor('${m.id}','prep')">✎</button>` : ''}</td></tr>`).join('')}
         </tbody></table></div>` : '<div class="empty">مفيش مواد بعد.</div>'}
@@ -8201,7 +8193,7 @@ function renderItemsServer() {
           <div><label>الاسم</label><input type="text" id="mName" placeholder="لحم مفروم"></div>
           <div><label>الكود</label><input type="text" id="mCode" placeholder="R-01"></div>
           <div><label>الوحدة</label><input type="text" id="mUnit" placeholder="كجم"></div>
-          <div><label>النوع</label><select id="mKind"><option value="raw">خام</option><option value="prep">تحضير</option></select></div>
+          <div><label>النوع</label><select id="mKind"><option value="raw" data-i18n="خام">خام</option><option value="prep" data-i18n="تحضير">تحضير</option></select></div>
           <div><label>سعر الوحدة</label><input type="number" id="mPrice" min="0" step="0.01" value="0"></div>
           <div><label>ناتج الدفعة</label><input type="number" id="mYield" min="0.0001" step="0.001" value="1"></div>
           <div style="flex:0 0 auto"><button class="btn" onclick="addMaterialServer()">إضافة مادة</button></div>
@@ -8510,7 +8502,7 @@ function renderUsersServer() {
               : '<span class="pill">موقوف</span>')}
           </div>
         </div>
-      </div>`).join('') || '<div class="card muted">مفيش مستخدمين غيرك.</div>';
+      </div>`).join('') || '<div class="card muted" data-i18n="مفيش مستخدمين غيرك.">مفيش مستخدمين غيرك.</div>';
 
     $('#usrBody').innerHTML = `
       ${USR.error ? `<div class="card">${errBox(USR.error, 'renderUsersServer()')}</div>` : ''}
@@ -8740,7 +8732,7 @@ function renderReportsServer() {
         <div class="kpi ${Number(s.variance_value) > 0 ? 'bad' : 'good'}"><div class="k">انحراف</div><div class="v">${money2(s.variance_value)}</div><div class="s">فعلي − نظري</div></div>
       </div>
       <div class="card">
-        <h3>أرقام الفترة <span class="curtag">${curTag()}</span></h3>
+        <h3>أرقام الفترة <span class="mini">${curTag()}</span></h3>
         <div class="totals">
           <div><span>المشتريات (بدون ضريبة)</span><b>${money2(s.purchases_net)}</b></div>
           <div><span>ضريبة المشتريات</span><b>${money2(s.purchases_tax)}</b></div>

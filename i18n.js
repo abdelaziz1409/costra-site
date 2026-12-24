@@ -76,6 +76,11 @@
     'money.allIn': ['كل الأرقام بـ', 'All amounts in'],
     'rep.noPeriods': ['مفيش فترات', 'No periods'],
     'rep.target': ['المستهدف', 'Target'],
+    'notif.closeMonth': ['تقفيل الشهر', 'Month close'],
+    'lic.active': ['مفعّل', 'Active'],
+    'lic.trial': ['نسخة تجريبية', 'Trial version'],
+    'lic.expired': ['منتهية', 'Expired'],
+    'lic.trialLeft': ['تجربة: باقي {n} يوم من {d}', 'Trial: {n} of {d} days left'],
     'set.currency': ['العملة', 'Currency'],
     'set.currencyHint': ['العملة اللي الفرع بيتعامل بيها. الأرقام بتتنسّق على كسورها، والرمز بيتحط حسب اللغة.',
       'The currency this branch works in. Amounts are formatted with its own decimals, and the symbol is placed per language.'],
@@ -235,267 +240,6 @@
     'dlv.thOrderCount': ["طلب", "order(s)"],
     'dlv.thData': ["بيانات", "Data"],
 
-    /* the screens the server agent rebuilt: labels, heads, buttons, empty states */
-    'sc.00': ["الاسم", "Name"],
-    'sc.01': ["إضافة", "Add"],
-    'sc.02': ["الفترة", "Period"],
-    'sc.03': ["الفرع", "Branch"],
-    'sc.04': ["الكود", "Code"],
-    'sc.05': ["الشركة", "Company"],
-    'sc.06': ["النوع", "Type"],
-    'sc.07': ["كل الفروع", "All branches"],
-    'sc.08': ["اختر فرع", "Pick a branch"],
-    'sc.09': ["اختيار فرع", "Pick a branch"],
-    'sc.10': ["المستهدف —", "Target -"],
-    'sc.11': ["مفيش مبيعات في الفترة دي.", "No sales in this period."],
-    'sc.12': ["مفيش مواد بعد.", "No materials yet."],
-    'sc.13': ["أحدث القيود", "Latest entries"],
-    'sc.14': ["أرقام الفترة", "Period figures"],
-    'sc.15': ["أسعار البيع والشراء", "Sale and purchase prices"],
-    'sc.16': ["أصناف بعينها", "Specific items"],
-    'sc.17': ["أصناف من غير تكلفة", "Items without a cost"],
-    'sc.18': ["أصول", "Assets"],
-    'sc.19': ["أضف للوصفة", "Add to the recipe"],
-    'sc.20': ["أقصى اختيار", "Max selection"],
-    'sc.21': ["أقل اختيار", "Min selection"],
-    'sc.22': ["أنشطة مفتوحة", "Open activities"],
-    'sc.23': ["إجمالي الدائن", "Total credit"],
-    'sc.24': ["إجمالي المدين", "Total debit"],
-    'sc.25': ["إجمالي الهامش", "Total margin"],
-    'sc.26': ["إجمالي صافي الرواتب", "Total net payroll"],
-    'sc.27': ["إدارة الفئات", "Manage categories"],
-    'sc.28': ["إضافة المستخدم", "Add user"],
-    'sc.29': ["إضافة حساب", "Add account"],
-    'sc.30': ["إضافة صنف", "Add item"],
-    'sc.31': ["إضافة ضريبة", "Add tax"],
-    'sc.32': ["إضافة عميل", "Add customer"],
-    'sc.33': ["إضافة فئة", "Add category"],
-    'sc.34': ["إضافة مادة", "Add material"],
-    'sc.35': ["إضافة مجموعة", "Add group"],
-    'sc.36': ["إضافة مستخدم", "Add user"],
-    'sc.37': ["إضافة موظف", "Add employee"],
-    'sc.38': ["إيرادات", "Revenue"],
-    'sc.39': ["اتعمله عرض", "Quoted"],
-    'sc.40': ["اختر الصنف أو التحضير", "Pick the item or the prep"],
-    'sc.41': ["اختَر صنف أو تحضير لعرض وصفته.", "Pick an item or a prep to see its recipe."],
-    'sc.42': ["استيراد الكاشير", "Cashier import"],
-    'sc.43': ["اسم الصنف", "Item name"],
-    'sc.44': ["اسم الضريبة", "Tax name"],
-    'sc.45': ["الأصناف", "Items"],
-    'sc.46': ["الأصناف المبيعة", "Items sold"],
-    'sc.47': ["الأنشطة", "Activities"],
-    'sc.48': ["البدلات", "Allowances"],
-    'sc.49': ["البريد الإلكتروني", "Email"],
-    'sc.50': ["البيان", "Description"],
-    'sc.51': ["التاريخ", "Date"],
-    'sc.52': ["التحويلات", "Transfers"],
-    'sc.53': ["التصنيف", "Category"],
-    'sc.54': ["التليفون", "Phone"],
-    'sc.55': ["الجرد", "Count"],
-    'sc.56': ["الحركات", "Movements"],
-    'sc.57': ["الحساب الأب", "Parent account"],
-    'sc.58': ["الحساب الدائن", "Credit account"],
-    'sc.59': ["الحساب المدين", "Debit account"],
-    'sc.60': ["الخصومات", "Deductions"],
-    'sc.61': ["الدور", "Role"],
-    'sc.62': ["الراتب", "Salary"],
-    'sc.63': ["الرصيد", "Balance"],
-    'sc.64': ["الشركات", "Companies"],
-    'sc.65': ["الشركة والمسير الشهري", "Company and the monthly payroll"],
-    'sc.66': ["الضرائب المسجلة", "Registered taxes"],
-    'sc.67': ["العملاء", "Customers"],
-    'sc.68': ["الفئات", "Categories"],
-    'sc.69': ["الفرص", "Opportunities"],
-    'sc.70': ["الفرصة", "Opportunity"],
-    'sc.71': ["الفروع المسموحة", "Allowed branches"],
-    'sc.72': ["القيمة", "Value"],
-    'sc.73': ["الكل (0)", "All (0)"],
-    'sc.74': ["الكمية للوحدة", "Quantity per unit"],
-    'sc.75': ["المادة", "Material"],
-    'sc.76': ["المبلغ", "Amount"],
-    'sc.77': ["المخزن", "Store"],
-    'sc.78': ["المرحلة", "Stage"],
-    'sc.79': ["المستخدمين (0)", "Users (0)"],
-    'sc.80': ["المشتريات", "Purchases"],
-    'sc.81': ["المواد الخام والتحضيرات", "Raw materials and preps"],
-    'sc.82': ["المواد والتحضيرات", "Materials and preps"],
-    'sc.83': ["الموظفون", "Employees"],
-    'sc.84': ["الموظفون النشطون", "Active employees"],
-    'sc.85': ["الموظفون والرواتب", "Employees and payroll"],
-    'sc.86': ["الميزان", "Trial balance"],
-    'sc.87': ["النسبة %", "Percent %"],
-    'sc.88': ["الوحدة", "Unit"],
-    'sc.89': ["الوصفة", "Recipe"],
-    'sc.90': ["الوظيفة", "Job title"],
-    'sc.91': ["انحراف", "Variance"],
-    'sc.92': ["انحراف المواد", "Material variance"],
-    'sc.93': ["بحث", "Search"],
-    'sc.94': ["بحث الحركات", "Search movements"],
-    'sc.95': ["بداية الوردية", "Shift start"],
-    'sc.96': ["بدون تصنيف", "Uncategorised"],
-    'sc.97': ["بعيد (0)", "Away (0)"],
-    'sc.98': ["بنحسب…", "Calculating…"],
-    'sc.99': ["بيتجيب الحسابات…", "Loading the accounts…"],
-    'sc.100': ["تاريخ التعيين", "Hire date"],
-    'sc.101': ["تحضير", "Prep"],
-    'sc.102': ["تسجيل القيد", "Post the entry"],
-    'sc.103': ["تصدير CSV", "Export CSV"],
-    'sc.104': ["تصدير الانحرافات", "Export variances"],
-    'sc.105': ["تصدير التوالف", "Export spoilage"],
-    'sc.106': ["تصدير الجرد", "Export the count"],
-    'sc.107': ["تصدير المبيعات", "Export sales"],
-    'sc.108': ["تصدير المخزون", "Export stock"],
-    'sc.109': ["تصدير المشتريات", "Export purchases"],
-    'sc.110': ["تصنيفات معينة", "Specific categories"],
-    'sc.111': ["تقفيل الفترة وتجميد الأرقام", "Close the period and freeze the figures"],
-    'sc.112': ["تكلفة المبيعات", "Cost of sales"],
-    'sc.113': ["تُطبق على", "Applies to"],
-    'sc.114': ["تُطبق على كل صنف في الشركة.", "Applies to every item in the company."],
-    'sc.115': ["حفظ الضريبة", "Save the tax"],
-    'sc.116': ["حقوق ملكية", "Equity"],
-    'sc.117': ["خام", "Raw"],
-    'sc.118': ["خسارة", "Loss"],
-    'sc.119': ["خصوم", "Liabilities"],
-    'sc.120': ["خيول", "Horses"],
-    'sc.121': ["ربط الحسابات — القيود الأتوماتيك", "Account links - automatic entries"],
-    'sc.122': ["سجل الحركة", "Movement log"],
-    'sc.123': ["سعر البيع", "Sale price"],
-    'sc.124': ["سعر الوحدة", "Unit price"],
-    'sc.125': ["سماح التأخير (دقائق)", "Late allowance (minutes)"],
-    'sc.126': ["شجرة الحسابات", "Chart of accounts"],
-    'sc.127': ["شجرة الحسابات واليومية والميزان — كلها على السيرفر.", "Chart of accounts, journal and trial balance - all on the server."],
-    'sc.128': ["شركات", "Companies"],
-    'sc.129': ["شروط التقفيل", "Closing conditions"],
-    'sc.130': ["شهرياً للموظفين النشطين", "monthly for active employees"],
-    'sc.131': ["صافي المبيعات", "Net sales"],
-    'sc.132': ["صافي بدون ضريبة", "Net before tax"],
-    'sc.133': ["صلاحيات الأدوار", "Role permissions"],
-    'sc.134': ["ضريبة المشتريات داخل التكلفة", "Purchase tax inside the cost"],
-    'sc.135': ["عادي (0)", "Normal (0)"],
-    'sc.136': ["عدد المسيرات", "Payroll runs"],
-    'sc.137': ["عروض الأسعار", "Quotations"],
-    'sc.138': ["عميل محتمل", "Prospect"],
-    'sc.139': ["فاقد %", "Waste %"],
-    'sc.140': ["فرص مفتوحة", "Open opportunities"],
-    'sc.141': ["فرصة جديدة", "New opportunity"],
-    'sc.142': ["فعلي − نظري", "Actual - theoretical"],
-    'sc.143': ["قيد يومية", "Journal entry"],
-    'sc.144': ["قيمة الفرص", "Opportunity value"],
-    'sc.145': ["قيود اليومية", "Journal entries"],
-    'sc.146': ["كبير (0)", "Large (0)"],
-    'sc.147': ["كل الأصناف", "All items"],
-    'sc.148': ["كل المخازن", "All stores"],
-    'sc.149': ["كلاب", "Dogs"],
-    'sc.150': ["كلمة مرور مؤقتة", "Temporary password"],
-    'sc.151': ["كمية الدفعة (للتحضير)", "Batch quantity (for a prep)"],
-    'sc.152': ["لا قيود بعد", "No entries yet"],
-    'sc.153': ["لا مسيرات", "No payroll runs"],
-    'sc.154': ["لا موظفين في الشركة دي", "No employees in this company"],
-    'sc.155': ["لازم كل الشروط تتحقق الأول.", "Every condition has to be met first."],
-    'sc.156': ["لسه ما اتعملش", "Not created yet"],
-    'sc.157': ["لسه من غير أوردر (0)", "No order yet (0)"],
-    'sc.158': ["لو مختارتش فرع، المستخدم بيشوف كل فروع الشركة.", "With no branch picked, the user sees every branch in the company."],
-    'sc.159': ["مؤهل", "Qualified"],
-    'sc.160': ["مادة خام", "Raw material"],
-    'sc.161': ["مبيعات الأصناف بالسعر", "Item sales at price"],
-    'sc.162': ["مبيعات الفترة", "Period sales"],
-    'sc.163': ["متوازن", "Balanced"],
-    'sc.164': ["مجموعة جديدة", "New group"],
-    'sc.165': ["مسح", "Clear"],
-    'sc.166': ["مسيرات الرواتب", "Payroll runs"],
-    'sc.167': ["مش داخلة الحساب", "Not counted"],
-    'sc.168': ["مصروفات", "Expenses"],
-    'sc.169': ["مفتوحة", "Open"],
-    'sc.170': ["مفيش أصناف لسه", "No items yet"],
-    'sc.171': ["مفيش أصناف هنا.", "No items here."],
-    'sc.172': ["مفيش أصناف. ضيف صنف من الفورم تحت.", "No items. Add one from the form below."],
-    'sc.173': ["مفيش أوردرات مقفولة في الفترة دي.", "No closed orders in this period."],
-    'sc.174': ["مفيش حركة مخزون في الفترة دي.", "No stock movement in this period."],
-    'sc.175': ["مفيش ضرائب بعد — أضف أول ضريبة من الفورم تحت.", "No taxes yet - add the first one from the form below."],
-    'sc.176': ["مفيش عملاء مطابقين.", "No matching customers."],
-    'sc.177': ["مفيش فئات لسه. ضيف واحدة من فوق.", "No categories yet. Add one above."],
-    'sc.178': ["مفيش فرص بعد.", "No opportunities yet."],
-    'sc.179': ["مفيش مجموعات لسه.", "No groups yet."],
-    'sc.180': ["مفيش مستخدمين غيرك.", "No users other than you."],
-    'sc.181': ["مقارنة أسعار البيع والشراء", "Sale and purchase price comparison"],
-    'sc.182': ["مقفولة — اضغط للتفعيل", "Closed - tap to activate"],
-    'sc.183': ["مكسب", "Gain"],
-    'sc.184': ["ملاحظة", "Note"],
-    'sc.185': ["منتظم (0)", "Regular (0)"],
-    'sc.186': ["ناتج الدفعة", "Batch yield"],
-    'sc.187': ["نجوم", "Stars"],
-    'sc.188': ["نسبة التكلفة", "Cost percent"],
-    'sc.189': ["نشط", "Active"],
-    'sc.190': ["نطاق الفروع", "Branch scope"],
-    'sc.191': ["نهاية الوردية", "Shift end"],
-    'sc.192': ["— اختار حساب —", "- pick an account -"],
-    'sc.193': ["— بدون —", "- none -"],
-    /* the long explanations on the rebuilt screens, and the branch-pick notes */
-    'sc2.00': ["كل نوع قيد بياخد حسابه من هنا. اللي مش مربوط، القيد بيتوقف ويتسجل في قائمة الانتظار بسبب واضح بدل ما يتخمّن.", "Every entry type takes its account from here. If one is not linked, the entry stops and goes to the waiting list with a clear reason instead of a guess."],
-    'sc2.01': ["القيود الأتوماتيك بتتسجل لوحدها من المبيعات والمشتريات والرواتب وفروق الجرد. القيد اليدوي هنا للسيرفر زيها، ومفيش حذف — الإلغاء بيعمل قيد عكسي.", "Automatic entries post themselves from sales, purchases, payroll and count variances. A manual entry here reaches the server the same way, and nothing is deleted - cancelling posts a reversing entry."],
-    'sc2.02': ["الثابت بيتجمع من الحسابات اللي علّمت عليها «مصروف أساسي / ثابت» في شجرة الحسابات، والهامش من نفس الفترة ونفس الفرع. من غير حساب متعلّم مفيش رقم.", "The fixed side adds up the accounts you marked \"main / fixed expense\" in the chart of accounts, and the margin comes from the same period and the same branch. With no account marked there is no figure."],
-    'sc2.03': ["الفئة هنا بند واحد بيتكرر على الأصناف. تغيير الاسم بيمشي على الأصناف اللي فيها، والأرشفة بتخفيها من الأصناف الجديدة وبسيبها زي ما هي على الأصناف القديمة.", "A category here is one line shared across items. Renaming it follows through to the items in it, and archiving hides it from new items while leaving the old ones as they are."],
-    'sc2.04': ["كل عميل بتليفونه، وتاريخه محسوب من أوردرات الكاشير نفسه: زيارات، آخر زيارة، إجمالي، ومتوسط الفاتورة.", "Every customer by phone, with the history worked out from the till orders themselves: visits, last visit, total and average bill."],
-    'sc2.05': ["كل صنف بمبيعاته وهامشه، مقسّم على متوسطات المنيو نفسه: نجوم وخيول وألغاز وكلاب. الأصناف اللي من غير تكلفة مش بتاخد هامش — بتتعدّ وتتصلّح.", "Every item with its sales and its margin, split against the menu own averages: stars, horses, puzzles and dogs. Items without a cost get no margin - they are counted and flagged instead."],
-    'sc2.06': ["كل مجموعة إضافات (زي «الجبنة» أو «بدون») ليها اختيارات وكل اختيار بسعره. الكاشير بيشوفها على الصنف اللي مربوط بيها، والربط بيتم من كارت الصنف.", "Every add-on group (like \"cheese\" or \"without\") has choices, each with its own price. The till shows them on the item the group is linked to, and the link is made from the item card."],
-    'sc2.07': ["مقارنة سعر البيع بتكلفة الصنف وبسعر شراء خاماته، والأصناف اللي اتباعت بأكتر من سعر، وبحث في الحركات.", "The sale price against the item cost and against the purchase price of its materials, the items sold at more than one price, and a search through the movements."],
-    'sc2.08': ["تكلفة البيع هي تكلفة الصنف وقت البيع. متوسط سعر الشراء هو متوسط ما اتدفع فعلاً في خامات الصنف خلال الفترة، ولو الصنف ما اتحركتش خاماته يبقى شرطة مش صفر.", "Cost of sale is the item cost at the moment of the sale. Average purchase price is what was actually paid for the item materials over the period, and an item whose materials did not move shows a dash, not a zero."],
-    'sc2.09': ["قائمة الأسعار: اسم، وفرع أو كل الفروع، وقناة أو كل القنوات، وتاريخ تبدأ منه، وسعر لكل صنف. الكاشير بياخد الأخص: فرع وقناة، ثم فرع، ثم قناة، ثم سعر الفرع للصنف، ثم سعر الصنف.", "A price list: a name, a branch or all branches, a channel or all channels, a date it starts from, and a price for each item. The till takes the most specific: branch and channel, then branch, then channel, then the branch price for the item, then the item price."],
-    'sc2.10': ["قائمة الأسعار بتحدد سعر أصناف موجودة. ضيف الأصناف من شاشة «الأصناف والتكاليف» الأول، وبعدها ارجع هنا.", "A price list sets the price of items that already exist. Add the items from the items and costing screen first, then come back here."],
-    'sc2.11': ["الطلب اللي بيرجع بيتخصم من مبيعات اليوم بنفس سعره، وبيحتاج رقم سر مدير زي الإلغاء. البضاعة بترجع للمخزن بس لو حد قال كده بنفسه.", "A returned order is taken off the day sales at its own price, and it needs a manager PIN like a cancellation. The goods go back into stock only if someone says so themselves."],
-    'sc2.12': ["الصنف اللي خلص في فرع بيتوقف هنا: الكاشير مش هيقدر يضيفه لطلب جديد، ويرجع بضغطة لما يتوفر. الطلبات المفتوحة اللي فيه بالفعل بتكمل زي ما هي.", "An item that ran out in a branch is stopped here: the till cannot add it to a new order, and it comes back with one tap when it is available again. Open orders that already have it carry on as they are."],
-    'sc2.13': ["كل فرع بيحدد منطقه: رسم التوصيل والحد الأدنى للطلب والمدة المتوقعة، والمواعيد اللي بياخد فيها أوردرات توصيل. الكاشير بيقرا القوائم دي وقت الأوردر.", "Every branch sets its own zone: the delivery fee, the minimum order, the expected time, and the hours it takes delivery orders. The till reads these lists when the order is taken."],
-    'sc2.14': ["شركات وجهات اتصال، وفرص بمرحلة وقيمة، وأنشطة بميعاد ومسؤول، وعروض سعر بتتحول لأوردر.", "Companies and contacts, opportunities with a stage and a value, activities with a date and an owner, and quotations that turn into orders."],
-    'sc2.15': ["أضف شركة الأول من تبويب الشركات.", "Add a company first, from the companies tab."],
-    'sc2.16': ["العميل بيتعرّف بتليفونه: نفس الرقم ما بيعملش عميل تاني، والاسم بيتكتب مرة واحدة.", "A customer is identified by phone: the same number never makes a second customer, and the name is written once."],
-    'sc2.17': ["لو مفعّلة، ضريبة فاتورة الشراء تدخل في تكلفة المادة (تكلفة الوصول). لو مقفولة، تتحفظ على الفاتورة بس ومش بتدخل التكلفة.", "When it is on, the purchase invoice tax goes into the material cost (landed cost). When it is off, it is kept on the invoice only and does not enter the cost."],
-    'sc2.18': ["المؤسس بيدخل كل حاجة دايمًا. الكاشير بيبيع ويسجل مبيعات، ومراقب التكاليف بيشتغل على المخزون والتكاليف، والباك أوفيس على التقارير والحسابات.", "The founder gets into everything, always. The cashier sells and records sales, the cost controller works on stock and costing, and the back office on reports and accounts."],
-    'sc2.19': ["رقم الكاشير السري مربوط بمستخدم حقيقي، وسجل الحركة بيقول مين عمل الطلب.", "The till PIN is tied to a real user, and the movement log says who took the order."],
-    'sc2.20': ["كل فرع بيحدد منطقه", "Every branch sets its own zone"],
-    'sc2.21': ["اختار فرع", "Pick a branch"],
-    'sc2.22': ["المرتجع بيتم لفرع واحد. اختار الفرع من فوق.", "A return is made for one branch. Pick the branch above."],
-    'sc2.23': ["الإيقاف بيتم لفرع واحد، مش لكل الفروع. اختار الفرع من فوق.", "A stop is set for one branch, not all of them. Pick the branch above."],
-    'sc2.24': ["المناطق والمواعيد بتتحدد لكل فرع. اختار الفرع من فوق.", "Zones and hours are set per branch. Pick the branch above."],
-    'sc2.25': ["المسير بيتكوّن من الموظفين النشطين في الشركة، والفترة بتتحدد من فلتر السنة والشهر فوق.", "A payroll run is built from the active employees in the company, and the period comes from the year and month filter above."],
-    'sc2.26': ["بيانات الموظفين ومسير رواتب شهري لكل شركة: الصافي = الراتب + البدلات − الخصومات.", "Employee records and a monthly payroll run per company: net = salary + allowances - deductions."],
-    'sc2.27': ["لازم كل الشروط تتحقق الأول.", "Every condition has to be met first."],
-    'sc2.28': ["ثابت", "Fixed"],
-    /* the last few labels on the rebuilt screens */
-    'sc3.00': ["علّم «ثابت» على المصروفات اللي بتتحسب في نقطة التعادل. نقطة التعادل بتقراها من هنا.", "Mark \"fixed\" on the expenses that count in the break-even. The break-even is read from here."],
-    'sc3.01': ["هامش حلو وبيتباع — حطه في مكان بارز في المنيو وسيبه زي ما هو", "Good margin and it sells - put it somewhere prominent on the menu and leave it as it is"],
-    'sc3.02': ["بيتباع كتير وهامشه قليل — راجع تكلفته أو ارفع سعره شوية", "Sells a lot on a thin margin - look at its cost or raise the price a little"],
-    'sc3.03': ["هامشه حلو ومش بيتباع — عرّفه للويتر أو حطه في عرض", "Good margin and it does not sell - tell the waiter about it or put it in an offer"],
-    'sc3.04': ["هامش قليل ومش بيتباع — راجع تكلفته أو شيله من المنيو", "Thin margin and it does not sell - look at its cost or take it off the menu"],
-    'sc3.05': ["ألغاز", "Puzzles"],
-    'sc3.06': ["صنف متكلّف", "costed items"],
-    'sc3.07': ["اختار فرع", "Pick a branch"],
-    /* the punch screen and the error page */
-    'sa.00': ["الوقت المسجل هو وقت السيرفر", "The time recorded is the server time"],
-    'sa.01': ["الرابط غير صحيح أو موقوف", "The link is wrong or stopped"],
-    'sa.02': ["تعذر التحميل", "Could not load"],
-    'sa.03': ["الرابط غير صالح", "Invalid link"],
-    'sa.04': ["عربي", "Arabic"],
-    /* the error page shell */
-    'er.00': ["نظام تكاليف المطاعم — نسخة تجريبية", "Restaurant costing system - trial version"],
-    'er.01': ["نسخة تجريبية: البيانات محفوظة على هذا المتصفح، والصلاحيات والقفل للعرض فقط وليست حماية حقيقية.", "Trial version: the data is kept in this browser, and the permissions and the lock are for show only, not real protection."],
-    'er.02': ["مدير", "Manager"],
-    'er.03': ["فتح الكاشير", "Open the till"],
-    'er.04': ["تسجيل مشتريات", "Record a purchase"],
-    'er.05': ["جرد وحركة مخزون", "Count and stock movement"],
-    'er.06': ["مفيش بيانات بعد", "No data yet"],
-    'er.07': ["ابدأ من «الأصناف» و«المواد» و«المشتريات»، أو حمّل البيانات التجريبية من الإعدادات للتدريب.", "Start with items, materials and purchases, or load the demo data from settings to practise."],
-    'er.08': ["وحدة مباعة", "units sold"],
-    'er.09': ["· نظري", "· theoretical"],
-    'er.10': ["فعلي − نظري (0%)", "Actual - theoretical (0%)"],
-    'er.11': ["% فعلي", "Actual %"],
-    'er.12': ["أعلى 5 بالقيمة", "Top 5 by value"],
-    'er.13': ["لا توجد بيانات", "No data"],
-    'er.14': ["فرع", "branch"],
-    'er.15': ["ديسمبر 2026 · كل الشركات · كل الفروع", "December 2026 · all companies · all branches"],
-    'er.16': ["الفرق", "Difference"],
-    'er.17': ["المخزون", "Stock"],
-    'er.18': ["التكلفة", "Cost"],
-    'er.19': ["الهامش", "Margin"],
     'dlv.oneOrder': ['طلب واحد', '1 order'],
     'dlv.nOrders': ['{n} طلب', '{n} orders'],
     'delivery.refusedBody': ['الشاشة دي بتفتح لمين عنده صلاحية الإعدادات. اطلب من المدير يوسّع صلاحياتك.', 'This screen opens for people with the settings permission. Ask an admin to widen your permissions.'],
@@ -2076,22 +1820,6 @@
     [/^من (\S+)$/, 'of $1'],
     [/^خلال (.+)$/, 'over $1'],
     [/^(\d+)\s*طلب$/, '$1 orders'],
-    [/^(\d+)\s*حساب$/, '$1 accounts'],
-    [/^(\d+)\s*كود$/, '$1 codes'],
-    [/^(\d+)\s*فئة$/, '$1 categories'],
-    [/^(\d+)\s*مجموعة$/, '$1 groups'],
-    [/^(\d+)\s*وحدة$/, '$1 units'],
-    [/^(\d+)\s*نشط$/, '$1 active'],
-    [/^(\d+)\s*صنف متكلّف$/, '$1 costed items'],
-    [/^(\d+)\s*خام · (\d+) تحضير$/, '$1 raw - $2 preps'],
-    [/^(\d+)\s*صنف متكلّف$/, '$1 costed items'],
-    [/^نظري\s*([\d.,]+)$/, 'Theoretical $1'],
-    [/^قيمة\s*([\d.,]+)$/, 'Value $1'],
-    [/^يوم\s*(.+)$/, 'Day $1'],
-    [/^(\d+)\s*فرع$/, '$1 branches'],
-    [/^تجربة: باقي (\d+) يوم من (\d+)$/, 'Trial: $1 of $2 days left'],
-
-
     [/^فترة (.+)$/, 'period $1'],
     [/^آخر ٣٠ يوم$/, 'Last 30 days']
   ];
@@ -2213,6 +1941,13 @@
     var n = Number(v);
     if (!isFinite(n)) n = 0;
     return digitize(n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  }
+  /* a bare amount in the currency's own decimals, for line items in a grid
+     where the code is stated once for the screen */
+  function LmoneyNum(v, code) {
+    var i = curInfo(code), n = Number(v);
+    if (!isFinite(n)) n = 0;
+    return digitize(n.toLocaleString('en-US', { minimumFractionDigits: i.d, maximumFractionDigits: i.d }));
   }
   function LmoneyCur(v, code) {
     var i = curInfo(code), n = Number(v);
@@ -2354,15 +2089,32 @@
      and employees are written, and nothing here may touch them. A name that
      happens to be an ordinary Arabic word stays exactly as he typed it. */
   var UI_SEL = 'h1,h2,h3,h4,h5,label,th,button,p,.ptitle,.pdesc,.k,.dk,.ds,.pill,.tag,.chip,.badge,.note,.empty,.hint,.desc,.sub,.sect,.card>h3,.dash-empty,.dash-chip,.dl span,.tab,.chips button,.totals>div>span,.kpi .k,.kpi .s';
+  /* An option whose value is a choice, not a record id: "all", "close", "open".
+     Anything whose value identifies a branch, item or customer is data and is
+     never touched, even if its label happens to be a dictionary word. */
+  var SENTINEL = { all: 1, '': 1, close: 1, open: 1, none: 1, yes: 1, no: 1, day: 1, week: 1, month: 1, period: 1, today: 1, view: 1, edit: 1, read: 1, write: 1, ar: 1, en: 1 };
+  function markOption(o) {
+    if (!o || o.nodeName !== 'OPTION') return;
+    if (!SENTINEL[String(o.value == null ? '' : o.value)]) return;
+    var txt = o.textContent || '';
+    var out = translateText(txt);
+    if (out !== txt) o.textContent = out;
+  }
   function markUi(el) {
     if (!el || el.nodeType !== 1) return;
     if (el.closest && el.closest('[data-i18n-skip]')) return;
-    if (el.closest && el.closest('td,.drow,.dash-list')) return;   // data lives here
+    // a cell that spans columns carries a message, not a record
+    if (el.closest && el.closest('td:not([colspan]),.drow,.dash-list')) return;
     if (el.matches && !el.matches(UI_SEL)) return;
-    var txt = el.textContent || '';
-    if (!txt.trim() || el.children.length) return;
-    var out = translateText(txt);
-    if (out !== txt) el.textContent = out;
+    // only the element's own text, never a child's: a heading keeps its pill, and
+    // a nested name is out of reach even inside a UI element
+    for (var c = el.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType !== 3) continue;
+      var txt = c.nodeValue || '';
+      if (!txt.trim()) continue;
+      var out = translateText(txt);
+      if (out !== txt) c.nodeValue = out;
+    }
   }
   function markNode(root) {
     if (!root || root.nodeType !== 1) return;
@@ -2374,6 +2126,8 @@
     markUi(root);
     var all = root.querySelectorAll(UI_SEL);
     for (var k = 0; k < all.length; k++) markUi(all[k]);
+    markOption(root.nodeName === 'OPTION' ? root : null);
+    root.querySelectorAll('option').forEach(markOption);
   }
   var OBS = null;
   function watchRenders() {
@@ -2448,6 +2202,7 @@
   global.Lnum = num;
   global.Lmoney = Lmoney;
   global.LmoneyCur = LmoneyCur;
+  global.LmoneyNum = LmoneyNum;
   global.Lcur = { code: curCode, info: curInfo, name: curName, tag: curTag, decimals: curDecimals, table: CURRENCIES };
   global.Ldate = date;
   global.LdateShort = dateShort;
