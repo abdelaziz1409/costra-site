@@ -1868,9 +1868,10 @@ function drawB2B() {
         <div style="flex:0 0 auto"><button class="btn" onclick="addContact()">إضافة</button></div>
       </div>
       <div class="sep"></div>
-      ${B2B.acc.length ? `<div class="tw"><table class="tight"><thead><tr><th>الشركة</th><th>تليفون</th><th class="num">جهات اتصال</th><th class="num">فرص مفتوحة</th><th class="num">قيمة الفرص</th></tr></thead><tbody>
+      ${B2B.acc.length ? `<div class="tw"><table class="tight"><thead><tr><th>الشركة</th><th>تليفون</th><th class="num">جهات اتصال</th><th class="num">فرص مفتوحة</th><th class="num">قيمة الفرص</th><th></th></tr></thead><tbody>
         ${B2B.acc.map(a => `<tr><td class="wrapcell">${esc(a.name)}</td><td class="mini">${esc(a.phone || '')}</td>
-          <td class="num">${n0(a.contacts)}</td><td class="num">${n0(a.open_opps)}</td><td class="num">${money2(a.pipeline)}</td></tr>`).join('')}
+          <td class="num">${n0(a.contacts)}</td><td class="num">${n0(a.open_opps)}</td><td class="num">${money2(a.pipeline)}</td>
+          <td class="no-ro"><button class="btn sm ghost" onclick="addContactFor('${a.id}','${esc(a.name).replace(/'/g, '')}')">+ جهة اتصال</button></td></tr>`).join('')}
       </tbody></table></div>` : '<div class="empty">مفيش شركات بعد.</div>'}
     </div>` : ''}`;
 }
@@ -1912,6 +1913,16 @@ async function addQuote() {
     await CostraAPI.api(`/v1/c/${repCompany()}/crm/quotes/${q.id}/lines`, { method: 'POST', body: JSON.stringify({ item_id: itemId, qty }) });
     toast('اتعمل عرض السعر'); loadB2B();
   } catch (e) { toast(arErr(e, 'تعذر إنشاء العرض')); }
+}
+async function addContactFor(accountId, accountName) {
+  const name = (window.prompt('اسم المسؤول في ' + (accountName || 'الشركة')) || '').trim();
+  if (!name) return;
+  const role = (window.prompt('الدور؟ (مشتريات / مدير / غير ذلك)') || '').trim();
+  const phone = (window.prompt('التليفون؟') || '').trim();
+  try {
+    await CostraAPI.api(`/v1/c/${repCompany()}/crm/contacts`, { method: 'POST', body: JSON.stringify({ account_id: accountId, name, role: role || null, phone: phone || null }) });
+    toast('اتضافت جهة الاتصال'); loadB2B();
+  } catch (e) { toast(arErr(e, 'تعذر إضافة جهة الاتصال')); }
 }
 async function addContact() {
   const account_id = ($('#ctAcc') || {}).value;
@@ -7025,7 +7036,19 @@ function drawCrmCustomers() {
     </div>
     <div class="card">
       <h3>العملاء <span class="pill">${CUST.list.length}</span></h3>
-      ${CUST.list.length ? `<div class="tw"><table class="tight"><thead><tr><th>العميل</th><th class="num">زيارات</th><th>آخر زيارة</th><th class="num">إجمالي</th><th class="num">متوسط الفاتورة</th><th>التصنيف</th></tr></thead><tbody>
+      ${CUST.list.length && window.innerWidth <= 560 ? `<div class="clist">
+        ${CUST.list.map(c => `<div onclick="openCustomer('${c.id}')" style="border:1px solid var(--line,#e5e5e5);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+            <b>${esc(c.name || '—')}</b><span class="badge">${esc(CUST_SEG[c.segment] || '')}</span></div>
+          <div class="mini">${esc(c.phone || '')}</div>
+          <div style="display:flex;gap:12px;margin-top:6px;flex-wrap:wrap" class="mini">
+            <span>${n0(c.visits)} زيارة</span>
+            <span>${money2(c.spend)}</span>
+            <span>${c.visits ? money2(c.avg_basket) + ' متوسط' : '—'}</span>
+            <span>${c.last_visit ? fmtDate(c.last_visit) : '—'}</span>
+          </div></div>`).join('')}
+      </div>` : ''}
+      ${CUST.list.length && window.innerWidth > 560 ? `<div class="tw"><table class="tight"><thead><tr><th>العميل</th><th class="num">زيارات</th><th>آخر زيارة</th><th class="num">إجمالي</th><th class="num">متوسط الفاتورة</th><th>التصنيف</th></tr></thead><tbody>
         ${CUST.list.map(c => `<tr onclick="openCustomer('${c.id}')" style="cursor:pointer">
           <td class="wrapcell">${esc(c.name || '—')}<div class="mini">${esc(c.phone || '')}</div></td>
           <td class="num">${n0(c.visits)}</td>
@@ -7033,7 +7056,7 @@ function drawCrmCustomers() {
           <td class="num">${money2(c.spend)}</td>
           <td class="num">${c.visits ? money2(c.avg_basket) : '—'}</td>
           <td><span class="badge">${esc(CUST_SEG[c.segment] || c.segment || '')}</span></td></tr>`).join('')}
-      </tbody></table></div>` : '<div class="empty">مفيش عملاء مطابقين.</div>'}
+      </tbody></table></div>` : (CUST.list.length ? '' : '<div class="empty">مفيش عملاء مطابقين.</div>')}
     </div>
     <div id="custProfile"></div>`;
 }
