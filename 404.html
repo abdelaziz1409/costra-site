@@ -1226,11 +1226,12 @@ function drawB2B() {
     </div>
     <div class="card"><h3>عروض الأسعار</h3>
       ${B2B.quotes.length ? `<div class="tw"><table class="tight"><thead><tr><th>العرض</th><th>الشركة</th><th>التاريخ</th><th class="num">القيمة</th><th>الحالة</th><th></th></tr></thead><tbody>
-        ${B2B.quotes.map(q => `<tr><td class="mini">${esc(q.doc_no || '')}</td><td class="mini">${esc(q.account_name || '')}</td>
+        ${B2B.quotes.map(q => `<tr onclick="openQuote('${q.id}')" style="cursor:pointer"><td class="mini">${esc(q.doc_no || '')}</td><td class="mini">${esc(q.account_name || '')}</td>
           <td class="mini">${fmtDate(q.quote_date)}</td><td class="num">${money2(q.total)}</td>
           <td><span class="badge ${q.status === 'ordered' ? 'good' : ''}">${esc(quoteStatusLabel(q.status))}</span></td>
           <td class="no-ro">${q.order_id ? `<span class="mini">أوردر #${esc(q.order_id.slice(0, 6))}</span>` : `<button class="btn sm ghost" onclick="quoteToOrder('${q.id}')">حوّل لأوردر</button>`}</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="empty">مفيش عروض أسعار بعد.</div>'}
+      <div id="quoteDetail"></div>
     </div>` : ''}
     ${B2B.tab === 'accs' ? `
     <div class="card"><h3>الشركات</h3>
@@ -1262,6 +1263,23 @@ async function addB2BAccount() {
     await CostraAPI.api(`/v1/c/${repCompany()}/crm/accounts`, { method: 'POST', body: JSON.stringify({ name, phone: (($('#b2bPhone') || {}).value || '').trim() || null }) });
     toast('اتضافت الشركة'); loadB2B();
   } catch (e) { toast(arErr(e, 'تعذر إضافة الشركة')); }
+}
+async function openQuote(id) {
+  const box = $('#quoteDetail'); if (!box) return;
+  box.innerHTML = '<div class="muted" style="margin-top:8px">بنجهب العرض…</div>';
+  try {
+    const d = await CostraAPI.api(`/v1/c/${repCompany()}/crm/quotes/${id}`);
+    const q = d.quote || {}, lines = d.lines || [];
+    const total = lines.reduce((s, l) => s + Number(l.amount || 0), 0);
+    box.innerHTML = `<div class="sep"></div>
+      <h3>${esc(q.doc_no || '')} <span class="badge">${esc(quoteStatusLabel(q.status))}</span></h3>
+      <div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">القيمة</th></tr></thead><tbody>
+        ${lines.map(l => `<tr><td class="wrapcell">${esc(l.item_name || l.description || '')}</td>
+          <td class="num">${n0(l.qty)}</td><td class="num">${money2(l.unit_price)}</td><td class="num">${money2(l.amount)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">مفيش بنود</td></tr>'}
+        <tr><td colspan="3"><b>الإجمالي</b></td><td class="num"><b>${money2(total)}</b></td></tr>
+      </tbody></table></div>
+      <div class="mini" style="margin-top:6px">صالح لحد ${q.valid_until ? fmtDate(q.valid_until) : '—'}</div>`;
+  } catch (e) { box.innerHTML = `<div class="card">${errBox(arErr(e, 'تعذر تحميل العرض'), 'openQuote()')}</div>`; }
 }
 async function addQuote() {
   const account_id = ($('#qAcc') || {}).value;
