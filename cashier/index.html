@@ -1762,6 +1762,8 @@ async function loadB2B() {
   } catch (e) { B2B.err = arErr(e, 'تعذر تحميل بيانات الشركات'); }
   drawB2B();
 }
+const QUOTE_STATUS = { draft: 'مسودة', sent: 'متبعت', accepted: 'مقبول', rejected: 'مرفوض', ordered: 'بقى أوردر' };
+function quoteStatusLabel(k) { return QUOTE_STATUS[k] || k || ''; }
 const B2B_STAGE = { lead: 'عميل محتمل', qualified: 'مؤهل', quoted: 'اتعمله عرض', won: 'مكسب', lost: 'خسارة' };
 function drawB2B() {
   const body = $('#b2bBody'); if (!body) return;
@@ -1832,7 +1834,7 @@ function drawB2B() {
       ${B2B.quotes.length ? `<div class="tw"><table class="tight"><thead><tr><th>العرض</th><th>الشركة</th><th>التاريخ</th><th class="num">القيمة</th><th>الحالة</th><th></th></tr></thead><tbody>
         ${B2B.quotes.map(q => `<tr><td class="mini">${esc(q.doc_no || '')}</td><td class="mini">${esc(q.account_name || '')}</td>
           <td class="mini">${fmtDate(q.quote_date)}</td><td class="num">${money2(q.total)}</td>
-          <td><span class="badge ${q.status === 'ordered' ? 'good' : ''}">${esc(q.status)}</span></td>
+          <td><span class="badge ${q.status === 'ordered' ? 'good' : ''}">${esc(quoteStatusLabel(q.status))}</span></td>
           <td class="no-ro">${q.order_id ? `<span class="mini">أوردر #${esc(q.order_id.slice(0, 6))}</span>` : `<button class="btn sm ghost" onclick="quoteToOrder('${q.id}')">حوّل لأوردر</button>`}</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="empty">مفيش عروض أسعار بعد.</div>'}
     </div>` : ''}
