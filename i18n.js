@@ -235,6 +235,7 @@
     'drawer.salesImport': ['استيراد مبيعات', 'Sales import'],
     'drawer.salesReports': ['تقارير المبيعات', 'Sales reports'],
     'drawer.moreReports': ['تقارير إضافية', 'More reports'],
+    'drawer.b2b': ['عملاء الشركات (B2B)', 'B2B'],
     'drawer.stock': ['المخزون', 'Stock'],
     'drawer.stockMoves': ['حركات المخزون', 'Stock movements'],
     'drawer.purchases': ['المشتريات', 'Purchases'],

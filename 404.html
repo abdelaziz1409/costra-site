@@ -1128,6 +1128,111 @@ function drawMoreReports() {
       <div class="note" style="margin-top:8px">البحث بيغطي المبيعات والمشتريات والقيود. القيمة في القيد هي إجمالي المدين.</div></div>`;
   }
 }
+const B2B = { tab: 'pipe', acc: [], opps: [], acts: [], quotes: [], err: '', newAcc: false };
+function renderCrmB2B() {
+  const el = $('#page-crmb2b'); if (!el) return;
+  el.innerHTML = `<h2 class="ptitle">عملاء الشركات (B2B)</h2>
+    <p class="pdesc">شركات وجهات اتصال، وفرص بمرحلة وقيمة، وأنشطة بميعاد ومسؤول، وعروض سعر بتتحول لأوردر.</p>
+    <div id="b2bBody"><div class="card muted">بنجهز البيانات…</div></div>`;
+  loadB2B();
+}
+async function loadB2B() {
+  const body = $('#b2bBody'); if (!body) return;
+  const co = repCompany();
+  if (!window.CostraAPI || !CostraAPI.isLoggedIn || !CostraAPI.isLoggedIn()) {
+    body.innerHTML = `<div class="card"><h3>السيرفر مش متصل</h3><div class="note">سجّل الدخول الأول.</div></div>`;
+    return;
+  }
+  try {
+    const [a, o, v, q] = await Promise.all([
+      CostraAPI.api(`/v1/c/${co}/crm/accounts`),
+      CostraAPI.api(`/v1/c/${co}/crm/opportunities`),
+      CostraAPI.api(`/v1/c/${co}/crm/activities?open=open`),
+      CostraAPI.api(`/v1/c/${co}/crm/quotes`),
+    ]);
+    B2B.acc = a.accounts || []; B2B.opps = o.opportunities || [];
+    B2B.acts = v.activities || []; B2B.quotes = q.quotes || []; B2B.err = '';
+  } catch (e) { B2B.err = arErr(e, 'تعذر تحميل بيانات الشركات'); }
+  drawB2B();
+}
+const B2B_STAGE = { lead: 'عميل محتمل', qualified: 'مؤهل', quoted: 'اتعمله عرض', won: 'مكسب', lost: 'خسارة' };
+function drawB2B() {
+  const body = $('#b2bBody'); if (!body) return;
+  if (B2B.err) { body.innerHTML = `<div class="card">${errBox(B2B.err, 'renderCrmB2B()')}</div>`; return; }
+  const tabs = [['pipe', 'الفرص'], ['acts', 'الأنشطة'], ['quotes', 'عروض الأسعار'], ['accs', 'الشركات']];
+  const pipeValue = B2B.opps.filter(o => o.stage !== 'won' && o.stage !== 'lost').reduce((s, o) => s + Number(o.value || 0), 0);
+  body.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="k">شركات</div><div class="v">${n0(B2B.acc.length)}</div></div>
+      <div class="kpi"><div class="k">فرص مفتوحة</div><div class="v">${n0(B2B.opps.filter(o => o.stage !== 'won' && o.stage !== 'lost').length)}</div></div>
+      <div class="kpi"><div class="k">قيمة الفرص</div><div class="v">${money2(pipeValue)}</div></div>
+      <div class="kpi"><div class="k">أنشطة مفتوحة</div><div class="v">${n0(B2B.acts.filter(a => !a.done).length)}</div></div>
+    </div>
+    <div class="card"><div class="chips">
+      ${tabs.map(([k, l]) => `<button class="${B2B.tab === k ? 'on' : ''}" onclick="B2B.tab='${k}'; drawB2B()">${l}</button>`).join('')}
+    </div></div>
+    ${B2B.tab === 'pipe' ? `
+    <div class="card"><h3>الفرص</h3>
+      ${B2B.opps.length ? `<div class="tw"><table class="tight"><thead><tr><th>الفرصة</th><th>الشركة</th><th>المرحلة</th><th class="num">القيمة</th><th>الأنشطة</th><th>الإغلاق المتوقع</th></tr></thead><tbody>
+        ${B2B.opps.map(o => `<tr><td class="wrapcell">${esc(o.title)}</td><td class="mini">${esc(o.account_name || '')}</td>
+          <td><select onchange="setStage('${o.id}', this.value)">${Object.keys(B2B_STAGE).map(s => `<option value="${s}" ${o.stage === s ? 'selected' : ''}>${B2B_STAGE[s]}</option>`).join('')}</select></td>
+          <td class="num">${money2(o.value)}</td>
+          <td class="mini">${n0(o.open_activities)} مفتوح${o.next_activity ? ' · ' + fmtDate(o.next_activity) : ''}</td>
+          <td class="mini">${o.expected_close ? fmtDate(o.expected_close) : '—'}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">مفيش فرص بعد.</div>'}
+    </div>` : ''}
+    ${B2B.tab === 'acts' ? `
+    <div class="card"><h3>الأنشطة المفتوحة</h3>
+      ${B2B.acts.length ? `<div class="tw"><table class="tight"><thead><tr><th>النشاط</th><th>الشركة</th><th>النوع</th><th>الميعاد</th><th>المسؤول</th><th></th></tr></thead><tbody>
+        ${B2B.acts.map(a => `<tr><td class="wrapcell">${esc(a.subject)}${a.opportunity_title ? `<div class="mini">${esc(a.opportunity_title)}</div>` : ''}</td>
+          <td class="mini">${esc(a.account_name || '')}</td><td class="mini">${esc(a.kind || '')}</td>
+          <td class="mini">${a.due_date ? fmtDate(a.due_date) : '—'}</td><td class="mini">${esc(a.owner_name || '—')}</td>
+          <td class="no-ro"><button class="btn sm ghost" onclick="doneActivity('${a.id}')">تم</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">مفيش أنشطة مفتوحة.</div>'}
+    </div>` : ''}
+    ${B2B.tab === 'quotes' ? `
+    <div class="card"><h3>عروض الأسعار</h3>
+      ${B2B.quotes.length ? `<div class="tw"><table class="tight"><thead><tr><th>العرض</th><th>الشركة</th><th>التاريخ</th><th class="num">القيمة</th><th>الحالة</th><th></th></tr></thead><tbody>
+        ${B2B.quotes.map(q => `<tr><td class="mini">${esc(q.doc_no || '')}</td><td class="mini">${esc(q.account_name || '')}</td>
+          <td class="mini">${fmtDate(q.quote_date)}</td><td class="num">${money2(q.total)}</td>
+          <td><span class="badge ${q.status === 'ordered' ? 'good' : ''}">${esc(q.status)}</span></td>
+          <td class="no-ro">${q.order_id ? `<span class="mini">أوردر #${esc(q.order_id.slice(0, 6))}</span>` : `<button class="btn sm ghost" onclick="quoteToOrder('${q.id}')">حوّل لأوردر</button>`}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">مفيش عروض أسعار بعد.</div>'}
+    </div>` : ''}
+    ${B2B.tab === 'accs' ? `
+    <div class="card"><h3>الشركات</h3>
+      <div class="row">
+        <div><label>اسم الشركة</label><input id="b2bName" placeholder="اسم الشركة"></div>
+        <div><label>تليفون</label><input id="b2bPhone" inputmode="tel" placeholder="02xxxxxxxx"></div>
+        <div style="flex:0 0 auto"><button class="btn" onclick="addB2BAccount()">إضافة</button></div>
+      </div>
+      <div class="sep"></div>
+      ${B2B.acc.length ? `<div class="tw"><table class="tight"><thead><tr><th>الشركة</th><th>تليفون</th><th class="num">جهات اتصال</th><th class="num">فرص مفتوحة</th><th class="num">قيمة الفرص</th></tr></thead><tbody>
+        ${B2B.acc.map(a => `<tr><td class="wrapcell">${esc(a.name)}</td><td class="mini">${esc(a.phone || '')}</td>
+          <td class="num">${n0(a.contacts)}</td><td class="num">${n0(a.open_opps)}</td><td class="num">${money2(a.pipeline)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">مفيش شركات بعد.</div>'}
+    </div>` : ''}`;
+}
+async function addB2BAccount() {
+  const name = (($('#b2bName') || {}).value || '').trim();
+  if (!name) return toast('اكتب اسم الشركة');
+  try {
+    await CostraAPI.api(`/v1/c/${repCompany()}/crm/accounts`, { method: 'POST', body: JSON.stringify({ name, phone: (($('#b2bPhone') || {}).value || '').trim() || null }) });
+    toast('اتضافت الشركة'); loadB2B();
+  } catch (e) { toast(arErr(e, 'تعذر إضافة الشركة')); }
+}
+async function setStage(id, stage) {
+  try { await CostraAPI.api(`/v1/c/${repCompany()}/crm/opportunities/${id}`, { method: 'PATCH', body: JSON.stringify({ stage }) }); toast('اتغيرت المرحلة'); loadB2B(); }
+  catch (e) { toast(arErr(e, 'تعذر تغيير المرحلة')); }
+}
+async function doneActivity(id) {
+  try { await CostraAPI.api(`/v1/c/${repCompany()}/crm/activities/${id}`, { method: 'PATCH', body: JSON.stringify({ done: true }) }); toast('اتقفل النشاط'); loadB2B(); }
+  catch (e) { toast(arErr(e, 'تعذر إغلاق النشاط')); }
+}
+async function quoteToOrder(id) {
+  try { const r = await CostraAPI.api(`/v1/c/${repCompany()}/crm/quotes/${id}/order`, { method: 'POST', body: '{}' }); toast('اتحول لأوردر'); loadB2B(); }
+  catch (e) { toast(arErr(e, 'تعذر التحويل')); }
+}
 function renderPage() {
   document.body.classList.toggle('ro', !canEdit());
   const map = {
