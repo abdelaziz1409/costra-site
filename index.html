@@ -3565,6 +3565,23 @@ function renderModuleChooser() {
   renderBrand();
 }
 function openModule(mid) {
+  // On the server the session carries the permissions and there is no legacy
+  // user select to read, so the module gate below would refuse every call with
+  // "pick a user". The page switch itself still enforces pageAllowed().
+  if (serverMode && serverMode()) {
+    MODE = mid === 'pos' ? 'pos' : 'backoffice';
+    document.body.classList.toggle('pos-mode', mid === 'pos');
+    if (mid === 'pos') {
+      window.__tillMounted = null;
+      const pv0 = document.getElementById('page-pos');
+      if (pv0) pv0.innerHTML = '';
+    }
+    UI.module = mid;
+    hideSplash();
+    setPage(firstPageOfModule(mid) || 'dashboard');
+    return;
+  }
+
   if (mid === 'founder') {
     const u0 = DB.users.find(x => x.id === ($('#loginUser') ? $('#loginUser').value : DB.currentUserId));
     if (!u0 || !u0.founder) return toast('لوحة المؤسس للمؤسس فقط');
