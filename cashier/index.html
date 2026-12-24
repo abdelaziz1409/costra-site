@@ -469,6 +469,12 @@ html[dir="ltr"] input[inputmode="decimal"],html[dir="ltr"] input[inputmode="nume
    last person's name and screens are not sitting behind it */
 body.auth-locked>*:not(#loginCard){display:none!important}
 </style>
+<style id="ltr-selects">
+html[dir="ltr"] #cType{min-width:215px}
+/* label and number sit at the two ends of the row in both directions:
+   the direction decides which side each one lands on, not whether there is a gap */
+.totals>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+</style>
 </head>
 <body>
 <div class="splash" id="splash">

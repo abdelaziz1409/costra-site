@@ -475,6 +475,15 @@ body.auth-locked>*:not(#loginCard){display:none!important}
 .plt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px}
 .plmeta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#5a6b7b}
 .plmeta>span{white-space:nowrap}.scope-banner{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(224,179,74,.12);border:1px solid rgba(224,179,74,.45);color:#0b1b2b;font-size:13px}.scope-banner b{font-weight:700}</style>
+<style id="ltr-selects">
+/* In English some select labels are longer than the field: the control takes the
+   width it needs instead of clipping the label. Scoped to LTR so the Arabic
+   layout, which never clipped, does not move by a pixel. */
+html[dir="ltr"] #cType{min-width:215px}
+/* label and number sit at the two ends of the row in both directions:
+   the direction decides which side each one lands on, not whether there is a gap */
+.totals>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+</style>
 </head>
 <body>
 <div class="splash" id="splash">
@@ -603,6 +612,7 @@ const sgn0 = v => bdi((v > 0 ? '+' : '') + f0(v));
 const moneyCode = bid => { const b = (DB && DB.branches || []).find(x => x.id === bid); return (b && b.currency) || (DB && DB.settings && DB.settings.currency) || 'EGP'; };
 const curOf = bid => (window.Lcur ? Lcur.code(moneyCode(bid)) : 'EGP');
 const curName = bid => (window.Lcur ? Lcur.name(curOf(bid)) : '');
+const curTag = bid => (window.Lcur ? Lcur.tag(curOf(bid)) : 'EGP');
 const money = (v, code) => bdi(LmoneyCur(v, code || curOf()));
 const pct = v => bdi(f1(v) + '%');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1795,7 +1805,7 @@ function drawB2B() {
     <div class="kpis">
       <div class="kpi"><div class="k">شركات</div><div class="v">${n0(B2B.acc.length)}</div></div>
       <div class="kpi"><div class="k">فرص مفتوحة</div><div class="v">${n0(B2B.opps.filter(o => o.stage !== 'won' && o.stage !== 'lost').length)}</div></div>
-      <div class="kpi"><div class="k">قيمة الفرص</div><div class="v">${money2(pipeValue)}</div></div>
+      <div class="kpi"><div class="k">قيمة الفرص</div><div class="v">${money2(pipeValue)}</div><div class="s">${curTag()}</div></div>
       <div class="kpi"><div class="k">أنشطة مفتوحة</div><div class="v">${n0(B2B.acts.filter(a => !a.done).length)}</div></div>
     </div>
     <div class="card"><div class="chips">
@@ -1813,7 +1823,7 @@ function drawB2B() {
       ${B2B.acc.length ? '' : '<div class="mini" style="margin-top:8px">أضف شركة الأول من تبويب الشركات.</div>'}
     </div>
     <div class="card"><h3>الفرص</h3>
-      ${B2B.opps.length ? `<div class="tw"><table class="tight"><thead><tr><th>الفرصة</th><th>الشركة</th><th>المرحلة</th><th class="num">القيمة</th><th>الأنشطة</th><th>الإغلاق المتوقع</th></tr></thead><tbody>
+      ${B2B.opps.length ? `<div class="tw"><table class="tight"><thead><tr><th>الفرصة</th><th>الشركة</th><th>المرحلة</th><th class="num">القيمة (${curTag()})</th><th>الأنشطة</th><th>الإغلاق المتوقع</th></tr></thead><tbody>
         ${B2B.opps.map(o => `<tr><td class="wrapcell">${esc(o.title)}</td><td class="mini">${esc(o.account_name || '')}</td>
           <td><select onchange="setStage('${o.id}', this.value)">${Object.keys(B2B_STAGE).map(s => `<option value="${s}" ${o.stage === s ? 'selected' : ''}>${B2B_STAGE[s]}</option>`).join('')}</select></td>
           <td class="num">${money2(o.value)}</td>
@@ -7987,6 +7997,7 @@ function drawMenuEngineering() {
       </div>
       ${scopeNote(d)}
     </div>
+    <div class="mini" style="margin:0 0 6px">${t('money.allIn')} ${esc(curName())} (${curOf()})</div>
     <div class="kpis">
       <div class="kpi"><div class="k">إجمالي الهامش</div><div class="v">${money2(t.contribution)}</div><div class="s">${n0(t.items)} صنف متكلّف</div></div>
       <div class="kpi"><div class="k">مبيعات الفترة</div><div class="v">${money2(t.sales)}</div><div class="s">صافي بدون ضريبة</div></div>
@@ -8130,7 +8141,7 @@ function renderItemsServer() {
     $('#costBody').innerHTML = `
       ${COST.error ? `<div class="card">${errBox(COST.error, 'renderStockServer()')}</div>` : ''}
       <div class="card">
-        <h3>الأصناف <span class="pill">${items.length}</span> <span class="pill">المستهدف ${target ? target.toFixed(0) + '%' : '—'}</span></h3>
+        <h3>الأصناف <span class="pill">${items.length}</span> <span class="pill">${t('rep.target')} ${target ? target.toFixed(0) + '%' : '—'}</span></h3>
         ${items.length ? `<div class="tw"><table class="tight"><thead><tr><th>الصنف</th><th class="num">السعر</th><th class="num">التكلفة</th><th class="num">% التكلفة</th><th class="num">الهامش</th><th></th></tr></thead><tbody>
           ${items.map(i => `<tr>
             <td class="wrap"><div style="display:flex;align-items:center;gap:8px">
@@ -8681,14 +8692,15 @@ function renderReportsServer() {
     const s = (REP.summary || {}).summary || {};
     const v = REP.variance || { materials: [], items: [] };
     const frozen = (REP.summary || {}).frozen;
-    const target = Number(s.target_food_cost || 0);
+    const target = Number(s.target_food_cost || (DB.settings && DB.settings.targetFoodCost) || 0);
     const fc = Number(s.food_cost_pct || 0);
     $('#repBody').innerHTML = `
       ${REP.error ? `<div class="card"><div class="note">${esc(REP.error)}</div></div>` : ''}
       <div class="card">
         <div class="row">
           <div><label>الفترة</label><select onchange="REP.period=this.value; renderReportsServer()">
-            ${REP.periods.map(p => `<option value="${esc(p.id || p.key)}" ${REP.period === (p.id || p.key) ? 'selected' : ''}>${esc(p.name || p.key)} ${p.status === 'closed' ? '· مقفولة' : ''}</option>`).join('')}
+            ${REP.periods.length ? REP.periods.map(p => `<option value="${esc(p.id || p.key)}" ${REP.period === (p.id || p.key) ? 'selected' : ''}>${esc(p.name || p.key)} ${p.status === 'closed' ? '· مقفولة' : ''}</option>`).join('')
+              : `<option value="">${esc(REP.period || t('rep.noPeriods'))}</option>`}
           </select></div>
           <div><label>الفرع</label><select onchange="REP.branch=this.value; renderReportsServer()">
             ${UI.branch === 'all' ? `<option value="all" ${repBranch() === 'all' ? 'selected' : ''}>كل الفروع</option>` : ''}
@@ -8698,14 +8710,15 @@ function renderReportsServer() {
         ${frozen ? `<div class="note" style="margin-top:8px">أرقام مجمّدة: الفترة مقفولة، والتقرير بيقرأ من لقطة وقت التقفيل.</div>` : ''}
         ${scopeNote(REP.summary)}
       </div>
+      <div class="mini" style="margin:0 0 6px">${t('money.allIn')} ${esc(curName())} (${curOf()})</div>
       <div class="kpis">
         <div class="kpi"><div class="k">صافي المبيعات</div><div class="v">${money2(s.sales_value)}</div><div class="s">${esc(s.units || 0)} وحدة</div></div>
-        <div class="kpi ${target && fc > target ? 'warn' : ''}"><div class="k">نسبة التكلفة</div><div class="v">${fc.toFixed(1)}%</div><div class="s">المستهدف ${target ? target.toFixed(0) + '%' : '—'}</div></div>
+        <div class="kpi ${target && fc > target ? 'warn' : ''}"><div class="k">نسبة التكلفة</div><div class="v">${fc.toFixed(1)}%</div><div class="s">${t('rep.target')} ${target ? target.toFixed(0) + '%' : '—'}</div></div>
         <div class="kpi"><div class="k">تكلفة المبيعات</div><div class="v">${money2(s.actual_cost)}</div><div class="s">نظري ${money2(s.ideal_cost)}</div></div>
         <div class="kpi ${Number(s.variance_value) > 0 ? 'bad' : 'good'}"><div class="k">انحراف</div><div class="v">${money2(s.variance_value)}</div><div class="s">فعلي − نظري</div></div>
       </div>
       <div class="card">
-        <h3>أرقام الفترة</h3>
+        <h3>أرقام الفترة <span class="mini">${curTag()}</span></h3>
         <div class="totals">
           <div><span>المشتريات (بدون ضريبة)</span><b>${money2(s.purchases_net)}</b></div>
           <div><span>ضريبة المشتريات</span><b>${money2(s.purchases_tax)}</b></div>
@@ -8719,7 +8732,7 @@ function renderReportsServer() {
       </div>
       <div class="card">
         <h3>انحراف المواد <span class="pill">${(v.materials || []).length}</span></h3>
-        ${(v.materials || []).length ? `<div class="tw"><table class="tight"><thead><tr><th>المادة</th><th class="num">نظري</th><th class="num">فعلي</th><th class="num">الفرق</th><th class="num">%</th><th class="num">القيمة</th></tr></thead><tbody>
+        ${(v.materials || []).length ? `<div class="tw"><table class="tight"><thead><tr><th>المادة</th><th class="num">نظري</th><th class="num">فعلي</th><th class="num">الفرق</th><th class="num">%</th><th class="num">القيمة (${curTag()})</th></tr></thead><tbody>
           ${v.materials.map(m => `<tr><td>${esc(m.name)}<div class="mini">${esc(m.unit)}</div></td>
             <td class="num">${Number(m.qty_theoretical)}</td><td class="num">${Number(m.qty_actual)}</td>
             <td class="num ${Number(m.qty_variance) > 0 ? 'neg' : 'pos'}">${Number(m.qty_variance)}</td>

@@ -67,7 +67,12 @@ h1{font-size:17px;margin:0 0 4px}
   const TOKEN_KEY = 'costra_driver_token';
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const money = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  /* money goes through the same formatter as the rest of the app; the driver's
+     page carries no branch setting of its own, so it uses the currency the
+     server sends with the sheet and falls back to the company currency. */
+  const CUR = () => (window.Lcur ? Lcur.code((S.data && S.data.currency) || 'EGP') : 'EGP');
+  const money = (n) => (window.LmoneyCur ? '\u2068' + LmoneyCur(n, CUR()) + '\u2069'
+    : (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const time = (iso) => iso ? new Date(iso).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
 
   const S = { pin: '', busy: false, data: null, err: '', sheet: null };
@@ -178,7 +183,7 @@ h1{font-size:17px;margin:0 0 4px}
       <div data-stop="1" style="width:100%;max-width:520px;margin:0 auto;background:var(--navy2);border-radius:18px 18px 0 0;padding:18px">
         <h2 style="margin:0 0 6px">تسليم طلب #${esc(o.order_no)}</h2>
         <div class="muted">المطلوب تحصيله ${money(o.total)}</div>
-        <input id="collected" inputmode="decimal" value="${money(o.total)}" style="width:100%;margin-top:10px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#0b1b2b;font:inherit;font-size:17px;text-align:center">
+        <input id="collected" inputmode="decimal" value="${Lmoney(o.total)}" style="width:100%;margin-top:10px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#0b1b2b;font:inherit;font-size:17px;text-align:center">
         <div class="actions">
           <button class="btn" data-close="1">إلغاء</button>
           <button class="btn primary" data-confirm="${esc(o.id)}">تم التسليم</button>

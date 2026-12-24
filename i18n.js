@@ -73,6 +73,9 @@
     'setup.pickBranch': ['{company} — أنهي فرع؟', '{company} — which branch?'],
     'setup.pickBranchSub': ['الشاشة دي هتفتح على الفرع ده على طول.', 'This screen opens on that branch from now on.'],
     'setup.back': ['رجوع', 'Back'],
+    'money.allIn': ['كل الأرقام بـ', 'All amounts in'],
+    'rep.noPeriods': ['مفيش فترات', 'No periods'],
+    'rep.target': ['المستهدف', 'Target'],
     'set.currency': ['العملة', 'Currency'],
     'set.currencyHint': ['العملة اللي الفرع بيتعامل بيها. الأرقام بتتنسّق على كسورها، والرمز بيتحط حسب اللغة.',
       'The currency this branch works in. Amounts are formatted with its own decimals, and the symbol is placed per language.'],
@@ -2188,6 +2191,9 @@
   function curDecimals(c) { return curInfo(c).d; }
   /* the reader's name for a currency, disambiguated by country */
   function curName(c) { var i = curInfo(c); return LANG === 'ar' ? i.ar : i.en; }
+  /* the short tag for a column header or a card title: the Arabic symbol in
+     Arabic, the ISO code in English, same rule as the amounts themselves */
+  function curTag(c) { var i = curInfo(c); return LANG === 'ar' ? i.sym : curCode(c); }
   /* Lmoney(v) stays the plain two-decimal number formatter it always was, so the
      hundreds of table cells that call it keep their output exactly.
      LmoneyCur(v, code) is the only place that decides currency digits, grouping
@@ -2377,7 +2383,7 @@
   global.Lnum = num;
   global.Lmoney = Lmoney;
   global.LmoneyCur = LmoneyCur;
-  global.Lcur = { code: curCode, info: curInfo, name: curName, decimals: curDecimals, table: CURRENCIES };
+  global.Lcur = { code: curCode, info: curInfo, name: curName, tag: curTag, decimals: curDecimals, table: CURRENCIES };
   global.Ldate = date;
   global.LdateShort = dateShort;
   global.Lmonths = months;
