@@ -1172,6 +1172,16 @@ function drawB2B() {
       ${tabs.map(([k, l]) => `<button class="${B2B.tab === k ? 'on' : ''}" onclick="B2B.tab='${k}'; drawB2B()">${l}</button>`).join('')}
     </div></div>
     ${B2B.tab === 'pipe' ? `
+    <div class="card"><h3>فرصة جديدة</h3>
+      <div class="row">
+        <div><label>الشركة</label><select id="opAcc">${B2B.acc.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
+        <div><label>الفرصة</label><input id="opTitle" placeholder="مثال: كاترينج 200 فرد"></div>
+        <div><label>القيمة</label><input id="opValue" type="number" min="0" step="100" value="0"></div>
+        <div><label>المرحلة</label><select id="opStage">${Object.keys(B2B_STAGE).map(k => `<option value="${k}">${B2B_STAGE[k]}</option>`).join('')}</select></div>
+        <div style="flex:0 0 auto"><button class="btn" onclick="addOpp()">إضافة</button></div>
+      </div>
+      ${B2B.acc.length ? '' : '<div class="mini" style="margin-top:8px">أضف شركة الأول من تبويب الشركات.</div>'}
+    </div>
     <div class="card"><h3>الفرص</h3>
       ${B2B.opps.length ? `<div class="tw"><table class="tight"><thead><tr><th>الفرصة</th><th>الشركة</th><th>المرحلة</th><th class="num">القيمة</th><th>الأنشطة</th><th>الإغلاق المتوقع</th></tr></thead><tbody>
         ${B2B.opps.map(o => `<tr><td class="wrapcell">${esc(o.title)}</td><td class="mini">${esc(o.account_name || '')}</td>
@@ -1182,6 +1192,16 @@ function drawB2B() {
       </tbody></table></div>` : '<div class="empty">مفيش فرص بعد.</div>'}
     </div>` : ''}
     ${B2B.tab === 'acts' ? `
+    <div class="card"><h3>نشاط جديد</h3>
+      <div class="row">
+        <div><label>الشركة</label><select id="acAcc"><option value="">— بدون —</option>${B2B.acc.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
+        <div><label>الفرصة</label><select id="acOpp"><option value="">— بدون —</option>${B2B.opps.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select></div>
+        <div><label>النوع</label><select id="acKind">${[['call','مكالمة'],['visit','زيارة'],['email','إيميل'],['meeting','اجتماع'],['task','مهمة']].map(([k,l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+        <div><label>الموضوع</label><input id="acSubject" placeholder="مثال: زيارة المطبخ"></div>
+        <div><label>الميعاد</label>${dtInput('acDue', '')}</div>
+        <div style="flex:0 0 auto"><button class="btn" onclick="addAct()">إضافة</button></div>
+      </div>
+    </div>
     <div class="card"><h3>الأنشطة المفتوحة</h3>
       ${B2B.acts.length ? `<div class="tw"><table class="tight"><thead><tr><th>النشاط</th><th>الشركة</th><th>النوع</th><th>الميعاد</th><th>المسؤول</th><th></th></tr></thead><tbody>
         ${B2B.acts.map(a => `<tr><td class="wrapcell">${esc(a.subject)}${a.opportunity_title ? `<div class="mini">${esc(a.opportunity_title)}</div>` : ''}</td>
@@ -1220,6 +1240,28 @@ async function addB2BAccount() {
     await CostraAPI.api(`/v1/c/${repCompany()}/crm/accounts`, { method: 'POST', body: JSON.stringify({ name, phone: (($('#b2bPhone') || {}).value || '').trim() || null }) });
     toast('اتضافت الشركة'); loadB2B();
   } catch (e) { toast(arErr(e, 'تعذر إضافة الشركة')); }
+}
+async function addOpp() {
+  const account_id = ($('#opAcc') || {}).value;
+  const title = (($('#opTitle') || {}).value || '').trim();
+  if (!account_id) return toast('اختار الشركة الأول');
+  if (!title) return toast('اكتب اسم الفرصة');
+  try {
+    await CostraAPI.api(`/v1/c/${repCompany()}/crm/opportunities`, { method: 'POST', body: JSON.stringify({
+      account_id, title, stage: ($('#opStage') || {}).value || 'lead', value: +($('#opValue') || {}).value || 0 }) });
+    toast('اتضافت الفرصة'); loadB2B();
+  } catch (e) { toast(arErr(e, 'تعذر إضافة الفرصة')); }
+}
+async function addAct() {
+  const subject = (($('#acSubject') || {}).value || '').trim();
+  if (!subject) return toast('اكتب موضوع النشاط');
+  try {
+    await CostraAPI.api(`/v1/c/${repCompany()}/crm/activities`, { method: 'POST', body: JSON.stringify({
+      account_id: ($('#acAcc') || {}).value || null, opportunity_id: ($('#acOpp') || {}).value || null,
+      kind: ($('#acKind') || {}).value || 'call', subject,
+      due_date: ($('#acDue') || {}).value || null }) });
+    toast('اتضاف النشاط'); loadB2B();
+  } catch (e) { toast(arErr(e, 'تعذر إضافة النشاط')); }
 }
 async function setStage(id, stage) {
   try { await CostraAPI.api(`/v1/c/${repCompany()}/crm/opportunities/${id}`, { method: 'PATCH', body: JSON.stringify({ stage }) }); toast('اتغيرت المرحلة'); loadB2B(); }
