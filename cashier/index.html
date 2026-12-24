@@ -582,7 +582,12 @@ const n1 = v => bdi(f1(v));
 const n2 = v => bdi(f2(v));
 const sgn1 = v => bdi((v > 0 ? '+' : '') + f1(v));
 const sgn0 = v => bdi((v > 0 ? '+' : '') + f0(v));
-const money = v => n0(v) + ' ' + (DB ? DB.settings.currency : 'ج.م');
+// money(v, code?) - the amount is stored with its currency code; this only formats.
+// A branch carries its own currency; a company without one falls back to EGP.
+const moneyCode = bid => { const b = (DB && DB.branches || []).find(x => x.id === bid); return (b && b.currency) || (DB && DB.settings && DB.settings.currency) || 'EGP'; };
+const curOf = bid => (window.Lcur ? Lcur.code(moneyCode(bid)) : 'EGP');
+const curName = bid => (window.Lcur ? Lcur.name(curOf(bid)) : '');
+const money = (v, code) => bdi(LmoneyCur(v, code || curOf()));
 const pct = v => bdi(f1(v) + '%');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -1375,7 +1380,7 @@ function seedDemo() {
   const P = '2026-12';
   DB = {
     meta: { version: 2, demo: true, createdAt: new Date().toISOString() },
-    settings: { currency: 'ج.م', targetFoodCost: 32 },
+    settings: { currency: 'EGP', targetFoodCost: 32 },
     companies: [{ id: 'CO1', name: 'شركة الأصالة للمطاعم' }, { id: 'CO2', name: 'شركة النخبة' }],
     branches: [
       { id: 'BR1', companyId: 'CO1', name: 'فرع المعادي' },
@@ -1574,7 +1579,7 @@ function seedSkeleton() {
   const now = new Date().toISOString();
   DB = {
     meta: { version: 3, demo: false, createdAt: now, skeleton: true },
-    settings: { currency: 'ج.م', targetFoodCost: 32, lang: 'ar' },
+    settings: { currency: 'EGP', targetFoodCost: 32, lang: 'ar' },
     companies: [], branches: [], warehouses: [],
     periods: [{ id: P, key: P, start: P + '-01', end: P + '-' + String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, '0') }],
     materials: [], items: [], recipes: [], purchases: [], sales: [], counts: [], production: [],
@@ -1593,7 +1598,7 @@ function seedEmpty() {
   const now = new Date().toISOString();
   DB = {
     meta: { version: 3, demo: false, createdAt: now },
-    settings: { currency: 'ج.م', targetFoodCost: 32, lang: 'ar' },
+    settings: { currency: 'EGP', targetFoodCost: 32, lang: 'ar' },
     companies: [
       { id: 'CO1', name: 'RAMP Food and Beverage', modules: {}, licence: { status: 'trial', expiry: '' } },
       { id: 'CO2', name: 'HRC Food and Beverages', modules: {}, licence: { status: 'trial', expiry: '' } }
@@ -4054,6 +4059,7 @@ function setupPickBranch(cid) {
   const co = (DB.companies || []).find(c => c.id === cid) || {};
   const rows = brs.map(b => `<button class="setup-choice setup-row" onclick="setupSaveBranch('${cid}','${b.id}')">
       <span class="setup-name">${esc(b.name)}</span>
+      <span class="setup-desc">${esc(Lcur.name(b.currency || (DB.settings && DB.settings.currency) || 'EGP'))}</span>
     </button>`).join('');
   setupPaint(`<h1 class="setup-title">${t('setup.pickBranch', { company: esc(co.name || '') })}</h1>
     <p class="setup-sub">${t('setup.pickBranchSub')}</p>
@@ -4805,7 +4811,7 @@ function renderReceipt() {
       <div class="rc-row"><span>المجموع</span><span>${f2(r.sub)}</span></div>
       ${r.disc ? `<div class="rc-row"><span>خصم بنود</span><span><bdi>−${f2(r.disc)}</bdi></span></div>` : ''}
       ${r.bill ? `<div class="rc-row"><span>خصم فاتورة</span><span><bdi>−${f2(r.bill)}</bdi></span></div>` : ''}
-      <div class="rc-row" style="font-weight:700;font-size:13px"><span>الإجمالي</span><span>${n2(r.total)} ${esc(DB.settings.currency)}</span></div>
+      <div class="rc-row" style="font-weight:700;font-size:13px"><span>الإجمالي</span><span>${money(r.total)}</span></div>
       <div class="rc-row"><span>${payLabel(r.pay)}</span><span>${f2(r.tendered)}</span></div>
       ${r.pay === 'cash' ? `<div class="rc-row"><span>الباقي</span><span>${f2(r.change)}</span></div>` : ''}
       <hr>
@@ -6270,8 +6276,11 @@ function renderSettings() {
     <h3>المستهدفات</h3>
     <form onsubmit="return saveSettings(event)"><div class="row">
       <div><label>نسبة تكلفة الطعام المستهدفة %</label><input type="number" id="stTarget" min="1" max="100" step="0.5" value="${DB.settings.targetFoodCost}"></div>
-      <div><label>العملة</label><input type="text" id="stCurrency" value="${esc(DB.settings.currency)}"></div>
       <div style="flex:0 0 auto"><button class="btn" type="submit">حفظ</button></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div style="flex:1 1 100%"><label>${t('set.currency')}</label><select id="stCurrency">${Object.keys(Lcur.table).map(c => `<option value="${c}"${c === curOf() ? ' selected' : ''}>${esc(Lcur.name(c))} (${c})</option>`).join('')}</select>
+        <div class="mini" style="margin-top:4px">${t('set.currencyHint')}</div></div>
     </div></form>
   </div>
 
@@ -6375,7 +6384,7 @@ function delBranch(id) {
 function saveSettings(e) {
   e.preventDefault(); if (!guard()) return false;
   DB.settings.targetFoodCost = +$('#stTarget').value || 32;
-  DB.settings.currency = $('#stCurrency').value.trim() || 'ج.م';
+  DB.settings.currency = Lcur.code($('#stCurrency').value) || 'EGP';
   saveDB(); renderAll(); toast('تم الحفظ');
   return false;
 }
@@ -7114,7 +7123,7 @@ function costBranch() {
   const list = scopeBranches();
   return (list[0] || {}).id || null;
 }
-function money2(n) { return (Number(n) || 0).toFixed(2); }
+function money2(n, code) { return (Number(n) || 0).toFixed(window.Lcur ? Lcur.decimals(code || curOf()) : 2); }
 async function loadCosting() {
   const br = costBranch();
   const out = await CostraAPI.api(`/v1/c/${costCompany()}/costing/overview${br ? '?branch_id=' + br : ''}`);

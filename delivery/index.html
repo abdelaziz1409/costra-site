@@ -46,6 +46,20 @@ h1{font-size:17px;margin:0 0 4px}
   <div class="brand"><img src="../assets/costra-lockup.png" alt="Costra"></div>
   <div id="app"></div>
 </div>
+<script src="../i18n.js"></script>
+<script>
+(function(){
+  try {
+    var q = new URLSearchParams(location.search);
+    var l = q.get('lang');
+    if (l !== 'ar' && l !== 'en') { try { l = localStorage.getItem('costra_lang'); } catch (e) { l = null; } }
+    if (l === 'ar' || l === 'en') I18N.setLang(l, { silent: true });
+    document.documentElement.lang = I18N.lang();
+    document.documentElement.dir = I18N.lang() === 'ar' ? 'rtl' : 'ltr';
+    window.__paint = function(){ try { I18N.apply(document.body); } catch (e) {} };
+  } catch (e) {}
+})();
+</script>
 <script>window.COSTRA_CONFIG = {"api":"https://geylznrykatnkphjekgu.supabase.co/functions/v1/costra-server","supabase":"","anon":""};</script>
 <script>
 (function () {
@@ -175,6 +189,7 @@ h1{font-size:17px;margin:0 0 4px}
 
   function render() {
     $('#app').innerHTML = (S.data ? list() : door()) + sheet();
+    if (window.__paint) window.__paint();
   }
 
   document.addEventListener('click', async (e) => {

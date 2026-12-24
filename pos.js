@@ -17,7 +17,12 @@
   };
   const esc = (s) => String(s === null || s === undefined ? '' : s)
     .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* A till serves one branch, so it serves one currency: the code appears in the
+     header and on the total line, and every line item and grid cell stays a bare
+     number. Repeating the symbol on 40 rows is noise over the digits he reads. */
+  const tillCur = () => (typeof curOf === 'function' ? curOf(S.branchId) : 'EGP');
   const money = (n) => Lmoney(n);
+  const moneyCur = (n) => (typeof LmoneyCur === 'function' ? bdi(LmoneyCur(n, tillCur())) : Lmoney(n));
   const clock = (iso) => Ltime(iso);
   const TYPE = { dine_in: 'till.type.dine_in', takeaway: 'till.type.takeaway', delivery: 'till.type.delivery' };
   const typeLabel = (k) => (TYPE[k] ? t(TYPE[k]) : (k || ''));
@@ -243,7 +248,7 @@
       <img class="home-logo" src="assets/costra-lockup.png" alt="Costra" width="56" height="44" style="width:auto;height:44px;max-width:56%;object-fit:contain">
       <div class="home-ctx">
         <div class="home-l1">${esc(S.companyName)}</div>
-        <div class="home-l2">${esc(S.branchName)} ${t('till.cashierSuffix')}</div>
+        <div class="home-l2">${esc(S.branchName)} · ${tillCur()}</div>
         <div class="home-l3">${esc(S.userName)}</div>
       </div>
       <div class="home-list">
@@ -450,7 +455,7 @@
           <div><span>${t('till.subtotal')}</span><b>${money(o.subtotal)}</b></div>
           ${Number(o.discount_total) ? `<div><span>${t('till.discount')}</span><b>− ${money(o.discount_total)}</b></div>` : ''}
           ${Number(o.tax_total) ? `<div><span>${t('till.tax')}</span><b>${money(o.tax_total)}</b></div>` : ''}
-          <div class="grand"><span>${t('till.total')}</span><b>${money(o.total)}</b></div>
+          <div class="grand"><span>${t('till.total')}</span><b>${moneyCur(o.total)}</b></div>
         </div>
         <div class="row2" style="margin-top:10px">
           ${o.status === 'closed' ? '' : `<button class="btn warn" data-act="discount">${t('till.discount')}</button>

@@ -53,6 +53,10 @@ select,input[type=text],input[type=number],input[type=date]{
   color:#fff;font-size:13px;padding:7px 8px;
 }
 .filters select option{color:#111}
+/* English labels are longer than the Arabic ones: two filters to a row instead of
+   three, so a company name like "RAMP Food and Beverage" is not cut in the field */
+html[dir="ltr"] .filters label{flex:1 1 45%;min-width:140px}
+html[dir="ltr"] .filters select{font-size:12.5px}
 main{padding:14px 12px 20px;max-width:1080px;margin:0 auto}
 .tabs{
   position:fixed;bottom:0;right:0;left:0;z-index:40;background:#fff;border-top:1px solid var(--line);
@@ -594,7 +598,12 @@ const n1 = v => bdi(f1(v));
 const n2 = v => bdi(f2(v));
 const sgn1 = v => bdi((v > 0 ? '+' : '') + f1(v));
 const sgn0 = v => bdi((v > 0 ? '+' : '') + f0(v));
-const money = v => n0(v) + ' ' + (DB ? DB.settings.currency : 'ج.م');
+// money(v, code?) - the amount is stored with its currency code; this only formats.
+// A branch carries its own currency; a company without one falls back to EGP.
+const moneyCode = bid => { const b = (DB && DB.branches || []).find(x => x.id === bid); return (b && b.currency) || (DB && DB.settings && DB.settings.currency) || 'EGP'; };
+const curOf = bid => (window.Lcur ? Lcur.code(moneyCode(bid)) : 'EGP');
+const curName = bid => (window.Lcur ? Lcur.name(curOf(bid)) : '');
+const money = (v, code) => bdi(LmoneyCur(v, code || curOf()));
 const pct = v => bdi(f1(v) + '%');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -1387,7 +1396,7 @@ function seedDemo() {
   const P = '2026-12';
   DB = {
     meta: { version: 2, demo: true, createdAt: new Date().toISOString() },
-    settings: { currency: 'ج.م', targetFoodCost: 32 },
+    settings: { currency: 'EGP', targetFoodCost: 32 },
     companies: [{ id: 'CO1', name: 'شركة الأصالة للمطاعم' }, { id: 'CO2', name: 'شركة النخبة' }],
     branches: [
       { id: 'BR1', companyId: 'CO1', name: 'فرع المعادي' },
@@ -1586,7 +1595,7 @@ function seedSkeleton() {
   const now = new Date().toISOString();
   DB = {
     meta: { version: 3, demo: false, createdAt: now, skeleton: true },
-    settings: { currency: 'ج.م', targetFoodCost: 32, lang: 'ar' },
+    settings: { currency: 'EGP', targetFoodCost: 32, lang: 'ar' },
     companies: [], branches: [], warehouses: [],
     periods: [{ id: P, key: P, start: P + '-01', end: P + '-' + String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, '0') }],
     materials: [], items: [], recipes: [], purchases: [], sales: [], counts: [], production: [],
@@ -1605,7 +1614,7 @@ function seedEmpty() {
   const now = new Date().toISOString();
   DB = {
     meta: { version: 3, demo: false, createdAt: now },
-    settings: { currency: 'ج.م', targetFoodCost: 32, lang: 'ar' },
+    settings: { currency: 'EGP', targetFoodCost: 32, lang: 'ar' },
     companies: [
       { id: 'CO1', name: 'RAMP Food and Beverage', modules: {}, licence: { status: 'trial', expiry: '' } },
       { id: 'CO2', name: 'HRC Food and Beverages', modules: {}, licence: { status: 'trial', expiry: '' } }
@@ -3527,7 +3536,7 @@ function moduleSectionNone(mid) {
 function renderModuleChooser() {
   const sel = $('#loginUser');
   if (sel) sel.innerHTML = DB.users.filter(u => u.active !== false)
-    .map(u => `<option value="${u.id}" ${u.id === DB.currentUserId ? 'selected' : ''}>${esc(u.name)} — ${esc(ROLES[u.role] || '')}${u.founder ? ' ★' : ''}</option>`).join('');
+    .map(u => `<option value="${u.id}" ${u.id === DB.currentUserId ? 'selected' : ''}>${esc(u.name)} — ${esc(roleName(u.role))}${u.founder ? ' ★' : ''}</option>`).join('');
   const pw = $('#pinWrap'); if (pw) pw.style.display = pinSet() ? 'block' : 'none';
   const u = DB.users.find(x => x.id === (sel ? sel.value : DB.currentUserId)) || currentUser();
   const grid = $('#modGrid');
@@ -4123,6 +4132,7 @@ function setupPickBranch(cid) {
   const co = (DB.companies || []).find(c => c.id === cid) || {};
   const rows = brs.map(b => `<button class="setup-choice setup-row" onclick="setupSaveBranch('${cid}','${b.id}')">
       <span class="setup-name">${esc(b.name)}</span>
+      <span class="setup-desc">${esc(Lcur.name(b.currency || (DB.settings && DB.settings.currency) || 'EGP'))}</span>
     </button>`).join('');
   setupPaint(`<h1 class="setup-title">${t('setup.pickBranch', { company: esc(co.name || '') })}</h1>
     <p class="setup-sub">${t('setup.pickBranchSub')}</p>
@@ -4941,7 +4951,7 @@ function renderReceipt() {
       <div class="rc-row"><span>المجموع</span><span>${f2(r.sub)}</span></div>
       ${r.disc ? `<div class="rc-row"><span>خصم بنود</span><span><bdi>−${f2(r.disc)}</bdi></span></div>` : ''}
       ${r.bill ? `<div class="rc-row"><span>خصم فاتورة</span><span><bdi>−${f2(r.bill)}</bdi></span></div>` : ''}
-      <div class="rc-row" style="font-weight:700;font-size:13px"><span>الإجمالي</span><span>${n2(r.total)} ${esc(DB.settings.currency)}</span></div>
+      <div class="rc-row" style="font-weight:700;font-size:13px"><span>الإجمالي</span><span>${money(r.total)}</span></div>
       <div class="rc-row"><span>${payLabel(r.pay)}</span><span>${f2(r.tendered)}</span></div>
       ${r.pay === 'cash' ? `<div class="rc-row"><span>الباقي</span><span>${f2(r.change)}</span></div>` : ''}
       <hr>
@@ -6128,7 +6138,7 @@ function toggleClose() {
 function userRows() {
   return DB.users.map(u => `<tr>
     <td class="wrap">${esc(u.name)}${u.id === DB.currentUserId ? ' <span class="badge">الحالي</span>' : ''}<div class="mini">${esc(scopeLabel(u))} · ${t('users.lastEdited', { d: esc((u.updatedAt || '').slice(0, 10)) })}</div></td>
-    <td class="mini wrap">${esc(ROLES[u.role] || u.role)}</td>
+    <td class="mini wrap">${esc(roleName(u.role))}</td>
     <td><span class="badge ${u.active === false ? 'bad' : 'good'}">${u.active === false ? 'موقوف' : 'نشط'}</span></td>
     <td class="no-ro acts">${canManage() ? `<button class="btn ghost sm" onclick="editUser('${u.id}')">تعديل</button><button class="btn sm ${u.active === false ? '' : 'warn'}" style="margin-top:3px" onclick="toggleUserActive('${u.id}')">${u.active === false ? 'تنشيط' : 'إيقاف'}</button>` : '<span class="mini">—</span>'}</td>
   </tr>`).join('');
@@ -6219,7 +6229,7 @@ function renderFounder() {
     <div class="tw"><table class="tight"><thead><tr><th>المستخدم</th><th>الصلاحيات</th><th></th></tr></thead><tbody>
     ${DB.users.map(u => `<tr>
       <td class="wrapcell">${esc(u.name)} ${u.founder ? '<span class="badge good">مؤسس</span>' : ''}${u.id === DB.currentUserId ? ' <span class="badge">الحالي</span>' : ''}
-        <div class="mini">${esc(ROLES[u.role] || u.role)} · ${esc(scopeLabel(u))} · ${u.active === false ? 'موقوف' : 'نشط'}</div></td>
+        <div class="mini">${esc(roleName(u.role))} · ${esc(scopeLabel(u))} · ${u.active === false ? 'موقوف' : 'نشط'}</div></td>
       <td class="mini wrapcell">${esc(permSummary(u))}</td>
       <td class="no-ro acts">
         <button class="btn ghost sm" onclick="editUserPerms('${u.id}')">صلاحيات</button>
@@ -6238,7 +6248,7 @@ function renderFounder() {
     <div class="sep"></div>
     <form onsubmit="return fAddUser(event)"><div class="row">
       <div><label>مستخدم جديد</label><input type="text" id="fuName" placeholder="الاسم"></div>
-      <div><label>الدور</label><select id="fuRole">${ROLE_KEYS.map(k => `<option value="${k}">${ROLES[k]}</option>`).join('')}</select></div>
+      <div><label>الدور</label><select id="fuRole">${ROLE_KEYS.map(k => `<option value="${k}">${roleName(k)}</option>`).join('')}</select></div>
       <div style="flex:0 0 auto"><button class="btn" type="submit">إضافة</button></div>
     </div></form>
   </div>
@@ -6345,7 +6355,7 @@ function renderSettings() {
     <h3>الشركات والفروع</h3>
     <div class="tw"><table class="tight"><thead><tr><th>الشركة</th><th>الفرع</th><th></th></tr></thead><tbody>
     ${DB.companies.map(c => DB.branches.filter(b => b.companyId === c.id).map((b, i) => `<tr>
-      <td>${i === 0 ? esc(c.name) : '<span class="mini">↳</span>'}</td><td>${esc(b.name)}</td>
+      <td>${i === 0 ? esc(c.name) : `<span class="mini">${esc(c.name)}</span>`}</td><td>${esc(b.name)}</td>
       <td class="no-ro">${canEdit() ? `<button class="x" onclick="delBranch('${b.id}')">✕</button>` : ''}</td></tr>`).join('') || `<tr><td>${esc(c.name)}</td><td class="mini">لا فروع</td><td></td></tr>`).join('')}
     </tbody></table></div>
     <div class="sep"></div>
@@ -6366,14 +6376,14 @@ function renderSettings() {
       <tbody>${userRows()}</tbody></table></div>
     <div class="row" style="margin-top:10px">
       <div><label>المستخدم الحالي (لتجربة الصلاحيات)</label>
-        <select onchange="switchUser(this.value)">${activeUsers.map(u => `<option value="${u.id}" ${u.id === DB.currentUserId ? 'selected' : ''}>${esc(u.name)} — ${esc(ROLES[u.role] || '')}</option>`).join('')}</select></div>
+        <select onchange="switchUser(this.value)">${activeUsers.map(u => `<option value="${u.id}" ${u.id === DB.currentUserId ? 'selected' : ''}>${esc(u.name)} — ${esc(roleName(u.role))}</option>`).join('')}</select></div>
     </div>
     <div class="sep"></div>
     ${canManage() ? `
     <form onsubmit="return saveUser(event)">
       <div class="row">
         <div><label>الاسم</label><input type="text" id="uName" placeholder="اسم المستخدم"></div>
-        <div><label>الدور</label><select id="uRole">${ROLE_KEYS.map(k => `<option value="${k}">${ROLES[k]}</option>`).join('')}</select></div>
+        <div><label>الدور</label><select id="uRole">${ROLE_KEYS.map(k => `<option value="${k}">${roleName(k)}</option>`).join('')}</select></div>
         <div><label>نطاق الفروع</label><select id="uScope" onchange="onScopeChange()">
           <option value="all">${t('scope.allBranches')}</option><option value="company">شركة محددة</option><option value="branch">فرع محدد</option></select></div>
       </div>
@@ -6406,8 +6416,11 @@ function renderSettings() {
     <h3>المستهدفات</h3>
     <form onsubmit="return saveSettings(event)"><div class="row">
       <div><label>نسبة تكلفة الطعام المستهدفة %</label><input type="number" id="stTarget" min="1" max="100" step="0.5" value="${DB.settings.targetFoodCost}"></div>
-      <div><label>العملة</label><input type="text" id="stCurrency" value="${esc(DB.settings.currency)}"></div>
       <div style="flex:0 0 auto"><button class="btn" type="submit">حفظ</button></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div style="flex:1 1 100%"><label>${t('set.currency')}</label><select id="stCurrency">${Object.keys(Lcur.table).map(c => `<option value="${c}"${c === curOf() ? ' selected' : ''}>${esc(Lcur.name(c))} (${c})</option>`).join('')}</select>
+        <div class="mini" style="margin-top:4px">${t('set.currencyHint')}</div></div>
     </div></form>
   </div>
 
@@ -6511,7 +6524,7 @@ function delBranch(id) {
 function saveSettings(e) {
   e.preventDefault(); if (!guard()) return false;
   DB.settings.targetFoodCost = +$('#stTarget').value || 32;
-  DB.settings.currency = $('#stCurrency').value.trim() || 'ج.م';
+  DB.settings.currency = Lcur.code($('#stCurrency').value) || 'EGP';
   saveDB(); renderAll(); toast('تم الحفظ');
   return false;
 }
@@ -7267,7 +7280,7 @@ function costBranch() {
   const list = scopeBranches();
   return (list[0] || {}).id || null;
 }
-function money2(n) { return (Number(n) || 0).toFixed(2); }
+function money2(n, code) { return (Number(n) || 0).toFixed(window.Lcur ? Lcur.decimals(code || curOf(costBranch())) : 2); }
 async function loadCosting() {
   const br = costBranch();
   const out = await CostraAPI.api(`/v1/c/${costCompany()}/costing/overview${br ? '?branch_id=' + br : ''}`);
