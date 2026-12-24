@@ -5551,6 +5551,7 @@ function drawCrmCustomers() {
       <div class="row">
         <div><label>بحث</label><input id="cq" value="${esc(CUST.q || '')}" placeholder="اسم أو تليفون" oninput="CUST.q=this.value; clearTimeout(window.__cq); window.__cq=setTimeout(()=>loadCrmCustomers(), 350)"></div>
         <div style="flex:0 0 auto;align-self:end"><button class="btn ghost" onclick="CUST.q='';CUST.segment='';renderCustomers()">مسح</button></div>
+        <div style="flex:0 0 auto;align-self:end"><button class="btn" onclick="exportCustomers()">تصدير CSV</button></div>
       </div>
       <div class="chips" style="margin-top:10px">
         ${chips.map(s => `<button class="${(CUST.segment || '') === s ? 'on' : ''}" onclick="CUST.segment='${s}'; loadCrmCustomers()">${s ? esc(CUST_SEG[s]) + ' (' + (CUST.counts[s] || 0) + ')' : 'الكل (' + (CUST.total || 0) + ')'}</button>`).join('')}
@@ -5593,6 +5594,28 @@ async function openCustomer(id) {
       </tbody></table></div>` : '<div class="empty">مفيش أوردرات للعميل ده.</div>'}
     </div>`;
   } catch (e) { box.innerHTML = `<div class="card">${errBox(arErr(e, 'تعذر تحميل ملف العميل'), 'openCustomer()')}</div>`; }
+}
+function customersCsv() {
+  const head = ['الاسم', 'التليفون', 'زيارات', 'آخر زيارة', 'أيام من آخر زيارة', 'إجمالي', 'متوسط الفاتورة', 'التصنيف'];
+  const rows = (CUST.list || []).map(c => [c.name || '', c.phone || '', c.visits || 0,
+    c.last_visit ? String(c.last_visit).slice(0, 10) : '', c.days_since === null || c.days_since === undefined ? '' : c.days_since,
+    c.spend || 0, c.visits ? c.avg_basket : '', CUST_SEG[c.segment] || c.segment || '']);
+  const esc2 = v => {
+    const t = String(v === null || v === undefined ? '' : v);
+    return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  return [head, ...rows].map(r => r.map(esc2).join(',')).join('\n');
+}
+function exportCustomers() {
+  if (!(CUST.list || []).length) return toast('مفيش عملاء تصدّرهم');
+  const csv = customersCsv();
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'customers-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('اتصدّر ' + CUST.list.length + ' عميل');
 }
 async function addCustomer() {
   const name = (($('#cName') || {}).value || '').trim();
