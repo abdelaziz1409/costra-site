@@ -3049,7 +3049,7 @@ function cashBranchSel() {
   const brs = scopeBranches();
   const want = CASH.branch || window.__cashBranch;
   if (want && brs.some(b => b.id === want)) return want;
-  return brs[0] ? brs[0].id : ((DB.branches[0] || {}).id || null);
+  return brs[0] ? brs[0].id : (((DB.branches || [])[0] || {}).id || null);
 }
 function shiftOf(bid) { return (DB.shifts || []).find(s => s.branchId === bid && s.status === 'open'); }
 function nextInvNo() { DB.posSeq = (DB.posSeq || 0) + 1; return 'INV-' + String(DB.posSeq).padStart(4, '0'); }
