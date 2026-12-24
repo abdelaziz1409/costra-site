@@ -431,6 +431,21 @@
             </div>
           </div>`).join('') || `<div class="muted">${t('till.orderEmpty')}</div>`}
         </div>
+        <div class="custbox" style="margin-top:10px;border-top:1px solid var(--line,#e5e5e5);padding-top:8px">
+          <div class="crow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted">${t('till.customer')}</span>
+            ${o.customer_name || o.customer_phone
+              ? `<b>${esc(o.customer_name || '')}</b> <span class="muted">${esc(o.customer_phone || '')}</span>
+                 <button class="btn sm ghost" data-act="custClear" title="${t('till.customer')}">✕</button>`
+              : `<input id="custQ" class="csearch" style="flex:1;min-width:140px;padding:8px;border:1px solid var(--line,#e5e5e5);border-radius:8px" type="tel" inputmode="tel" placeholder="${t('till.customer')} — 01xxxxxxxxx" value="${esc(S.custQ || '')}">`}
+          </div>
+          ${!o.customer_name && !o.customer_phone && (S.custHits || []).length
+            ? `<div class="chits" style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${S.custHits.map((c) => `<button class="chit" style="text-align:start;padding:8px;border:1px solid var(--line,#e5e5e5);border-radius:8px;background:none" data-act="custPick" data-id="${esc(c.id)}">
+                 <b>${esc(c.name || c.phone || '')}</b> <span class="muted">${esc(c.phone || '')}</span>
+                 <span class="cpill">${c.visits} ${t('till.visits')} · ${money(c.spend)}</span></button>`).join('')}</div>`
+            : ''}
+          ${!o.customer_name && !o.customer_phone && !(S.custHits || []).length && (S.custQ || '').replace(/\D/g, '').length >= 6
+            ? `<div class="chits" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><button class="chit new" style="text-align:start;padding:8px;border:1px dashed var(--line,#e5e5e5);border-radius:8px;background:none" data-act="custNew">${t('till.customerNew')} ${esc(S.custQ)}</button></div>` : ''}
+        </div>
         <div class="totals">
           <div><span>${t('till.subtotal')}</span><b>${money(o.subtotal)}</b></div>
           ${Number(o.discount_total) ? `<div><span>${t('till.discount')}</span><b>− ${money(o.discount_total)}</b></div>` : ''}
@@ -835,6 +850,30 @@
       });
     },
     closeSheet() { S.sheet = null; render(); },
+    async custPick(el) {
+      await guard(async () => {
+        S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}`, { method: 'PATCH',
+          body: JSON.stringify({ customer_id: el.dataset.id }) });
+        S.custHits = []; S.custQ = '';
+        render();
+      });
+    },
+    async custNew() {
+      await guard(async () => {
+        S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}`, { method: 'PATCH',
+          body: JSON.stringify({ customer_phone: S.custQ }) });
+        S.custHits = []; S.custQ = '';
+        render();
+      });
+    },
+    async custClear() {
+      await guard(async () => {
+        S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}`, { method: 'PATCH',
+          body: JSON.stringify({ customer_clear: true }) });
+        S.custHits = []; S.custQ = '';
+        render();
+      });
+    },
     async toggleRush() {
       await guard(async () => {
         S.order = await call(`/v1/c/${S.companyId}/pos/orders/${S.order.id}`, { method: 'PATCH', body: JSON.stringify({ rush: !S.order.rush }) });
@@ -946,10 +985,30 @@
     container.addEventListener('click', onClick);
     container.addEventListener('input', (ev) => {
       const el = ev.target;
-      if (!el || el.id !== 'ordQ') return;
-      S.orders.q = el.value;
-      clearTimeout(mount._qT);
-      mount._qT = setTimeout(() => { guard(async () => { await loadOrders(); render(); }); }, 350);
+      if (!el) return;
+      if (el.id === 'ordQ') {
+        S.orders.q = el.value;
+        clearTimeout(mount._qT);
+        mount._qT = setTimeout(() => { guard(async () => { await loadOrders(); render(); }); }, 350);
+        return;
+      }
+      if (el.id === 'custQ') {
+        S.custQ = el.value;
+        clearTimeout(mount._cT);
+        const term = String(el.value || '').trim();
+        if (term.length < 3) { S.custHits = []; render(); return; }
+        mount._cT = setTimeout(() => {
+          guard(async () => {
+            try {
+              const out = await call(`/v1/c/${S.companyId}/crm/customers?q=${encodeURIComponent(term)}`);
+              S.custHits = (out.customers || []).slice(0, 5);
+            } catch (e) { S.custHits = []; }
+            render();
+            const again = document.getElementById('custQ');
+            if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+          });
+        }, 300);
+      }
     });
     render();
     await bootTill();

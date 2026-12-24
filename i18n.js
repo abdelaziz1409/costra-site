@@ -413,6 +413,8 @@
     'till.rush': ['فوري', 'Rush'],
     'till.dateTime': ['التاريخ والوقت', 'Date & time'],
     'till.customer': ['العميل', 'Customer'],
+    'till.visits': ['زيارة', 'visits'],
+    'till.customerNew': ['عميل جديد بنفس الرقم:', 'New customer for'],
     'till.payment': ['الدفع', 'Payment'],
     'till.cashier': ['الكاشير', 'Cashier'],
     'till.openOrder': ['افتح الطلب', 'Open order'],
