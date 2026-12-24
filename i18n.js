@@ -1978,6 +1978,8 @@
     "الرابط غير صالح": "The link is not valid",
     "تعذر التسجيل": "Could not record",
     "إجمالي المبيعات": "Net sales",
+    "بنجهز الأرقام…": "Loading the numbers…",
+    "بنجهز البيانات…": "Loading the data…",
     "عدد الأوردرات": "Orders",
     "متوسط الفاتورة": "Average receipt",
     "أكبر فاتورة": "Largest receipt",
@@ -2281,6 +2283,7 @@
     root = root || document.body;
     if (!root) return;
     document.documentElement.lang = LANG;
+    if (LANG === 'en') watchRenders(); else unwatchRenders();
     document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
     document.title = t('app.title');
     // markup that carries its key, in either language
@@ -2297,17 +2300,7 @@
       el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
     });
     if (LANG === 'ar') return;                 // Arabic is what is written on screen
-    var skip = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
-    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-    var nodes = [], n;
-    while ((n = walker.nextNode())) nodes.push(n);
-    nodes.forEach(function (node) {
-      var p = node.parentNode;
-      if (!p || skip[p.nodeName]) return;
-      // a person's name, a branch name, an item name: data, not UI text
-      if (p.closest && p.closest('[data-i18n-skip]')) return;
-      node.nodeValue = translateText(node.nodeValue);
-    });
+    translateSubtree(root);
     root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function (el) {
       if (el.closest('[data-i18n-skip]')) return;
       ['placeholder', 'title', 'aria-label'].forEach(function (name) {
@@ -2322,6 +2315,56 @@
       if (v !== o.textContent) o.textContent = v;
     });
   }
+
+  /* The renderers write Arabic markup after this runs, so translating once at
+     boot leaves a screen that is half English until something redraws it. This
+     watches the page and translates what the renderers add, so a new screen or a
+     new renderer is covered without touching it. */
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
+  function translateNodeText(node) {
+    var p = node.parentNode;
+    if (!p || SKIP[p.nodeName]) return;
+    if (p.closest && p.closest('[data-i18n-skip]')) return;   // names and other data
+    var out = translateText(node.nodeValue);
+    if (out !== node.nodeValue) node.nodeValue = out;
+  }
+  function translateSubtree(root) {
+    if (!root || LANG === 'ar') return;
+    if (root.nodeType === 3) { translateNodeText(root); return; }
+    if (root.nodeType !== 1) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [], n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(translateNodeText);
+    root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function (el) {
+      if (el.closest('[data-i18n-skip]')) return;
+      ['placeholder', 'title', 'aria-label'].forEach(function (name) {
+        var v = el.getAttribute(name);
+        if (!v) return;
+        var out = translateText(v);
+        if (out !== v) el.setAttribute(name, out);
+      });
+    });
+    root.querySelectorAll('option').forEach(function (o) {
+      var v = translateText(o.textContent);
+      if (v !== o.textContent) o.textContent = v;
+    });
+  }
+  var OBS = null;
+  function watchRenders() {
+    if (LANG !== 'en' || !global.MutationObserver || OBS) return;
+    OBS = new MutationObserver(function (muts) {
+      if (LANG !== 'en') return;
+      muts.forEach(function (m) {
+        if (m.type === 'characterData') { translateNodeText(m.target); return; }
+        Array.prototype.forEach.call(m.addedNodes || [], function (node) {
+          if (node.nodeType === 1 || node.nodeType === 3) translateSubtree(node);
+        });
+      });
+    });
+    OBS.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  function unwatchRenders() { if (OBS) { OBS.disconnect(); OBS = null; } }
 
   /* ---------- remembering the choice ---------- */
   function userKey() {
