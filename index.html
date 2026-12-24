@@ -1762,14 +1762,15 @@ async function loadB2B() {
     return;
   }
   try {
-    const [a, o, v, q] = await Promise.all([
+    const [a, o, v, q, it] = await Promise.all([
       CostraAPI.api(`/v1/c/${co}/crm/accounts`),
       CostraAPI.api(`/v1/c/${co}/crm/opportunities`),
       CostraAPI.api(`/v1/c/${co}/crm/activities?open=open`),
       CostraAPI.api(`/v1/c/${co}/crm/quotes`),
+      CostraAPI.api(`/v1/c/${co}/items`).catch(() => ({ items: [] })),
     ]);
     B2B.acc = a.accounts || []; B2B.opps = o.opportunities || [];
-    B2B.acts = v.activities || []; B2B.quotes = q.quotes || []; B2B.err = '';
+    B2B.acts = v.activities || []; B2B.quotes = q.quotes || []; B2B.items = it.items || []; B2B.err = '';
   } catch (e) { B2B.err = arErr(e, 'تعذر تحميل بيانات الشركات'); }
   drawB2B();
 }
@@ -1829,6 +1830,16 @@ function drawB2B() {
       </tbody></table></div>` : '<div class="empty">مفيش أنشطة مفتوحة.</div>'}
     </div>` : ''}
     ${B2B.tab === 'quotes' ? `
+    <div class="card"><h3>عرض سعر جديد</h3>
+      <div class="row">
+        <div><label>الشركة</label><select id="qAcc">${B2B.acc.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
+        <div><label>الفرصة</label><select id="qOpp"><option value="">— بدون —</option>${B2B.opps.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select></div>
+        <div><label>الصنف</label><select id="qItem">${(B2B.items || []).map(i => `<option value="${i.id}" data-price="${i.price}">${esc(i.name)} — ${money2(i.price)}</option>`).join('')}</select></div>
+        <div><label>الكمية</label><input id="qQty" type="number" min="1" step="1" value="1"></div>
+        <div style="flex:0 0 auto"><button class="btn" onclick="addQuote()">إنشاء العرض</button></div>
+      </div>
+      <div class="mini" style="margin-top:8px">العرض بياخد سعر الصنف الحقيقي، وبيتحول لأوردر لما يتقبل.</div>
+    </div>
     <div class="card"><h3>عروض الأسعار</h3>
       ${B2B.quotes.length ? `<div class="tw"><table class="tight"><thead><tr><th>العرض</th><th>الشركة</th><th>التاريخ</th><th class="num">القيمة</th><th>الحالة</th><th></th></tr></thead><tbody>
         ${B2B.quotes.map(q => `<tr><td class="mini">${esc(q.doc_no || '')}</td><td class="mini">${esc(q.account_name || '')}</td>
@@ -1845,6 +1856,15 @@ function drawB2B() {
         <div style="flex:0 0 auto"><button class="btn" onclick="addB2BAccount()">إضافة</button></div>
       </div>
       <div class="sep"></div>
+      <h3>جهة اتصال جديدة</h3>
+      <div class="row">
+        <div><label>الشركة</label><select id="ctAcc">${B2B.acc.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
+        <div><label>الاسم</label><input id="ctName" placeholder="اسم المسؤول"></div>
+        <div><label>الدور</label><input id="ctRole" placeholder="مشتريات / مدير"></div>
+        <div><label>التليفون</label><input id="ctPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+        <div style="flex:0 0 auto"><button class="btn" onclick="addContact()">إضافة</button></div>
+      </div>
+      <div class="sep"></div>
       ${B2B.acc.length ? `<div class="tw"><table class="tight"><thead><tr><th>الشركة</th><th>تليفون</th><th class="num">جهات اتصال</th><th class="num">فرص مفتوحة</th><th class="num">قيمة الفرص</th></tr></thead><tbody>
         ${B2B.acc.map(a => `<tr><td class="wrapcell">${esc(a.name)}</td><td class="mini">${esc(a.phone || '')}</td>
           <td class="num">${n0(a.contacts)}</td><td class="num">${n0(a.open_opps)}</td><td class="num">${money2(a.pipeline)}</td></tr>`).join('')}
@@ -1858,6 +1878,32 @@ async function addB2BAccount() {
     await CostraAPI.api(`/v1/c/${repCompany()}/crm/accounts`, { method: 'POST', body: JSON.stringify({ name, phone: (($('#b2bPhone') || {}).value || '').trim() || null }) });
     toast('اتضافت الشركة'); loadB2B();
   } catch (e) { toast(arErr(e, 'تعذر إضافة الشركة')); }
+}
+async function addQuote() {
+  const account_id = ($('#qAcc') || {}).value;
+  const itemSel = $('#qItem');
+  const itemId = itemSel && itemSel.value;
+  const qty = +($('#qQty') || {}).value || 1;
+  if (!account_id) return toast('أضف شركة الأول');
+  if (!itemId) return toast('مفيش أصناف تضيفها في العرض');
+  try {
+    const q = await CostraAPI.api(`/v1/c/${repCompany()}/crm/quotes`, { method: 'POST', body: JSON.stringify({
+      account_id, opportunity_id: ($('#qOpp') || {}).value || null }) });
+    await CostraAPI.api(`/v1/c/${repCompany()}/crm/quotes/${q.id}/lines`, { method: 'POST', body: JSON.stringify({ item_id: itemId, qty }) });
+    toast('اتعمل عرض السعر'); loadB2B();
+  } catch (e) { toast(arErr(e, 'تعذر إنشاء العرض')); }
+}
+async function addContact() {
+  const account_id = ($('#ctAcc') || {}).value;
+  const name = (($('#ctName') || {}).value || '').trim();
+  if (!account_id) return toast('أضف شركة الأول');
+  if (!name) return toast('اكتب اسم المسؤول');
+  try {
+    await CostraAPI.api(`/v1/c/${repCompany()}/crm/contacts`, { method: 'POST', body: JSON.stringify({
+      account_id, name, role: (($('#ctRole') || {}).value || '').trim() || null,
+      phone: (($('#ctPhone') || {}).value || '').trim() || null }) });
+    toast('اتضافت جهة الاتصال'); loadB2B();
+  } catch (e) { toast(arErr(e, 'تعذر إضافة جهة الاتصال')); }
 }
 async function addOpp() {
   const account_id = ($('#opAcc') || {}).value;
@@ -6634,18 +6680,21 @@ const DW_GROUPS = [
     { label: 'drawer.taxes', ic: 'cash', page: 'taxes' },
     { label: 'drawer.close', ic: 'settings', page: 'close' },
   ] },
+  { key: 'crm', label: 'drawer.crm', ic: 'customers', items: [
+    { label: 'drawer.custRest', ic: 'customers', page: 'customers' },
+    { label: 'drawer.b2b', ic: 'customers', page: 'crmb2b' },
+  ] },
   { key: 'reports', label: 'drawer.reports', ic: 'reports', items: [
     { label: 'drawer.reports', ic: 'reports', page: 'reports' },
     { label: 'drawer.salesReports', ic: 'reports', page: 'salesrep' },
     { label: 'drawer.moreReports', ic: 'reports', page: 'more' },
-    { label: 'drawer.b2b', ic: 'customers', page: 'crmb2b' },
   ] },
   { key: 'setup', label: 'drawer.settings', ic: 'settings', items: [
     { label: 'drawer.settings', ic: 'settings', page: 'settings' },
     { label: 'drawer.zones', ic: 'trans', page: 'zones' },
     { label: 'drawer.users', ic: 'staff', page: 'users' },
     { label: 'drawer.roles', ic: 'staff', page: 'roles' },
-    { label: 'drawer.customers', ic: 'customers', page: 'customers' },
+
     { label: 'drawer.staff', ic: 'staff', page: 'staff' },
     { label: 'drawer.attendance', ic: 'staff', page: 'attendance' },
     { label: 'drawer.founder', ic: 'reports', page: 'founder' },
