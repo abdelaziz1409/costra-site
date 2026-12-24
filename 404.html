@@ -3071,6 +3071,7 @@ function shiftTotals(sh) {
 }
 
 /* ---------- الشاشة ---------- */
+const CASH = { branch: null, view: 'pos', cat: 'all', pay: 'cash', tendered: '', billDisc: 0, closeForm: false, receipt: null, reportId: null, q: '' };
 function renderPos() {
   // with a server session the till runs on the real API: tables, orders,
   // modifiers, kitchen tickets, PINs and the shift all live in the database
