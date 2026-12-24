@@ -2130,6 +2130,15 @@
     return s;
   }
 
+  /* a marked string: a dotted key from the dictionary, or an Arabic phrase the
+     dictionary knows. Only marked markup goes through this, never bare text. */
+  function ui(key) {
+    if (D[key]) return t(key);
+    if (LANG === 'ar') return key;
+    var k = String(key == null ? '' : key).trim();
+    return AR2EN[k] || key;
+  }
+
   /* ---------- numbers and dates ---------- */
   function digitize(s) {
     if (LANG === 'ar' && AR_DIGITS) {
@@ -2288,7 +2297,7 @@
     document.title = t('app.title');
     // markup that carries its key, in either language
     root.querySelectorAll('[data-i18n]').forEach(function (el) {
-      el.textContent = t(el.getAttribute('data-i18n'));
+      el.textContent = ui(el.getAttribute('data-i18n'));
     });
     root.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
       el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
@@ -2316,39 +2325,55 @@
     });
   }
 
-  /* The renderers write Arabic markup after this runs, so translating once at
-     boot leaves a screen that is half English until something redraws it. This
-     watches the page and translates what the renderers add, so a new screen or a
-     new renderer is covered without touching it. */
+  /* the boot pass: the whole page once, in both markup and bare text, so a screen
+     that was written before the switch is translated as a whole. */
   var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
   function translateNodeText(node) {
     var p = node.parentNode;
     if (!p || SKIP[p.nodeName]) return;
-    if (p.closest && p.closest('[data-i18n-skip]')) return;   // names and other data
+    if (p.closest && p.closest('[data-i18n-skip]')) return;
     var out = translateText(node.nodeValue);
     if (out !== node.nodeValue) node.nodeValue = out;
   }
   function translateSubtree(root) {
     if (!root || LANG === 'ar') return;
-    if (root.nodeType === 3) { translateNodeText(root); return; }
-    if (root.nodeType !== 1) return;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     var nodes = [], n;
     while ((n = walker.nextNode())) nodes.push(n);
     nodes.forEach(translateNodeText);
-    root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function (el) {
-      if (el.closest('[data-i18n-skip]')) return;
-      ['placeholder', 'title', 'aria-label'].forEach(function (name) {
-        var v = el.getAttribute(name);
-        if (!v) return;
-        var out = translateText(v);
-        if (out !== v) el.setAttribute(name, out);
-      });
+  }
+
+  /* The renderers write markup after this runs, so translating once at boot left
+     half-English screens until something redrew them. This keeps up with what the
+     renderers add - but only for markup that names its own key with data-i18n*.
+     It never looks at bare text, so a customer, item, branch or employee name can
+     never be rewritten: data is only ever touched if a renderer deliberately
+     marks it, and no renderer marks data. */
+  /* Which elements may carry UI words. Table cells, list rows and name spans are
+     deliberately absent: that is where his items, customers, suppliers, branches
+     and employees are written, and nothing here may touch them. A name that
+     happens to be an ordinary Arabic word stays exactly as he typed it. */
+  var UI_SEL = 'h1,h2,h3,h4,h5,label,th,button,p,.ptitle,.pdesc,.k,.dk,.ds,.pill,.tag,.chip,.badge,.note,.empty,.hint,.desc,.sub,.sect,.card>h3,.dash-empty,.dash-chip,.dl span,.tab,.chips button,.totals>div>span,.kpi .k,.kpi .s';
+  function markUi(el) {
+    if (!el || el.nodeType !== 1) return;
+    if (el.closest && el.closest('[data-i18n-skip]')) return;
+    if (el.closest && el.closest('td,.drow,.dash-list')) return;   // data lives here
+    if (el.matches && !el.matches(UI_SEL)) return;
+    var txt = el.textContent || '';
+    if (!txt.trim() || el.children.length) return;
+    var out = translateText(txt);
+    if (out !== txt) el.textContent = out;
+  }
+  function markNode(root) {
+    if (!root || root.nodeType !== 1) return;
+    if (root.hasAttribute && root.hasAttribute('data-i18n')) root.textContent = ui(root.getAttribute('data-i18n'));
+    root.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = ui(el.getAttribute('data-i18n')); });
+    [['data-i18n-placeholder', 'placeholder'], ['data-i18n-title', 'title'], ['data-i18n-aria', 'aria-label']].forEach(function (pair) {
+      root.querySelectorAll('[' + pair[0] + ']').forEach(function (el) { el.setAttribute(pair[1], ui(el.getAttribute(pair[0]))); });
     });
-    root.querySelectorAll('option').forEach(function (o) {
-      var v = translateText(o.textContent);
-      if (v !== o.textContent) o.textContent = v;
-    });
+    markUi(root);
+    var all = root.querySelectorAll(UI_SEL);
+    for (var k = 0; k < all.length; k++) markUi(all[k]);
   }
   var OBS = null;
   function watchRenders() {
@@ -2356,13 +2381,10 @@
     OBS = new MutationObserver(function (muts) {
       if (LANG !== 'en') return;
       muts.forEach(function (m) {
-        if (m.type === 'characterData') { translateNodeText(m.target); return; }
-        Array.prototype.forEach.call(m.addedNodes || [], function (node) {
-          if (node.nodeType === 1 || node.nodeType === 3) translateSubtree(node);
-        });
+        Array.prototype.forEach.call(m.addedNodes || [], markNode);
       });
     });
-    OBS.observe(document.body, { childList: true, subtree: true, characterData: true });
+    OBS.observe(document.body, { childList: true, subtree: true });
   }
   function unwatchRenders() { if (OBS) { OBS.disconnect(); OBS = null; } }
 
