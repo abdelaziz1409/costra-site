@@ -8,20 +8,8 @@
   // a request that never comes back must not leave the till deaf: the guard's busy
   // flag would stay set and every later tap would be ignored. 25s and we give up,
   // clear the flag and draw from whatever state we have.
-  // A write on the open order must leave the screen's total in step with the server.
-  // The response to a write can be read before its own change is visible, which once
-  // left a cashier looking at 1,234.50 while the order said 1,309.75. So after any
-  // order write we re-read the order and hand that back; the callers assign it to
-  // S.order and repaint. /close, /send and the order-level /void answer with things
-  // the screen needs (change, tickets, payments), so they keep their own response.
-  const KEEPS_RESPONSE = /\/close$|\/send$|\/void$/;
   const call = (path, opts) => {
-    const method = (opts && opts.method) || 'GET';
-    const m = /\/pos\/orders\/([0-9a-f-]{36})(\/|$)/.exec(path);
-    const p = API().api(path, opts || {}).then(async (out) => {
-      if (method === 'GET' || !m || KEEPS_RESPONSE.test(path)) return out;
-      try { return await API().api(`/v1/c/${S.companyId}/pos/orders/${m[1]}`); } catch (e) { return out; }
-    });
+    const p = API().api(path, opts || {});
     const t = new Promise((_, rej) => setTimeout(() => {
       const e = new Error('timeout'); e.code = 'timeout'; e.status = 0; rej(e);
     }, 25000));
